@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 Controles="*res://scripts/input/controles.gd"
+Jeu="*res://scripts/jeu.gd"
 
 [xr]
 

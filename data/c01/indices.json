@@ -1,0 +1,17 @@
+{
+	"CL_BED": {
+		"titre": "Tableau d'affectation",
+		"texte": "Jules Varenne : baraquement 6, lit 6-2.",
+		"mission": "M01"
+	},
+	"CL_LOCKER": {
+		"titre": "Plaque du casier",
+		"texte": "Casier K-12, attribué au nouvel arrivant.",
+		"mission": "M01"
+	},
+	"CL_PACK": {
+		"titre": "Registre du magasin",
+		"texte": "Paquetage P-3 remis à J. Varenne.",
+		"mission": "M01"
+	}
+}

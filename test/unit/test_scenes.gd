@@ -28,6 +28,7 @@ func test_scene_vr_complete() -> void:
 	var vr: Node = load("res://scenes/joueur_vr.tscn").instantiate()
 	add_child_autofree(vr)
 	assert_not_null(vr.get_node_or_null("XROrigin3D/XRCamera3D"))
+	assert_not_null(vr.get_node_or_null("XROrigin3D/MainDroite/Rayon"))
 	assert_eq(vr.get_node("XROrigin3D/MainGauche").tracker, &"left_hand")
 	assert_eq(vr.get_node("XROrigin3D/MainDroite").tracker, &"right_hand")
 

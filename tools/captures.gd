@@ -8,6 +8,9 @@ const VUES := [
 	{"nom": "02_baraquement", "pos": Vector3(-3, 0, -3), "lacet": -20.0, "tangage": 5.0, "interface": false},
 	{"nom": "03_caisses", "pos": Vector3(6, 0, 1), "lacet": 45.0, "tangage": -10.0, "interface": false},
 	{"nom": "04_vue_arriere", "pos": Vector3(0, 0, -6), "lacet": 180.0, "tangage": 0.0, "interface": true},
+	{"nom": "06_viser_tableau", "pos": Vector3(-2, 0, -0.3), "lacet": 0.0, "tangage": 0.0, "interface": true, "sans_aide": true},
+	{"nom": "07_indice_note", "pos": Vector3(2.5, 0, 0.3), "lacet": 0.0, "tangage": -5.0, "interface": true, "sans_aide": true, "interagir": true},
+	{"nom": "08_carnet", "pos": Vector3(1.5, 0, 1.5), "lacet": 30.0, "tangage": -10.0, "interface": true, "sans_aide": true, "indices": ["CL_BED", "CL_LOCKER"], "carnet": true},
 ]
 
 var _sortie := "user://captures"
@@ -34,6 +37,16 @@ func _lancer() -> void:
 		joueur.rotation.y = deg_to_rad(vue.lacet)
 		tete.rotation.x = deg_to_rad(vue.tangage)
 		interface.visible = vue.interface
+		scene.get_node("Interface/Aide").visible = not vue.get("sans_aide", false)
+		for i in 3:
+			await physics_frame
+		joueur.mettre_a_jour_cible()
+		if vue.get("interagir", false) and joueur.cible != null:
+			root.get_node("Jeu").interagir_avec(joueur.cible)
+		for id in vue.get("indices", []):
+			root.get_node("Jeu").interactions.interagir("capture", "examiner", id, root.get_node("Jeu").etat)
+		if vue.get("carnet", false):
+			scene.basculer_carnet()
 		for i in 10:
 			await process_frame
 		await RenderingServer.frame_post_draw

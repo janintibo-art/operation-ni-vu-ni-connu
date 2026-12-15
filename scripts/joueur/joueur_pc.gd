@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## Joueur à la première personne : clavier/souris et manette.
 
 signal pause_demandee
+signal cible_changee(objet: Interactif)
 
 @export var vitesse_marche := 3.0
 @export var acceleration := 20.0
@@ -11,7 +12,9 @@ signal pause_demandee
 @export var inverser_axe_vertical := false
 
 @onready var tete: Node3D = $Tete
+@onready var visee: RayCast3D = $Tete/Camera3D/Visee
 
+var cible: Interactif = null
 var _lacet := 0.0
 var _tangage := 0.0
 var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
@@ -19,6 +22,7 @@ var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity", 
 
 func _ready() -> void:
 	ControlesJeu.installer()
+	visee.add_exception(self)
 	_lacet = rotation.y
 
 
@@ -30,9 +34,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_tourner(d)
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(ControlesJeu.PAUSE):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		pause_demandee.emit()
+	elif event.is_action_pressed(ControlesJeu.INTERAGIR) and cible != null:
+		Jeu.interagir_avec(cible)
 
 
 func _physics_process(delta: float) -> void:
@@ -47,8 +54,8 @@ func _physics_process(delta: float) -> void:
 	var entree := Input.get_vector(
 		ControlesJeu.GAUCHE, ControlesJeu.DROITE,
 		ControlesJeu.AVANCER, ControlesJeu.RECULER)
-	var cible := CalculJoueur.direction_monde(entree, _lacet) * vitesse_marche
-	var h := CalculJoueur.vitesse_horizontale(velocity, cible, acceleration, delta)
+	var cible_vitesse := CalculJoueur.direction_monde(entree, _lacet) * vitesse_marche
+	var h := CalculJoueur.vitesse_horizontale(velocity, cible_vitesse, acceleration, delta)
 	velocity.x = h.x
 	velocity.z = h.z
 	if is_on_floor():
@@ -56,6 +63,18 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= _gravite * delta
 	move_and_slide()
+	mettre_a_jour_cible()
+
+
+## Cherche l'objet visé au centre de l'écran (les murs bloquent la visée).
+func mettre_a_jour_cible() -> void:
+	visee.force_raycast_update()
+	var objet: Interactif = null
+	if visee.is_colliding() and visee.get_collider() is Interactif:
+		objet = visee.get_collider()
+	if objet != cible:
+		cible = objet
+		cible_changee.emit(cible)
 
 
 func _tourner(d: Vector2) -> void:

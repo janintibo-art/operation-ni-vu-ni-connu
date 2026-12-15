@@ -14,9 +14,33 @@ extends CharacterBody3D
 @onready var camera: XRCamera3D = $XROrigin3D/XRCamera3D
 @onready var main_gauche: XRController3D = $XROrigin3D/MainGauche
 @onready var main_droite: XRController3D = $XROrigin3D/MainDroite
+@onready var rayon: RayCast3D = $XROrigin3D/MainDroite/Rayon
+@onready var pointeur: MeshInstance3D = $XROrigin3D/MainDroite/Rayon/Pointeur
 
 var _crans := RotationParCrans.new()
 var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+var cible: Interactif = null
+
+
+func _ready() -> void:
+	rayon.add_exception(self)
+	main_droite.button_pressed.connect(_sur_bouton)
+
+
+func _sur_bouton(nom: String) -> void:
+	if nom == "trigger_click" and cible != null:
+		Jeu.interagir_avec(cible)
+
+
+## Rayon de la main droite : l'objet visé est signalé par un point.
+func mettre_a_jour_cible() -> void:
+	rayon.force_raycast_update()
+	cible = null
+	if rayon.is_colliding() and rayon.get_collider() is Interactif:
+		cible = rayon.get_collider()
+	pointeur.visible = cible != null
+	if cible != null:
+		pointeur.global_position = rayon.get_collision_point()
 
 
 func _physics_process(delta: float) -> void:
@@ -41,6 +65,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= _gravite * delta
 	move_and_slide()
+	mettre_a_jour_cible()
 
 
 ## Tourne le corps autour de la position de la tête, pour que le joueur

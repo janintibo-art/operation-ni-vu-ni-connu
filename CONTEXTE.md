@@ -69,7 +69,7 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 | 2 | Activation OpenXR, rig VR (stick, rotation par crans), bascule PC/VR | **livré v5**, à tester avec le Quest 3 |
 | 2b | VR confort : téléportation, vignette, réglages (crans 30/45, continu), mode assis, taille | à faire |
 | 3 | `EtatJeu` + `ServiceSauvegarde` (version de format, écriture sûre, secours .bak) + tests | **livré v6** (pas encore branché au jeu) |
-| 4 | `InteractionService` (E/clic et rayon VR) + carnet minimal | à faire |
+| 4 | Interactions (PC : visée + E/A ; VR : rayon main droite + gâchette) + carnet (Tab/Back) | **livré v7** |
 | 5 | Greybox `camp_arrival`, `camp_store`, `barracks_06` (lot V0.1) | à faire |
 | 6 | M01 complète : Kranz/Enzo, 3 indices, P01 avec voie A/B, checkpoints (V0.2) | à faire |
 | 7 | M02 : meuble pivotant P02, base, inspection (V0.3) | à faire |
@@ -90,6 +90,7 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 - v3 : salle greybox de test, joueur 1re personne (`scenes/joueur_pc.tscn`, `scripts/joueur/`), manette (sticks, A = interagir, Back = carnet, Start = pause). 27 tests GUT OK et export Windows réussi en local. Pas encore testé à la vraie manette ni sur Windows par Tibo.
 - v5 : OpenXR activé (`xr/openxr/enabled`, `startup_alert=false`). Au démarrage `ModeJeu` choisit VR si un casque OpenXR est prêt, sinon PC ; `-- --pc` force le PC (`lancer_jeu_pc.bat`). Joueur VR `scenes/joueur_vr.tscn` : stick gauche = marcher vers le regard, stick droit = crans de 30° (rotation autour de la tête), mains = blocs provisoires. Actions OpenXR = carte par défaut de Godot (`primary` = joystick). 46 tests OK, export OK. **Jamais testé dans un vrai casque.** Le déplacement physique dans la pièce (room-scale) ne pousse pas encore la capsule de collision.
 - v6 : `EtatJeu` (drapeaux, valeurs, indices sans doublon, checkpoint, point sûr par ID) et `ServiceSauvegarde` (JSON dans `user://sauvegardes/<slot>.json`, `.tmp` vérifié puis remplacement, ancienne version en `.bak`, reprise du `.bak` si le principal est abîmé, refus d'une version de format plus récente). Attention : en JSON les entiers reviennent en float. Pas encore branché au jeu (autoload à faire avec M01).
+- v7 : autoload `Jeu` (`scripts/jeu.gd`) = `etat` (EtatJeu), `donnees` (DonneesJeu, lit `data/c01/indices.json`), `interactions` (ServiceInteraction). Objet interactif = `Interactif` (Area3D, couche 2, `id_entite`, `id_action`, `libelle`, `id_indice`). Le carnet est calculé depuis `etat.indices` + données (rien en double). Un test vérifie que chaque `id_indice` des scènes existe dans les données. `export_presets.cfg` inclut `data/*.json`. Dans `tools/captures.gd` (script SceneTree), utiliser `root.get_node("Jeu")` et non `Jeu`. Interaction VR jamais testée en casque ; pas encore de son de notification.
 
 ## Journal
 
@@ -101,5 +102,6 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 - 2026-12-15 — v5 : étape 2, VR OpenXR (stick + crans), choix auto PC/VR, capture 05_vr_mains.
 - 2026-12-15 — Tibo sans PC jusqu'au 16 au soir : on avance sur ce qui se teste sans casque.
 - 2026-12-15 — v6 : étape 3, sauvegarde (`scripts/etat/`). 61 tests OK. Pas de changement visible, donc pas de nouvelle capture.
+- 2026-12-15 — v7 : étape 4, interactions + carnet + 3 indices M01 dans la salle de test. 74 tests OK, captures 06 à 08.
 - 2026-12-15 — v4 : fichiers .bat pour Windows (installer, tests, jeu, éditeur, captures). Non testés sur Windows par Claude.
 - 2026-12-15 — Tibo : tests lancés sur son PC Windows avec les .bat, tout est OK.

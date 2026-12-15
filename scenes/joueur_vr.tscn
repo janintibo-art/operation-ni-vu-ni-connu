@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/vr/joueur_vr.gd" id="1"]
 
@@ -11,6 +11,14 @@ size = Vector3(0.08, 0.04, 0.16)
 
 [sub_resource type="StandardMaterial3D" id="mat_main"]
 albedo_color = Color(0.85, 0.7, 0.55, 1)
+
+[sub_resource type="SphereMesh" id="point"]
+radius = 0.02
+height = 0.04
+
+[sub_resource type="StandardMaterial3D" id="mat_point"]
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.2, 1)
 
 [node name="JoueurVR" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -40,3 +48,14 @@ pose = &"grip"
 [node name="Modele" type="MeshInstance3D" parent="XROrigin3D/MainDroite"]
 mesh = SubResource("main")
 surface_material_override/0 = SubResource("mat_main")
+
+[node name="Rayon" type="RayCast3D" parent="XROrigin3D/MainDroite"]
+target_position = Vector3(0, 0, -3)
+collision_mask = 3
+collide_with_areas = true
+
+[node name="Pointeur" type="MeshInstance3D" parent="XROrigin3D/MainDroite/Rayon"]
+visible = false
+top_level = true
+mesh = SubResource("point")
+surface_material_override/0 = SubResource("mat_point")
