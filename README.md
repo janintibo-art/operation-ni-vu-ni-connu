@@ -5,6 +5,7 @@ Jeu PC et PC VR (Godot 4.7, OpenXR) : aventure d'espionnage burlesque à la prem
 - Mémoire du projet : [`CONTEXTE.md`](CONTEXTE.md) (à lire en premier à chaque session).
 - Jouer : onglet **Actions** du dépôt, dernier passage vert, télécharger « operation_ni_vu_ni_connu_windows ».
 - Contrôles PC : ZQSD/flèches + souris, ou manette (stick gauche marcher, stick droit regarder, Start pause).
+- VR : brancher le Quest 3 (Link / Air Link) avec un runtime OpenXR actif avant de lancer le jeu. Stick gauche marcher, stick droit tourner par crans. Sans casque, le jeu démarre en mode PC.
 - Dossier de conception : [`docs/conception/`](docs/conception/00_LIRE_EN_PREMIER.md).
 
 ## Tests

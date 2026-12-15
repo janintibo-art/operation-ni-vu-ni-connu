@@ -54,7 +54,7 @@ Ordre de validation 3D : Julo, Boulon, puis Kranz, avant le reste.
   - en cas d'échec : `gh run view NUMERO -R janintibo-art/operation-ni-vu-ni-connu --log-failed`
 - Attention : le dossier de conception s'appelait aussi `operation_ni_vu_ni_connu_v1.zip`. Les livraisons de code commencent donc à **v2**.
 - **Captures à chaque livraison** (Tibo n'a pas le PC en journée et valide sur les images) : `tools/captures.gd`, lancé avec Xvfb + Vulkan logiciel (lavapipe), images envoyées dans la discussion.
-- **Fichiers .bat sur PC** (Windows, à la racine) : `installer.bat` (télécharge Godot 4.7.2 dans `outils\godot` et GUT dans `addons\gut`, puis importe), `lancer_tests.bat`, `lancer_jeu.bat`, `ouvrir_editeur.bat`, `captures.bat` (images dans `captures\local`). Réglages communs dans `_config.bat`. Fichiers en ASCII et fins de ligne CRLF.
+- **Fichiers .bat sur PC** (Windows, à la racine) : `installer.bat` (télécharge Godot 4.7.2 dans `outils\godot` et GUT dans `addons\gut`, puis importe), `lancer_tests.bat`, `lancer_jeu.bat` (VR si casque prêt), `lancer_jeu_pc.bat` (force PC), `ouvrir_editeur.bat`, `captures.bat` (images dans `captures\local`). Réglages communs dans `_config.bat`. Fichiers en ASCII et fins de ligne CRLF.
 - Copie de la mémoire et des tests aussi sur le PC : `Bureau\operation ni vu ni connu`.
 
 ## Plan par petites étapes
@@ -64,9 +64,10 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 | Étape | Contenu | Statut |
 |---|---|---|
 | 0 | Dépôt, mémoire, CI de tests GUT, premier test (puzzle P01) | **livré v2** |
-| 1 | Scène `boot` greybox, déplacement PC clavier/souris + manette, build Windows en CI | **livré v3**, à tester sur PC |
+| 1 | Scène `boot` greybox, déplacement PC clavier/souris + manette, build Windows en CI | **livré v3**, tests OK sur le PC de Tibo |
 | 1b | Menu principal + options (sensibilité, inversion axe, remappage) | à faire |
-| 2 | Activation OpenXR, rig VR (stick/téléportation, snap turn), bascule PC/VR | à faire |
+| 2 | Activation OpenXR, rig VR (stick, rotation par crans), bascule PC/VR | **livré v5**, à tester avec le Quest 3 |
+| 2b | VR confort : téléportation, vignette, réglages (crans 30/45, continu), mode assis, taille | à faire |
 | 3 | `GameState` + `SaveService` (version de schéma, écriture atomique) + tests | à faire |
 | 4 | `InteractionService` (E/clic et rayon VR) + carnet minimal | à faire |
 | 5 | Greybox `camp_arrival`, `camp_store`, `barracks_06` (lot V0.1) | à faire |
@@ -87,7 +88,7 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 
 - v2 : projet Godot minimal (pas encore de scène), logique pure de P01 (`scripts/puzzles/puzzle_p01_affectation.gd`), 10 tests GUT qui passent avec Godot 4.7.2 + GUT 9.7.1 (vérifié en local headless).
 - v3 : salle greybox de test, joueur 1re personne (`scenes/joueur_pc.tscn`, `scripts/joueur/`), manette (sticks, A = interagir, Back = carnet, Start = pause). 27 tests GUT OK et export Windows réussi en local. Pas encore testé à la vraie manette ni sur Windows par Tibo.
-- Rien n'a été testé en VR.
+- v5 : OpenXR activé (`xr/openxr/enabled`, `startup_alert=false`). Au démarrage `ModeJeu` choisit VR si un casque OpenXR est prêt, sinon PC ; `-- --pc` force le PC (`lancer_jeu_pc.bat`). Joueur VR `scenes/joueur_vr.tscn` : stick gauche = marcher vers le regard, stick droit = crans de 30° (rotation autour de la tête), mains = blocs provisoires. Actions OpenXR = carte par défaut de Godot (`primary` = joystick). 46 tests OK, export OK. **Jamais testé dans un vrai casque.** Le déplacement physique dans la pièce (room-scale) ne pousse pas encore la capsule de collision.
 
 ## Journal
 
@@ -95,4 +96,7 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 - 2026-12-15 — Tibo : dépôt public + manette sur PC demandés.
 - 2026-12-15 — v3 : étape 1 (greybox, joueur PC clavier/souris/manette, build Windows en CI).
 - 2026-12-15 — Tibo : envoyer des captures à chaque mise à jour. Script `tools/captures.gd` ajouté.
+- 2026-12-15 — Tibo a choisi la VR comme étape suivante.
+- 2026-12-15 — v5 : étape 2, VR OpenXR (stick + crans), choix auto PC/VR, capture 05_vr_mains.
 - 2026-12-15 — v4 : fichiers .bat pour Windows (installer, tests, jeu, éditeur, captures). Non testés sur Windows par Claude.
+- 2026-12-15 — Tibo : tests lancés sur son PC Windows avec les .bat, tout est OK.

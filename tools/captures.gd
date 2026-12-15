@@ -40,4 +40,28 @@ func _lancer() -> void:
 		var chemin: String = _sortie.path_join(vue.nom + ".png")
 		var err := root.get_texture().get_image().save_png(chemin)
 		print("Capture ", chemin, " : ", error_string(err))
+	await _capture_vr(scene, interface)
 	quit(0)
+
+
+## Vue « comme dans le casque », sans casque : caméra VR et mains placées à la main.
+## L'image réelle dans le casque reste à vérifier sur le Quest 3.
+func _capture_vr(scene: Node, interface: CanvasLayer) -> void:
+	scene.get_node("JoueurPC").queue_free()
+	var vr: Node3D = load("res://scenes/joueur_vr.tscn").instantiate()
+	scene.add_child(vr)
+	vr.set_physics_process(false)
+	vr.global_position = Vector3(1, 0, 0)
+	var camera: Camera3D = vr.get_node("XROrigin3D/XRCamera3D")
+	camera.rotation.x = deg_to_rad(-15.0)
+	camera.make_current()
+	vr.get_node("XROrigin3D/MainGauche").position = Vector3(-0.2, 1.3, -0.45)
+	vr.get_node("XROrigin3D/MainDroite").position = Vector3(0.2, 1.3, -0.45)
+	vr.get_node("XROrigin3D/MainDroite").rotation.y = deg_to_rad(-15.0)
+	interface.visible = false
+	for i in 10:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var chemin: String = _sortie.path_join("05_vr_mains.png")
+	var err := root.get_texture().get_image().save_png(chemin)
+	print("Capture ", chemin, " : ", error_string(err))
