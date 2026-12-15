@@ -1,26 +1,41 @@
 extends Node3D
-## Scène de démarrage provisoire : salle greybox pour tester les contrôles,
-## les interactions et le carnet. Choisit le joueur PC ou VR.
+## Logique commune à tous les niveaux jouables : crée le joueur PC ou VR,
+## l'interface (aide, invite, notifications, carnet) et branche les signaux.
+## Le joueur apparaît sur le point sûr de la sauvegarde s'il existe dans
+## ce niveau, sinon sur le point de départ par défaut.
 
 const SCENE_PC := preload("res://scenes/joueur_pc.tscn")
 const SCENE_VR := preload("res://scenes/joueur_vr.tscn")
+const SCENE_INTERFACE := preload("res://scenes/ui/interface.tscn")
 const DUREE_NOTIFICATION := 3.0
 
-@onready var aide: Label = $Interface/Aide
-@onready var etat_manette: Label = $Interface/EtatManette
-@onready var etiquette_mode: Label = $Interface/Mode
-@onready var invite: Label = $Interface/Invite
-@onready var notification: Label = $Interface/Notification
-@onready var carnet: PanelContainer = $Interface/Carnet
-@onready var texte_carnet: RichTextLabel = $Interface/Carnet/Texte
-@onready var depart: Marker3D = $PointDepart
+## Nom du Marker3D utilisé quand le point sûr de la sauvegarde est absent.
+@export var point_depart_defaut := "PointDepart"
 
 var mode := ModeJeu.PC
 var joueur: CharacterBody3D
+var interface: CanvasLayer
+var aide: Label
+var etat_manette: Label
+var etiquette_mode: Label
+var invite: Label
+var notification: Label
+var carnet: PanelContainer
+var texte_carnet: RichTextLabel
 var _temps_notification := 0.0
 
 
 func _ready() -> void:
+	interface = SCENE_INTERFACE.instantiate()
+	add_child(interface)
+	aide = interface.get_node("Aide")
+	etat_manette = interface.get_node("EtatManette")
+	etiquette_mode = interface.get_node("Mode")
+	invite = interface.get_node("Invite")
+	notification = interface.get_node("Notification")
+	carnet = interface.get_node("Carnet")
+	texte_carnet = interface.get_node("Carnet/Texte")
+
 	mode = ModeJeu.choisir(ModeJeu.openxr_pret(), OS.get_cmdline_user_args())
 	if mode == ModeJeu.VR:
 		get_viewport().use_xr = true
@@ -33,11 +48,19 @@ func _ready() -> void:
 		joueur.cible_changee.connect(_sur_cible)
 		etiquette_mode.text = "Mode : PC"
 	add_child(joueur)
-	joueur.global_transform = depart.global_transform
+	joueur.global_transform = point_apparition().global_transform
 	Jeu.indice_note.connect(_sur_indice)
 	Input.joy_connection_changed.connect(_sur_manette)
 	_maj_manette()
 	_maj_carnet()
+
+
+## Point où faire apparaître le joueur : point sûr sauvegardé, sinon défaut.
+func point_apparition() -> Node3D:
+	var sur := find_child(Jeu.etat.point_sur, true, false)
+	if sur is Node3D:
+		return sur
+	return find_child(point_depart_defaut, true, false)
 
 
 func _process(delta: float) -> void:

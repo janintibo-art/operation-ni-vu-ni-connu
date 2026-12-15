@@ -70,7 +70,7 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 | 2b | VR confort : téléportation, vignette, réglages (crans 30/45, continu), mode assis, taille | à faire |
 | 3 | `EtatJeu` + `ServiceSauvegarde` (version de format, écriture sûre, secours .bak) + tests | **livré v6** (pas encore branché au jeu) |
 | 4 | Interactions (PC : visée + E/A ; VR : rayon main droite + gâchette) + carnet (Tab/Back) | **livré v7** |
-| 5 | Greybox `camp_arrival`, `camp_store`, `barracks_06` (lot V0.1) | à faire |
+| 5 | Greybox du camp C01 : arrivée, magasin, baraquement 6, cour, bâtiments fermés (lot V0.1) | **livré v8** |
 | 6 | M01 complète : Kranz/Enzo, 3 indices, P01 avec voie A/B, checkpoints (V0.2) | à faire |
 | 7 | M02 : meuble pivotant P02, base, inspection (V0.3) | à faire |
 | 8 | M03 : avis, circulaire HN-01, P03, fin C01 (V0.4) | à faire |
@@ -91,6 +91,7 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 - v5 : OpenXR activé (`xr/openxr/enabled`, `startup_alert=false`). Au démarrage `ModeJeu` choisit VR si un casque OpenXR est prêt, sinon PC ; `-- --pc` force le PC (`lancer_jeu_pc.bat`). Joueur VR `scenes/joueur_vr.tscn` : stick gauche = marcher vers le regard, stick droit = crans de 30° (rotation autour de la tête), mains = blocs provisoires. Actions OpenXR = carte par défaut de Godot (`primary` = joystick). 46 tests OK, export OK. **Jamais testé dans un vrai casque.** Le déplacement physique dans la pièce (room-scale) ne pousse pas encore la capsule de collision.
 - v6 : `EtatJeu` (drapeaux, valeurs, indices sans doublon, checkpoint, point sûr par ID) et `ServiceSauvegarde` (JSON dans `user://sauvegardes/<slot>.json`, `.tmp` vérifié puis remplacement, ancienne version en `.bak`, reprise du `.bak` si le principal est abîmé, refus d'une version de format plus récente). Attention : en JSON les entiers reviennent en float. Pas encore branché au jeu (autoload à faire avec M01).
 - v7 : autoload `Jeu` (`scripts/jeu.gd`) = `etat` (EtatJeu), `donnees` (DonneesJeu, lit `data/c01/indices.json`), `interactions` (ServiceInteraction). Objet interactif = `Interactif` (Area3D, couche 2, `id_entite`, `id_action`, `libelle`, `id_indice`). Le carnet est calculé depuis `etat.indices` + données (rien en double). Un test vérifie que chaque `id_indice` des scènes existe dans les données. `export_presets.cfg` inclut `data/*.json`. Dans `tools/captures.gd` (script SceneTree), utiliser `root.get_node("Jeu")` et non `Jeu`. Interaction VR jamais testée en casque ; pas encore de son de notification.
+- v8 : scène de départ = `scenes/camp/camp_c01.tscn`, **générée** par `tools/construire_camp.gd` (`godot --headless --path . -s tools/construire_camp.gd`). Relancer le script écrase la scène : modifier le script, pas la scène, tant qu'on reste en greybox. Nord = -Z. Secteurs : `camp_arrival` (spawn_arrival, accueil + Kranz, tableau CL_BED, Enzo, plan), `camp_store` (comptoir, registre CL_PACK, magasinier, crate_P3), `camp_cour` (mât, puits, bench_wait, Pappel), `barracks_06` (lits bed_6_1..6, casiers K-10..13 dont locker_K12 = CL_LOCKER, table, poêle, cabinet_pivot, Olek, Ada, spawn_barracks_06), `batiments_fermes` (B5, B7, Administration, Cuisine, Atelier : portes fermées avec message), `enceinte` (clôture, portail gardé, miradors). PNJ = capsules + nom, sans dialogue. Logique de niveau commune `scripts/niveau.gd` (joueur PC/VR, interface `scenes/ui/interface.tscn`, apparition au `point_sur` sauvegardé sinon au point par défaut). Ancienne salle de test : `scenes/salle_test.tscn`. Tests de marche : on passe les portes ouvertes, pas les fermées ni la clôture.
 
 ## Journal
 
@@ -103,5 +104,6 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 - 2026-12-15 — Tibo sans PC jusqu'au 16 au soir : on avance sur ce qui se teste sans casque.
 - 2026-12-15 — v6 : étape 3, sauvegarde (`scripts/etat/`). 61 tests OK. Pas de changement visible, donc pas de nouvelle capture.
 - 2026-12-15 — v7 : étape 4, interactions + carnet + 3 indices M01 dans la salle de test. 74 tests OK, captures 06 à 08.
+- 2026-12-15 — v8 : étape 5, greybox du camp C01 (scène de départ). `scenes/boot.tscn` et `scripts/boot.gd` supprimés (commande git rm donnée). 84 tests OK, 10 captures.
 - 2026-12-15 — v4 : fichiers .bat pour Windows (installer, tests, jeu, éditeur, captures). Non testés sur Windows par Claude.
 - 2026-12-15 — Tibo : tests lancés sur son PC Windows avec les .bat, tout est OK.

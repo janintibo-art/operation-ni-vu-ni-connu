@@ -7,7 +7,7 @@ var joueur: JoueurPC
 
 func before_each() -> void:
 	Jeu.etat = EtatJeu.new()
-	racine = load("res://scenes/boot.tscn").instantiate()
+	racine = load("res://scenes/salle_test.tscn").instantiate()
 	add_child_autofree(racine)
 	joueur = racine.get_node("JoueurPC")
 	joueur.set_physics_process(false)

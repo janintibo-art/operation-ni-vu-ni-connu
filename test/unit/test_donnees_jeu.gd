@@ -30,7 +30,7 @@ func _interactifs(n: Node, liste: Array) -> void:
 
 func test_interactifs_de_la_scene_valides() -> void:
 	var d := DonneesJeu.charger()
-	var racine: Node = load("res://scenes/boot.tscn").instantiate()
+	var racine: Node = load("res://scenes/salle_test.tscn").instantiate()
 	add_child_autofree(racine)
 	var liste := []
 	_interactifs(racine, liste)

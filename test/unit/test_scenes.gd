@@ -3,11 +3,11 @@ extends GutTest
 
 
 func test_scene_principale_definie() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/boot.tscn")
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/camp/camp_c01.tscn")
 
 
 func test_boot_cree_le_joueur_pc_sans_casque() -> void:
-	var racine: Node = load("res://scenes/boot.tscn").instantiate()
+	var racine: Node = load("res://scenes/salle_test.tscn").instantiate()
 	add_child_autofree(racine)
 	assert_not_null(racine.get_node_or_null("JoueurPC"))
 	assert_null(racine.get_node_or_null("JoueurVR"))
@@ -16,7 +16,7 @@ func test_boot_cree_le_joueur_pc_sans_casque() -> void:
 
 
 func test_joueur_tombe_sur_le_sol_et_y_reste() -> void:
-	var racine: Node3D = load("res://scenes/boot.tscn").instantiate()
+	var racine: Node3D = load("res://scenes/salle_test.tscn").instantiate()
 	add_child_autofree(racine)
 	var joueur: CharacterBody3D = racine.get_node("JoueurPC")
 	await wait_physics_frames(30)
