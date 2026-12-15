@@ -53,6 +53,8 @@ Ordre de validation 3D : Julo, Boulon, puis Kranz, avant le reste.
   - `gh run watch -R janintibo-art/operation-ni-vu-ni-connu`
   - en cas d'échec : `gh run view NUMERO -R janintibo-art/operation-ni-vu-ni-connu --log-failed`
 - Attention : le dossier de conception s'appelait aussi `operation_ni_vu_ni_connu_v1.zip`. Les livraisons de code commencent donc à **v2**.
+- **Captures à chaque livraison** (Tibo n'a pas le PC en journée et valide sur les images) : `tools/captures.gd`, lancé avec Xvfb + Vulkan logiciel (lavapipe), images envoyées dans la discussion.
+- **Fichiers .bat sur PC** (Windows, à la racine) : `installer.bat` (télécharge Godot 4.7.2 dans `outils\godot` et GUT dans `addons\gut`, puis importe), `lancer_tests.bat`, `lancer_jeu.bat`, `ouvrir_editeur.bat`, `captures.bat` (images dans `captures\local`). Réglages communs dans `_config.bat`. Fichiers en ASCII et fins de ligne CRLF.
 - Copie de la mémoire et des tests aussi sur le PC : `Bureau\operation ni vu ni connu`.
 
 ## Plan par petites étapes
@@ -92,3 +94,5 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 - 2026-12-15 — v2 : création du dépôt, mémoire, CI tests, P01. Godot 4.7.2 choisi.
 - 2026-12-15 — Tibo : dépôt public + manette sur PC demandés.
 - 2026-12-15 — v3 : étape 1 (greybox, joueur PC clavier/souris/manette, build Windows en CI).
+- 2026-12-15 — Tibo : envoyer des captures à chaque mise à jour. Script `tools/captures.gd` ajouté.
+- 2026-12-15 — v4 : fichiers .bat pour Windows (installer, tests, jeu, éditeur, captures). Non testés sur Windows par Claude.

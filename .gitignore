@@ -5,3 +5,5 @@ export/
 build/
 addons/gut/
 results.xml
+outils/
+captures/local/

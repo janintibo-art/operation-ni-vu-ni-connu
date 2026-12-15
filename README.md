@@ -11,7 +11,9 @@ Jeu PC et PC VR (Godot 4.7, OpenXR) : aventure d'espionnage burlesque à la prem
 
 Les tests utilisent [GUT](https://github.com/bitwes/Gut) 9.7.1. La CI GitHub l'installe toute seule à chaque push.
 
-Sur PC : copier `addons/gut` de GUT 9.7.1 dans le projet (ou l'installer depuis l'AssetLib de Godot), activer le plugin, puis lancer :
+Sur PC Windows : double-cliquer sur `installer.bat` une fois (télécharge Godot et GUT dans le dossier), puis `lancer_tests.bat`. `lancer_jeu.bat`, `ouvrir_editeur.bat` et `captures.bat` servent au reste.
+
+À la main : copier `addons/gut` de GUT 9.7.1 dans le projet (ou l'installer depuis l'AssetLib de Godot), activer le plugin, puis lancer :
 
 ```
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
