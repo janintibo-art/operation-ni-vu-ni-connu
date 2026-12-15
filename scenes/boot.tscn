@@ -1,0 +1,89 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/boot.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/joueur_pc.tscn" id="2"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ciel_mat"]
+
+[sub_resource type="Sky" id="ciel"]
+sky_material = SubResource("ciel_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("ciel")
+ambient_light_source = 3
+
+[node name="Boot" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Environnement" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Greybox" type="CSGCombiner3D" parent="."]
+use_collision = true
+
+[node name="Sol" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(30, 1, 30)
+
+[node name="MurNord" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -15)
+size = Vector3(30, 3, 0.5)
+
+[node name="MurSud" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 15)
+size = Vector3(30, 3, 0.5)
+
+[node name="MurEst" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.5, 0)
+size = Vector3(0.5, 3, 30)
+
+[node name="MurOuest" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 1.5, 0)
+size = Vector3(0.5, 3, 30)
+
+[node name="Caisse1" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.5, -4)
+
+[node name="Caisse2" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.75, -6)
+size = Vector3(2, 1.5, 1)
+
+[node name="Baraquement" type="CSGBox3D" parent="Greybox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -11)
+size = Vector3(10, 3, 4)
+
+[node name="JoueurPC" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 5)
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Aide" type="Label" parent="Interface"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 620.0
+offset_bottom = 220.0
+theme_override_font_sizes/font_size = 22
+text = "Cliquez pour jouer.
+Clavier : Z Q S D (ou flèches) pour marcher, souris pour regarder, Échap pour libérer la souris.
+Manette : stick gauche pour marcher, stick droit pour regarder, Start pour la pause."
+autowrap_mode = 2
+
+[node name="EtatManette" type="Label" parent="Interface"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -50.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+horizontal_alignment = 2
+text = "Aucune manette"

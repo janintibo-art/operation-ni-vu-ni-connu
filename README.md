@@ -3,6 +3,8 @@
 Jeu PC et PC VR (Godot 4.7, OpenXR) : aventure d'espionnage burlesque à la première personne, en 1944, dans un camp de prisonniers fictif. Ruse, énigmes et dialogues, aucun combat obligatoire.
 
 - Mémoire du projet : [`CONTEXTE.md`](CONTEXTE.md) (à lire en premier à chaque session).
+- Jouer : onglet **Actions** du dépôt, dernier passage vert, télécharger « operation_ni_vu_ni_connu_windows ».
+- Contrôles PC : ZQSD/flèches + souris, ou manette (stick gauche marcher, stick droit regarder, Start pause).
 - Dossier de conception : [`docs/conception/`](docs/conception/00_LIRE_EN_PREMIER.md).
 
 ## Tests

@@ -37,6 +37,8 @@ Ordre de validation 3D : Julo, Boulon, puis Kranz, avant le reste.
 - Moteur : **Godot 4.7.2-stable** (4.8 sorti le 10/12/2026, trop récent ; à réévaluer plus tard).
 - VR : **OpenXR**, Quest 3 relié au PC (Link / Air Link / SteamVR). Pas d'APK autonome en V1.
 - Cible : Windows 64 bits. Le jeu doit marcher sans casque.
+- Sur PC : **clavier/souris ET manette** (demande de Tibo). Actions créées par code dans `scripts/input/controles_jeu.gd` (touches physiques : ZQSD en AZERTY = WASD en QWERTY).
+- La CI exporte un `.exe` Windows à chaque push (artefact « operation_ni_vu_ni_connu_windows » sur la page Actions, gardé 14 jours).
 - Tests : **GUT 9.7.1** dans `test/unit/`, lancés par GitHub Actions (`.github/workflows/tests.yml`).
 - `addons/gut/` n'est **pas** versionné : la CI le télécharge.
 - Architecture prévue (doc 05) : `GameState`, `QuestManager`, `InteractionService`, `DialogueService`, `SaveService`, `WorldDirector`, `Accessibility`. Une seule logique de quête, deux adaptateurs d'entrée (PC / VR).
@@ -45,7 +47,7 @@ Ordre de validation 3D : Julo, Boulon, puis Kranz, avant le reste.
 ## Livraison (rappel de `consigne chaude.txt`)
 
 - Une seule archive `operation_ni_vu_ni_connu_vN.zip`, dossier racine `operation_ni_vu_ni_connu/`, **uniquement les fichiers modifiés**.
-- Dossier local : `~/operation_ni_vu_ni_connu` (tiret bas). Dépôt : `janintibo-art/operation-ni-vu-ni-connu` (tiret simple).
+- Dossier local : `~/operation_ni_vu_ni_connu` (tiret bas). Dépôt : `janintibo-art/operation-ni-vu-ni-connu` (tiret simple), dépôt **public**.
 - Commandes Termux : une par bloc, sans commentaire, valeurs remplies :
   - `bash ~/memo-depot/mise-a-jour.sh operation_ni_vu_ni_connu "message"`
   - `gh run watch -R janintibo-art/operation-ni-vu-ni-connu`
@@ -60,7 +62,8 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 | Étape | Contenu | Statut |
 |---|---|---|
 | 0 | Dépôt, mémoire, CI de tests GUT, premier test (puzzle P01) | **livré v2** |
-| 1 | Scène `boot` + menu, déplacement PC (ZQSD/souris), build Windows en CI | à faire |
+| 1 | Scène `boot` greybox, déplacement PC clavier/souris + manette, build Windows en CI | **livré v3**, à tester sur PC |
+| 1b | Menu principal + options (sensibilité, inversion axe, remappage) | à faire |
 | 2 | Activation OpenXR, rig VR (stick/téléportation, snap turn), bascule PC/VR | à faire |
 | 3 | `GameState` + `SaveService` (version de schéma, écriture atomique) + tests | à faire |
 | 4 | `InteractionService` (E/clic et rayon VR) + carnet minimal | à faire |
@@ -81,8 +84,11 @@ Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation 
 ## État actuel
 
 - v2 : projet Godot minimal (pas encore de scène), logique pure de P01 (`scripts/puzzles/puzzle_p01_affectation.gd`), 10 tests GUT qui passent avec Godot 4.7.2 + GUT 9.7.1 (vérifié en local headless).
-- Rien n'est encore jouable. Rien n'a été testé en VR.
+- v3 : salle greybox de test, joueur 1re personne (`scenes/joueur_pc.tscn`, `scripts/joueur/`), manette (sticks, A = interagir, Back = carnet, Start = pause). 27 tests GUT OK et export Windows réussi en local. Pas encore testé à la vraie manette ni sur Windows par Tibo.
+- Rien n'a été testé en VR.
 
 ## Journal
 
 - 2026-12-15 — v2 : création du dépôt, mémoire, CI tests, P01. Godot 4.7.2 choisi.
+- 2026-12-15 — Tibo : dépôt public + manette sur PC demandés.
+- 2026-12-15 — v3 : étape 1 (greybox, joueur PC clavier/souris/manette, build Windows en CI).
