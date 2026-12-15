@@ -1,0 +1,44 @@
+name: Tests Godot (GUT)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GUT_VERSION: "v9.7.1"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          rm godot.zip
+
+      - name: Installer GUT ${{ env.GUT_VERSION }}
+        run: |
+          git clone -q --depth 1 --branch "$GUT_VERSION" https://github.com/bitwes/Gut.git "$RUNNER_TEMP/gut"
+          mkdir -p addons
+          cp -r "$RUNNER_TEMP/gut/addons/gut" addons/gut
+
+      - name: Importer le projet
+        run: timeout 300 "$RUNNER_TEMP/godot" --headless --path . --import
+
+      - name: Lancer les tests
+        run: timeout 300 "$RUNNER_TEMP/godot" --headless --path . -s addons/gut/gut_cmdln.gd -gexit -gjunit_xml_file=res://results.xml
+
+      - name: Garder le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-tests
+          path: results.xml
+          if-no-files-found: ignore

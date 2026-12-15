@@ -1,0 +1,88 @@
+# CONTEXTE — Opération : Ni vu, ni connu !
+
+Mémoire du projet. À donner en début de chaque discussion avec `consigne chaude.txt`.
+À mettre à jour à chaque livraison (section « État » et « Journal »).
+
+## Le jeu en bref
+
+- Jeu **PC et PC VR**, première personne, aventure d'espionnage burlesque en monde ouvert.
+- 1944, Stalag 47-B (camp fictif). Le joueur est **Jules « Julo » Varenne**, régisseur de théâtre prisonnier.
+- Réseau souterrain **La Taupinière** sous le baraquement 6. Menace : l'**Horloge Noire**, système fictif de recoupement des identités.
+- Piliers : réflexion (indices, énigmes, aide en 3 paliers), monde vivant (routines, chemins alternatifs), comédie d'infiltration.
+- **Aucun combat obligatoire.** L'humour vise le pouvoir nazi, la bureaucratie et les maladresses des héros, jamais les victimes.
+- Œuvre originale : rien de la série *Papa Schultz* (noms, images, sons).
+- Durée visée : ~26 h trame + ~4 h quêtes annexes, 10 chapitres de 3 missions.
+
+## Personnages
+
+| ID | Nom | Rôle |
+|---|---|---|
+| julo | Jules « Julo » Varenne | Joueur, régisseur |
+| ada | Ada Brooks | Radio britannique |
+| boulon | Marcel « Boulon » Leduc | Mécanicien belge, inventeur |
+| enzo | Enzo Bellini | Cuisinier italien, acteur, déguisements |
+| olek | Olek Nowak | Cartographe polonais |
+| mina | Mina Weiss | Résistante civile, horlogère |
+| kessel | Colonel Friedrich von Kessel | Commandant, obsédé par les tampons |
+| kranz | Sergent Otto Kranz | Gardien tatillon, formulaires |
+| pappel | Caporal Emil Pappel | Gardien distrait, harmonica |
+| voss | Major Herta Voss | Antagoniste principale, renseignement |
+| piston | M. Piston | Oie voleuse, mascotte |
+
+Planches et book PDF : hors dépôt (fichiers `book_personnages_v1.zip`, `Book_personnages_v11.pdf`).
+Ordre de validation 3D : Julo, Boulon, puis Kranz, avant le reste.
+
+## Choix techniques
+
+- Moteur : **Godot 4.7.2-stable** (4.8 sorti le 10/12/2026, trop récent ; à réévaluer plus tard).
+- VR : **OpenXR**, Quest 3 relié au PC (Link / Air Link / SteamVR). Pas d'APK autonome en V1.
+- Cible : Windows 64 bits. Le jeu doit marcher sans casque.
+- Tests : **GUT 9.7.1** dans `test/unit/`, lancés par GitHub Actions (`.github/workflows/tests.yml`).
+- `addons/gut/` n'est **pas** versionné : la CI le télécharge.
+- Architecture prévue (doc 05) : `GameState`, `QuestManager`, `InteractionService`, `DialogueService`, `SaveService`, `WorldDirector`, `Accessibility`. Une seule logique de quête, deux adaptateurs d'entrée (PC / VR).
+- Logique de jeu en scripts purs (`RefCounted`) dès que possible, pour être testable sans scène.
+
+## Livraison (rappel de `consigne chaude.txt`)
+
+- Une seule archive `operation_ni_vu_ni_connu_vN.zip`, dossier racine `operation_ni_vu_ni_connu/`, **uniquement les fichiers modifiés**.
+- Dossier local : `~/operation_ni_vu_ni_connu` (tiret bas). Dépôt : `janintibo-art/operation-ni-vu-ni-connu` (tiret simple).
+- Commandes Termux : une par bloc, sans commentaire, valeurs remplies :
+  - `bash ~/memo-depot/mise-a-jour.sh operation_ni_vu_ni_connu "message"`
+  - `gh run watch -R janintibo-art/operation-ni-vu-ni-connu`
+  - en cas d'échec : `gh run view NUMERO -R janintibo-art/operation-ni-vu-ni-connu --log-failed`
+- Attention : le dossier de conception s'appelait aussi `operation_ni_vu_ni_connu_v1.zip`. Les livraisons de code commencent donc à **v2**.
+- Copie de la mémoire et des tests aussi sur le PC : `Bureau\operation ni vu ni connu`.
+
+## Plan par petites étapes
+
+Règle : une étape = une livraison testée. Pas de chapitre 2 avant validation explicite du chapitre 1 par Tibo.
+
+| Étape | Contenu | Statut |
+|---|---|---|
+| 0 | Dépôt, mémoire, CI de tests GUT, premier test (puzzle P01) | **livré v2** |
+| 1 | Scène `boot` + menu, déplacement PC (ZQSD/souris), build Windows en CI | à faire |
+| 2 | Activation OpenXR, rig VR (stick/téléportation, snap turn), bascule PC/VR | à faire |
+| 3 | `GameState` + `SaveService` (version de schéma, écriture atomique) + tests | à faire |
+| 4 | `InteractionService` (E/clic et rayon VR) + carnet minimal | à faire |
+| 5 | Greybox `camp_arrival`, `camp_store`, `barracks_06` (lot V0.1) | à faire |
+| 6 | M01 complète : Kranz/Enzo, 3 indices, P01 avec voie A/B, checkpoints (V0.2) | à faire |
+| 7 | M02 : meuble pivotant P02, base, inspection (V0.3) | à faire |
+| 8 | M03 : avis, circulaire HN-01, P03, fin C01 (V0.4) | à faire |
+| 9 | Direction artistique, son, profilage VR, recette C01 (V0.5) | à faire |
+
+## Identifiants stables (C01)
+
+- Indices M01 : `CL_BED`, `CL_LOCKER`, `CL_PACK`. Solution P01 : lit = 6-2, casier = K-12, paquetage = P-3.
+- P02 : 3 cadrans, symboles tasse/plume/clé/roue, solution tasse/plume/clé.
+- P03 : avis Administration/Étoile + registre HN-01.
+- Checkpoints : CP01A, CP01B, CP02A, CP02B, CP03A, CP03B.
+- Le détail complet est dans `docs/conception/06_Chapitre_01_implementation.md`.
+
+## État actuel
+
+- v2 : projet Godot minimal (pas encore de scène), logique pure de P01 (`scripts/puzzles/puzzle_p01_affectation.gd`), 10 tests GUT qui passent avec Godot 4.7.2 + GUT 9.7.1 (vérifié en local headless).
+- Rien n'est encore jouable. Rien n'a été testé en VR.
+
+## Journal
+
+- 2026-12-15 — v2 : création du dépôt, mémoire, CI tests, P01. Godot 4.7.2 choisi.

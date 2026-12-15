@@ -1,0 +1,26 @@
+# Quêtes secondaires — 8 × 30 min = 4 h
+Chaque quête est facultative, sans échéance fatale et peut être reprise après une mission principale. Récompenses cosmétiques ou dialogues ; aucune amélioration obligatoire. Un tableau de base indique les quêtes disponibles et les points de retour. Si une zone est provisoirement bloquée par C07/C10, la quête passe en pause, sans perdre sa progression.
+
+## S01 — Le grand concours de soupe (C02, camp)
+**Donneur :** Enzo. Le colonel veut élire la meilleure soupe du camp, mais personne n'a reçu les mêmes critères. Examiner les trois recettes, recueillir les goûts des trois jurés, choisir les ingrédients factices et tester une petite préparation. Puzzle de contraintes : juré A veut deux légumes ; B refuse les oignons ; C veut une herbe. Recette gagnante : carotte, pomme de terre, persil, parmi cinq ingrédients disponibles. Mode accessible par sélection. Puis choisir de donner le mérite à la cuisine ou à Enzo. Les goûts sont écrits, aucune cuisson réelle. Gag : Kessel prétend reconnaître une épice absente. Récompense : enseigne de cuisine et dialogue supplémentaire. Si mauvais plat, recommencer la combinaison seulement.
+
+## S02 — Le championnat de chaussettes (C02, camp)
+**Donneur :** Kranz, malgré lui. Les casiers de blanchisserie ont été mélangés. Examiner six paires à motifs, retrouver les habitudes de trois prisonniers, reconstituer quatre paires ; deux motifs sont des intrus à déposer dans une corbeille. Chaque étiquette comporte relief, forme et nom, jamais la seule couleur. Une deuxième partie consiste à organiser une petite exposition par taille et motif pour convaincre Kranz de revoir sa règle. Le joueur peut rire de la procédure ou proposer un classement plus simple. Récompense : chaussettes à motifs pour la chambre ; amélioration décorative. Aucun objet critique de la campagne n'est utilisé.
+
+## S03 — Le concert impossible (C03, place du village)
+**Donneur :** Pappel. Son harmonica est coincé dans une boîte de rangement de l'auberge. La boîte de jeu s'ouvre en reproduisant une courte suite de quatre motifs originaux indiqués sur une partition dessinée. Explorer la place pour retrouver les feuilles, les assembler, puis jouer la suite avec quatre boutons. Alternative visuelle complète, sans discrimination auditive. Pappel annonce un concert ; Enzo transforme une fausse note en numéro comique. Récompense : ambiance musicale originale à la base. Le joueur peut écouter ou passer la scène.
+
+## S04 — L'exposition des inventions inutiles (C04, atelier)
+**Donneur :** Boulon. Construire un prototype de démonstration à partir de trois pièces fantaisistes : roue en mousse, bouton et fanion. Examiner les plans, tester trois assemblages et résoudre le mouvement d'une petite maquette à engrenages stylisés (aucune machine réelle). Choisir le produit : réveil qui annonce l'heure en retard ou machine à plier une serviette imaginaire. Trois compagnons donnent un avis, puis voter pour le nom. Récompense : prototype décoratif qui n'a aucun effet sur la progression. Les pièces réapparaissent au râtelier.
+
+## S05 — Le trésor de la vallée (C05, forêt)
+**Donneur :** Olek. Un ancien jeu de piste local mène à une boîte de souvenirs laissée par un instituteur fictif. Comparer trois croquis au paysage, trouver les trois points d'observation et assembler un panorama en quatre tuiles. La boîte contient des cartes postales, pas des richesses ni des documents militaires. Mina aide à restituer les souvenirs à leurs propriétaires. Récompense : panorama au mur et carnet de vues. Balises facultatives pour éviter les longues recherches.
+
+## S06 — Le portrait du colonel (C06, manoir)
+**Donneur :** Enzo. Kessel a commandé un portrait flatteur et refuse toutes les poses. Récupérer trois accessoires de scène, choisir leur disposition, résoudre le jeu de perspective depuis une marque au sol : un cadre, une étoile factice et un rideau doivent former un motif unique vu de face. Un mode assis présente une caméra de prévisualisation fixe. Puis proposer le titre « Le stratège contemplatif » ou « La grande attente ». Récompense : copie caricaturale du tableau. L'humour vise la vanité, pas les victimes.
+
+## S07 — Le journal des mauvaises nouvelles (C07 après M21, base)
+**Donneur :** Ada. Enzo veut éditer un journal humoristique interne. Collecter trois anecdotes facultatives, vérifier chacune auprès d'un second personnage, choisir trois titres exacts parmi six puis mettre en page quatre cases. Les fausses citations sont clairement identifiées ; la quête récompense la vérification, pas la diffamation. Choisir le style (satire administrative ou inventions). Récompense : journal consultable et nouvelle conversation. Tout dialogue manqué est disponible par transcription.
+
+## S08 — Monsieur Piston, citoyen d'honneur (C09 avant M28, camp)
+**Donneur :** Enzo. L'oie a emporté des objets décoratifs préparés pour sa cérémonie. Examiner cinq traces comiques, résoudre trois échanges d'objets autorisés, puis retrouver les accessoires de la cérémonie au potager. Une petite course d'adresse non chronométrée consiste à apporter les objets à trois socles ; sélection à distance disponible. Le joueur choisit chapeau ou ruban pour la mascotte. Récompense : statue décorative et variante de la scène de l'auberge en C10. Si un objet tombe hors zone, il revient dans le panier.

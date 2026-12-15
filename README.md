@@ -1,2 +1,16 @@
-# operation-ni-vu-ni-connu
-Jeu PC et PC VR Godot
+# Opération : Ni vu, ni connu !
+
+Jeu PC et PC VR (Godot 4.7, OpenXR) : aventure d'espionnage burlesque à la première personne, en 1944, dans un camp de prisonniers fictif. Ruse, énigmes et dialogues, aucun combat obligatoire.
+
+- Mémoire du projet : [`CONTEXTE.md`](CONTEXTE.md) (à lire en premier à chaque session).
+- Dossier de conception : [`docs/conception/`](docs/conception/00_LIRE_EN_PREMIER.md).
+
+## Tests
+
+Les tests utilisent [GUT](https://github.com/bitwes/Gut) 9.7.1. La CI GitHub l'installe toute seule à chaque push.
+
+Sur PC : copier `addons/gut` de GUT 9.7.1 dans le projet (ou l'installer depuis l'AssetLib de Godot), activer le plugin, puis lancer :
+
+```
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
+```

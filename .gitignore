@@ -1,0 +1,7 @@
+.godot/
+.import/
+*.tmp
+export/
+build/
+addons/gut/
+results.xml

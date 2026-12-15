@@ -1,0 +1,15 @@
+; Opération : Ni vu, ni connu !
+; Godot 4.7 (Forward+). Le mode VR (OpenXR) sera activé au lot V0.1.
+
+config_version=5
+
+[application]
+
+config/name="Operation ni vu ni connu"
+config/description="Aventure d'espionnage burlesque PC et PC VR."
+config/version="0.0.1"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

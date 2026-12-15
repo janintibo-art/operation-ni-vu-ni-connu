@@ -1,0 +1,18 @@
+# Rapport de livraison — à remplir par Claude puis le testeur
+- Version / commit / date :
+- Lien build Windows / SHA256 si disponible :
+- Version Godot, plugins et runtime OpenXR :
+- Périmètre exact (missions, fonctionnalités) :
+- Modifications par rapport au scénario et raisons :
+- Tests automatisés (commande, résultats, logs) :
+- Tests manuels (joindre CSV rempli) :
+- Captures réelles PC/VR et vidéos courtes (ou non réalisées) :
+- Problèmes connus, gravité P0/P1/P2, reproductibilité :
+- Sauvegarde : version schéma / migration / essai de reprise :
+- Matériel, GPU, CPU, RAM, casque, liaison, résolution de rendu, fréquence, réglages :
+- Parcours cour/base/passage : durée, CPU/GPU p50/p95/p99 si disponibles, pics, images manquées, reprojection, RAM/VRAM, chargements :
+- Durée réelle des missions, aide utilisée, éventuels temps morts :
+- Confort individuel, texte, interaction, collisions :
+- Verdict du créateur : accepté / corrections / non testé :
+- Verdict audit ChatGPT : à remplir après examen des éléments fournis, ne pas préremplir :
+- Suite autorisée : aucune / M02-M03 / C02 après accord explicite :
