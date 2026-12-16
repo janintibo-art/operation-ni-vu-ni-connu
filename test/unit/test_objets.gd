@@ -103,3 +103,61 @@ func test_la_foret_utilise_les_sapins_blender() -> void:
 			rochers += n
 	assert_eq(sapins, f.nombre, "tous les sapins viennent des modèles Blender")
 	assert_eq(rochers, f.nombre_rochers)
+
+
+func test_les_batiments_ont_leur_coque_et_gardent_leurs_collisions() -> void:
+	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
+	for nom in ["Accueil", "Guerite", "Magasin", "Baraquement6", "Baraquement5", "Administration", "Cuisine", "Atelier"]:
+		var csg := camp.find_child(nom, true, false) as CSGCombiner3D
+		assert_not_null(csg, nom)
+		if csg:
+			assert_true(csg.use_collision, nom + " : collisions des murs gardées")
+			assert_false(csg.visible, nom + " : forme simple cachée")
+		var deco := camp.find_child(nom + "_decor", true, false)
+		assert_not_null(deco.get_node_or_null("Coque/Modele") if deco else null, nom + " : coque Blender")
+	camp.free()
+
+
+func _triangles(n: Node) -> int:
+	var tris := 0
+	for mi in _maillages(n):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		for s in m.get_surface_count():
+			tris += (m.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	return tris
+
+
+func test_relief_et_flaques_du_lot_6() -> void:
+	var relief: Node = load("res://assets/objets/relief_lointain.gltf").instantiate()
+	var tris := _triangles(relief)
+	assert_lt(tris, 15000, "relief : %d triangles" % tris)
+	var m: Mesh = (_maillages(relief)[0] as MeshInstance3D).mesh
+	assert_gt((m.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray).size(), 0, "relief : couleurs par sommet")
+	var boite := m.get_aabb()
+	assert_gt(boite.size.x, 900.0, "le relief entoure toute la vallée")
+	assert_gt(boite.size.y, 150.0, "des montagnes")
+	relief.free()
+	for id in ["flaque_a", "flaque_b", "flaque_c"]:
+		var f: Node = load("res://assets/objets/%s.gltf" % id).instantiate()
+		assert_lt(_triangles(f), 400, id)
+		var b := ((_maillages(f)[0] as MeshInstance3D).mesh as Mesh).get_aabb()
+		assert_lt(b.size.y, 0.01, id + " : à plat")
+		f.free()
+
+
+func test_le_camp_a_son_relief_son_sol_et_ses_flaques() -> void:
+	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
+	var relief := camp.find_child("Relief", true, false)
+	assert_not_null(relief.get_node_or_null("Modele") if relief else null, "relief Blender")
+	assert_eq(relief.get("materiau").shader.resource_path if relief else "", "res://shaders/relief.gdshader")
+	assert_null(camp.find_child("Colline_0", true, false), "plus de sphères en guise de collines")
+	assert_null(camp.find_child("Route", true, false), "la route est peinte par le shader du sol")
+	var sol := camp.find_child("Sol", true, false) as CSGBox3D
+	assert_true(sol.use_collision, "le sol garde sa collision")
+	var mat := sol.material as ShaderMaterial
+	for p in ["herbe_couleur", "terre_couleur", "gravier_couleur", "boue_couleur"]:
+		assert_not_null(mat.get_shader_parameter(p), "sol : " + p)
+	assert_eq(mat.get_shader_parameter("nombre_chemins"), 4)
+	var flaques := camp.find_children("Flaque_*", "", true, false)
+	assert_eq(flaques.size(), 10)
+	camp.free()

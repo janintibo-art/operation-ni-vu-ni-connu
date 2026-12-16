@@ -1,6 +1,7 @@
 extends SceneTree
 ## Prend des captures d'écran du jeu, sans joueur humain.
 ## Usage : godot --path . --resolution 1280x720 -s tools/captures.gd -- --sortie=/chemin/dossier [--scene=camp|salle_test]
+##   [--vues=01,38,41] : seulement les vues dont le nom commence par l'un de ces préfixes.
 ## Chaque vue : position du joueur, lacet et tangage en degrés, options.
 ## Options : "sans_aide", "interagir" (examine l'objet visé), "indices" (liste à noter),
 ## "carnet" (ouvre le carnet), "vol" + "vol_rot" (caméra libre en hauteur, angles en degrés),
@@ -52,6 +53,11 @@ const VUES := {
 		{"nom": "34_vue_aerienne_lot3", "vol": Vector3(-8, 16, 24), "vol_rot": Vector3(-35, -20, 0)},
 		{"nom": "35_foret_sapins", "vol": Vector3(36, 2.2, 6), "vol_rot": Vector3(4, -80, 0)},
 		{"nom": "36_potager", "pos": Vector3(-11.5, 0, 23.8), "lacet": 62.0, "tangage": -20.0, "sans_aide": true},
+		{"nom": "38_route_vallee", "vol": Vector3(0, 1.7, 33), "vol_rot": Vector3(1, 180, 0)},
+		{"nom": "39_collines_est", "vol": Vector3(28, 1.7, 2), "vol_rot": Vector3(4, -85, 0)},
+		{"nom": "40_flaques_ornieres", "vol": Vector3(1.2, 1.6, 31.5), "vol_rot": Vector3(-38, 170, 0)},
+		{"nom": "41_sol_cour", "vol": Vector3(2.5, 1.7, 8), "vol_rot": Vector3(-42, 35, 0)},
+		{"nom": "42_vallee_vue_haute", "vol": Vector3(30, 90, 230), "vol_rot": Vector3(-16, 8, 0)},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -62,6 +68,7 @@ const VUES := {
 
 var _sortie := "user://captures"
 var _scene := "camp"
+var _vues: PackedStringArray = []
 
 
 func _initialize() -> void:
@@ -70,6 +77,8 @@ func _initialize() -> void:
 			_sortie = arg.trim_prefix("--sortie=")
 		elif arg.begins_with("--scene="):
 			_scene = arg.trim_prefix("--scene=")
+		elif arg.begins_with("--vues="):
+			_vues = arg.trim_prefix("--vues=").split(",")
 	DirAccess.make_dir_recursive_absolute(_sortie)
 	_lancer.call_deferred()
 
@@ -84,6 +93,8 @@ func _lancer() -> void:
 	joueur.set_physics_process(false)
 	scene.set_process(false)
 	for vue in VUES[_scene]:
+		if not _vues.is_empty() and not Array(_vues).any(func(v: String) -> bool: return vue.nom.begins_with(v)):
+			continue
 		if vue.has("vitrine"):
 			_vitrine(scene, vue.vitrine)
 		if vue.has("objets"):
@@ -93,7 +104,7 @@ func _lancer() -> void:
 			scene.add_child(cam)
 			cam.global_position = vue.vol
 			cam.rotation_degrees = vue.vol_rot
-			cam.far = 400.0
+			cam.far = 1200.0
 			cam.make_current()
 			interface.visible = false
 		else:

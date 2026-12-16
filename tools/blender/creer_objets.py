@@ -31,7 +31,7 @@ def args():
 
 NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier",
                   "pierre", "tole", "linge", "cuir", "bitume", "verre",
-                  "aiguilles", "ecorce", "roche", "terre", "feuilles"]
+                  "aiguilles", "ecorce", "roche", "terre", "feuilles", "bois_gris", "lambris"]
 MATERIAUX = {}
 
 
@@ -64,6 +64,17 @@ def creer_materiaux(dossier_tex):
         if nom == "verre":
             bsdf.inputs["Alpha"].default_value = 0.3
             m.blend_method = "BLEND"
+        MATERIAUX[nom] = m
+    for nom, rug in (("couleur_sommets", 0.95), ("flaque", 0.05)):
+        m = bpy.data.materials.new(nom)
+        m.use_nodes = True
+        nt = m.node_tree
+        bsdf = nt.nodes["Principled BSDF"]
+        attr = nt.nodes.new("ShaderNodeVertexColor")
+        attr.layer_name = "Col"
+        nt.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = rug
+        m.use_backface_culling = True
         MATERIAUX[nom] = m
 
 
@@ -1017,7 +1028,287 @@ def brouette():
 OBJETS_LOT4 = [sapin_a, sapin_b, sapin_c, rocher_a, rocher_b, souche, potager, arrosoir, brouette]
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4
+# --- Lot 5 : coques des bâtiments -------------------------------------------
+
+BARDAGE = {"planches": "bois_brut", "planches_sombres": "bois_sombre", "planches_admin": "bois_gris"}
+
+
+def ouvertures_batiment(l, p, porte):
+    """Mêmes ouvertures que _batiment() dans tools/construire_camp.gd (décalage de porte nul).
+    Rend {côté: [(u0, u1, v0, v1)]}, u le long du mur (x pour n/s, y Blender pour e/o)."""
+    o = {"n": [], "s": [], "e": [], "o": []}
+    n_fen = int(l / 4.0)
+    for i in range(n_fen):
+        x = -l / 2 + (i + 0.5) * l / n_fen
+        for cote in ("n", "s"):
+            if cote == porte and abs(x) < 1.5:
+                continue
+            o[cote].append((x - 0.45, x + 0.45, 1.35, 2.05))
+    o[porte].append((-0.6, 0.6, 0.0, 2.2))
+    return o
+
+
+def _place(ob, cote, l, p, u0, u1, v0, v1, d0, d1, mat, biseau=0.004):
+    """Boîte dans le repère d'un mur : u le long, v en hauteur, d vers l'extérieur depuis le nu du mur."""
+    if u1 - u0 < 0.005 or v1 - v0 < 0.005:
+        return
+    du, dv, dd = (u0 + u1) / 2, (v0 + v1) / 2, (d0 + d1) / 2
+    lu, lv, ld = u1 - u0, v1 - v0, d1 - d0
+    if cote == "s":
+        ob.boite((du, -p / 2 - dd, dv), (lu, ld, lv), mat, biseau)
+    elif cote == "n":
+        ob.boite((du, p / 2 + dd, dv), (lu, ld, lv), mat, biseau)
+    elif cote == "e":
+        ob.boite((l / 2 + dd, du, dv), (ld, lu, lv), mat, biseau)
+    else:
+        ob.boite((-l / 2 - dd, du, dv), (ld, lu, lv), mat, biseau)
+
+
+def _mur_perce(ob, cote, l, p, u_min, u_max, v0, v1, d0, d1, mat, trous, biseau=0.004):
+    coupes = sorted({u_min, u_max} | {c for t in trous for c in (t[0], t[1]) if u_min < c < u_max})
+    for a, b in zip(coupes, coupes[1:]):
+        m = (a + b) / 2
+        dans = [t for t in trous if t[0] <= m <= t[1] and t[2] < v1 and t[3] > v0]
+        if not dans:
+            _place(ob, cote, l, p, a, b, v0, v1, d0, d1, mat, biseau)
+            continue
+        t = dans[0]
+        _place(ob, cote, l, p, a, b, v0, max(v0, t[2]), d0, d1, mat, biseau)
+        _place(ob, cote, l, p, a, b, min(v1, t[3]), v1, d0, d1, mat, biseau)
+
+
+def coque(nom, l, p, h, porte, murs):
+    """Murs d'un bâtiment (les collisions restent dans Godot) : soubassement en moellons, ossature,
+    clins horizontaux en relief, planches d'angle, pignons en planches verticales, plafond."""
+    ob = Objet(nom)
+    bardage = BARDAGE[murs]
+    H = h + 0.3
+    trous = ouvertures_batiment(l, p, porte)
+    for cote in ("n", "s", "e", "o"):
+        long_ = cote in ("n", "s")
+        L = l if long_ else p
+        # Soubassement (les grands côtés s'arrêtent avant les angles, couverts par les petits).
+        u = (l / 2 - 0.25) if long_ else (p / 2 + 0.08)
+        _mur_perce(ob, cote, l, p, -u, u, 0.0, 0.4, -0.25, 0.08, "pierre", trous[cote], 0.02)
+        # Ossature (face intérieure visible depuis le dedans).
+        u = l / 2 if long_ else p / 2 - 0.25
+        _mur_perce(ob, cote, l, p, -u, u, 0.4, H, -0.25, 0.0, "bois_brut", trous[cote], 0.0)
+        # Clins : rangs de 20 cm, chaque planche déborde un peu sur celle du dessous.
+        v = 0.4
+        rang = 0
+        while v < H - 0.01:
+            v1 = min(H, v + 0.21)
+            dec = 0.006 * (rang % 2)
+            _mur_perce(ob, cote, l, p, -L / 2, L / 2, v, v1, 0.0, 0.024 + dec, bardage, trous[cote], 0.006)
+            v += 0.2
+            rang += 1
+        # Lambris intérieur : planches horizontales de 20 cm, sans chanfrein (léger décalage un rang sur deux).
+        u = (l / 2 - 0.25) if long_ else (p / 2 - 0.25)
+        v = 0.0
+        rang = 0
+        while v < h - 0.01:
+            v1 = min(h, v + 0.2)
+            dec = 0.004 * (rang % 2)
+            _mur_perce(ob, cote, l, p, -u, u, v + 0.002, v1 - 0.002, -0.27 - dec, -0.25, "lambris", trous[cote], 0.0)
+            v += 0.2
+            rang += 1
+    # Planches d'angle.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ob.boite((sx * (l / 2 + 0.02), sy * (p / 2 + 0.02), (0.4 + H) / 2), (0.13, 0.13, H - 0.4), "bois_sombre",
+                     0.008)
+    # Pignons : planches verticales jointives + couvre-joints.
+    pente = math.radians(28)
+    for sx in (-1, 1):
+        n = int(p / 0.2)
+        for i in range(n):
+            y0 = -p / 2 + i * p / n
+            y1 = y0 + p / n
+            hm = (p / 2 - max(abs(y0), abs(y1))) * math.tan(pente)
+            hM = (p / 2 - min(abs(y0), abs(y1)) if y0 * y1 > 0 else p / 2) * math.tan(pente)
+            hb = (hm + hM) / 2
+            if hb < 0.03:
+                continue
+            ob.boite((sx * (l / 2 - 0.1), (y0 + y1) / 2, H + hb / 2 - 0.005), (0.2, p / n - 0.005, hb), bardage, 0.004)
+            if i % 2 == 1:
+                ob.boite((sx * (l / 2 + 0.008), y0, H + hb / 2 - 0.005), (0.02, 0.05, hb), bardage, 0.004)
+    # Plafond en planches.
+    ob.boite((0, 0, h + 0.0), (l - 0.5, p - 0.5, 0.04), "bois_sombre", 0.0)
+    for i in range(int((l - 0.5) / 1.2)):
+        x = -(l - 0.5) / 2 + (i + 0.5) * (l - 0.5) / int((l - 0.5) / 1.2)
+        ob.boite((x, 0, h - 0.07), (0.1, p - 0.5, 0.12), "bois_sombre", 0.006)
+    return ob
+
+
+BATIMENTS = [(7, 5, 3, "e", "planches_admin"), (2.2, 2, 2.4, "o", "planches_sombres"), (10, 7, 3.2, "o", "planches"),
+             (16, 7, 3, "e", "planches"), (16, 8, 3.6, "s", "planches_admin"), (10, 7, 3, "o", "planches"),
+             (9, 6, 3, "o", "planches_sombres")]
+
+
+def _nom_coque(l, p, h, porte, murs):
+    f = lambda v: ("%g" % v).replace(".", "_")
+    return "coque_%sx%sx%s_%s_%s" % (f(l), f(p), f(h), porte, murs)
+
+
+OBJETS_LOT5 = [(lambda b=b: coque(_nom_coque(*b), *b)) for b in BATIMENTS]
+
+
+# --- Lot 6 : relief lointain et flaques --------------------------------------
+# Ces maillages portent une couleur par sommet (attribut « Col », exporté en COLOR_0) : le relief y
+# range la teinte du terrain (rgb) et la part de forêt (alpha) ; les flaques, la part d'eau (rouge)
+# et l'opacité du bord humide (alpha). Dans Godot, shaders/relief.gdshader et shaders/flaque.gdshader
+# s'en servent ; dans Blender, le matériau « couleur_sommets » les montre telles quelles.
+
+from mathutils import noise as _bruit
+
+
+class Maillage:
+    """Maillage lisse à couleurs par sommet (relief, flaques), un seul matériau."""
+
+    def __init__(self, nom, mat="couleur_sommets"):
+        self.nom = nom
+        self.mat = mat
+        self.bm = bmesh.new()
+        self.col = self.bm.verts.layers.float_color.new("Col")
+
+    def sommet(self, co, couleur):
+        v = self.bm.verts.new(co)
+        v[self.col] = couleur
+        return v
+
+    def finir(self, collection):
+        me = bpy.data.meshes.new(self.nom)
+        self.bm.normal_update()
+        self.bm.to_mesh(me)
+        self.bm.free()
+        me.color_attributes.active_color = me.color_attributes["Col"]
+        me.color_attributes.render_color_index = me.color_attributes.find("Col")
+        me.materials.append(MATERIAUX[self.mat])
+        for p in me.polygons:
+            p.use_smooth = True
+        ob = bpy.data.objects.new(self.nom, me)
+        collection.objects.link(ob)
+        return ob
+
+
+def _lisse(a, b, x):
+    t = min(max((x - a) / (b - a), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+# Repère Godot (x, z) = Blender (x, -y). La route part plein sud (+z Godot) : vallée ouverte là.
+CAP_VALLEE = math.pi / 2
+R_RELIEF = [138.0, 146.0, 155.0, 165.0, 176.0, 188.0, 200.0, 213.0, 227.0, 242.0, 258.0, 275.0, 292.0,
+            310.0, 328.0, 346.0, 364.0, 382.0, 400.0, 420.0, 440.0, 465.0, 490.0]
+SEGMENTS_RELIEF = 240
+
+
+def hauteur_relief(x, z):
+    """Hauteur du relief (m) au point (x, z) du repère Godot. Nulle (un peu sous le sol) avant 140 m."""
+    r = math.hypot(x, z)
+    cap = math.atan2(z, x)
+    ecart = math.atan2(math.sin(cap - CAP_VALLEE), math.cos(cap - CAP_VALLEE))
+    vallee = math.exp(-(ecart * ecart) / (2 * 0.32 * 0.32))
+    p = Vector((x / 90.0, z / 90.0, 3.7))
+    collines = _lisse(140, 200, r) * (1 - 0.45 * _lisse(260, 330, r))
+    h_col = collines * (16 + 30 * (0.5 + 0.5 * _bruit.noise(p))) * (1 - 0.8 * vallee)
+    h_col += collines * 6 * _bruit.noise(Vector((x / 30.0, z / 30.0, 8.1)))
+    q = Vector((x / 120.0, z / 120.0, 1.3))
+    crete = _bruit.ridged_multi_fractal(q, 0.9, 2.1, 5, 1.0, 2.0)
+    montagnes = _lisse(270, 360, r) * (1 - 0.35 * _lisse(440, 490, r))
+    h_mont = montagnes * (40 + 75 * crete) * (1 - 0.35 * vallee)
+    return h_col + h_mont - 0.6 * (1 - _lisse(138, 150, r))
+
+
+def _couleur_relief(x, z, h, pente):
+    """Teinte du terrain (couleurs linéaires, accordées au sol du camp) : prés, forêt (alpha),
+    roche dans les pentes raides et en altitude, neige seulement sur les plus hauts sommets."""
+    pres = Vector((0.055, 0.07, 0.022))
+    alpage = Vector((0.09, 0.085, 0.04))
+    roche = Vector((0.1, 0.098, 0.092))
+    neige = Vector((0.62, 0.65, 0.7))
+    n = 0.5 + 0.5 * _bruit.noise(Vector((x / 40.0, z / 40.0, 5.5)))
+    foret = _lisse(0.38, 0.58, n) * (1 - _lisse(80, 115, h)) * (1 - _lisse(0.7, 0.95, pente))
+    foret *= _lisse(150, 170, math.hypot(x, z))
+    c = pres.lerp(alpage, _lisse(50, 100, h))
+    c = c.lerp(roche, max(_lisse(95, 140, h), _lisse(0.6, 0.9, pente)))
+    c = c.lerp(neige, _lisse(160, 185, h + 30 * (n - 0.5)) * (1 - _lisse(0.9, 1.2, pente) * 0.7))
+    return (c.x, c.y, c.z, foret)
+
+
+def relief_lointain():
+    """Couronne de collines (140-300 m) et de montagnes (270-490 m) autour du camp, en un seul maillage."""
+    o = Maillage("relief_lointain", "couleur_sommets")
+    grille = []
+    for r in R_RELIEF:
+        ligne = []
+        for i in range(SEGMENTS_RELIEF):
+            a = 2 * math.pi * i / SEGMENTS_RELIEF
+            x, z = r * math.cos(a), r * math.sin(a)
+            h = hauteur_relief(x, z)
+            d = 3.0
+            gx = (hauteur_relief(x + d, z) - hauteur_relief(x - d, z)) / (2 * d)
+            gz = (hauteur_relief(x, z + d) - hauteur_relief(x, z - d)) / (2 * d)
+            pente = math.hypot(gx, gz)
+            ligne.append(o.sommet((x, -z, h), _couleur_relief(x, z, h, pente)))
+        grille.append(ligne)
+    for k in range(len(R_RELIEF) - 1):
+        for i in range(SEGMENTS_RELIEF):
+            j = (i + 1) % SEGMENTS_RELIEF
+            o.bm.faces.new((grille[k][i], grille[k][j], grille[k + 1][j], grille[k + 1][i]))
+    o.bm.normal_update()
+    for f in o.bm.faces:
+        if f.normal.z < 0:
+            f.normal_flip()
+    return o
+
+
+def _flaque(nom, rx, ry, graine, bords=28):
+    """Flaque plate et irrégulière : eau au centre, auréole de boue humide qui s'efface dans le sol."""
+    o = Maillage(nom, "flaque")
+    g = Vector((graine * 1.7, graine * 0.3, 0.0))
+    centre = o.sommet((0, 0, 0.004), (1, 0, 0, 1))
+    anneaux = [(0.55, 0.004, (1, 0, 0, 1)), (0.85, 0.003, (1, 0, 0, 1)), (1.0, 0.002, (0, 0, 0, 1)),
+               (1.35, 0.001, (0, 0, 0, 0))]
+    grille = []
+    for t, z, couleur in anneaux:
+        ligne = []
+        for i in range(bords):
+            a = 2 * math.pi * i / bords
+            n = _bruit.noise(g + Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, 0)))
+            n2 = _bruit.noise(g + Vector((math.cos(a) * 3.1, math.sin(a) * 3.1, 2)))
+            k = 1 + 0.28 * n + 0.1 * n2 if t <= 1.0 else 1 + 0.18 * n + 0.15 * n2
+            ligne.append(o.sommet((rx * t * k * math.cos(a), ry * t * k * math.sin(a), z), couleur))
+        grille.append(ligne)
+    for i in range(bords):
+        j = (i + 1) % bords
+        o.bm.faces.new((centre, grille[0][i], grille[0][j]))
+        for k in range(len(anneaux) - 1):
+            o.bm.faces.new((grille[k][i], grille[k + 1][i], grille[k + 1][j], grille[k][j]))
+    o.bm.normal_update()
+    for f in o.bm.faces:
+        if f.normal.z < 0:
+            f.normal_flip()
+    return o
+
+
+def flaque_a():
+    return _flaque("flaque_a", 1.1, 0.75, 1)
+
+
+def flaque_b():
+    return _flaque("flaque_b", 0.7, 0.5, 2)
+
+
+def flaque_c():
+    """Flaque allongée, pour le fond des ornières de la route."""
+    return _flaque("flaque_c", 1.6, 0.32, 3)
+
+
+OBJETS_LOT6 = [relief_lointain, flaque_a, flaque_b, flaque_c]
+
+
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6
 
 
 def main():
@@ -1041,7 +1332,7 @@ def main():
         bpy.context.view_layer.objects.active = ob
         bpy.ops.export_scene.gltf(filepath=os.path.join(sortie, ob.name + ".gltf"), export_format="GLTF_SEPARATE",
                                   export_texture_dir="textures", use_selection=True, export_apply=True,
-                                  export_yup=True, export_materials="EXPORT")
+                                  export_yup=True, export_materials="EXPORT", export_colors=True)
         ob.location.x = x
         x += dims.x + 0.8
     blend = a("--blend")

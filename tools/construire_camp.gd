@@ -76,11 +76,6 @@ func _materiaux() -> void:
 		"registre": "cuir", "cloture": "bois_brut", "fil": "fonte"}
 	for nom in textures:
 		mats[nom] = _materiau_texture(textures[nom])
-	var flaque := StandardMaterial3D.new()
-	flaque.albedo_color = Color(0.2, 0.17, 0.13)
-	flaque.roughness = 0.08
-	flaque.metallic_specular = 0.8
-	mats["flaque"] = flaque
 	var ampoule := StandardMaterial3D.new()
 	ampoule.albedo_color = Color(1.0, 0.85, 0.55)
 	ampoule.emission_enabled = true
@@ -92,7 +87,28 @@ func _materiaux() -> void:
 	mats["planches_admin"] = _shader("res://shaders/planches.gdshader", {"couleur": Color(0.47, 0.44, 0.36), "usure": 0.2})
 	mats["plancher"] = _shader("res://shaders/planches.gdshader", {"couleur": Color(0.5, 0.4, 0.29), "variation": 0.3})
 	mats["toit"] = _shader("res://shaders/toit.gdshader", {})
-	mats["sol"] = _shader("res://shaders/sol.gdshader", {})
+	mats["sol"] = _materiau_sol()
+	mats["relief"] = _shader("res://shaders/relief.gdshader", {})
+	mats["flaque_eau"] = _shader("res://shaders/flaque.gdshader", {"boue_couleur": load(TEXTURES + "boue_couleur.jpg")})
+
+
+const TEXTURES := "res://assets/objets/textures/"
+## Chemins de gravier dessinés par le shader du sol : (centre x, centre z, demi-largeur, demi-longueur).
+## Le premier, la route, a des ornières.
+const CHEMINS: Array[Vector4] = [
+	Vector4(0, 90, 2.25, 60), Vector4(0, 8, 1.75, 22), Vector4(-6, 2, 8, 1.25), Vector4(7, 10, 5, 1.25),
+]
+
+
+## Sol de la vallée (lot 6) : textures PBR de tools/blender/textures_objets.py mêlées par shaders/sol.gdshader.
+func _materiau_sol() -> ShaderMaterial:
+	var params := {"chemins": CHEMINS, "nombre_chemins": CHEMINS.size()}
+	for id in ["herbe", "terre", "gravier", "boue"]:
+		var fichier: String = "terre_battue" if id == "terre" else id
+		params[id + "_couleur"] = load(TEXTURES + fichier + "_couleur.jpg")
+		params[id + "_normale"] = load(TEXTURES + fichier + "_normale.jpg")
+	params["boue_mr"] = load(TEXTURES + "boue_mr.jpg")
+	return _shader("res://shaders/sol.gdshader", params)
 
 
 func _materiau_texture(id: String) -> StandardMaterial3D:
@@ -110,10 +126,17 @@ func _materiau_texture(id: String) -> StandardMaterial3D:
 	return m
 
 
+func _num(v: float) -> String:
+	return (str(int(v)) if is_equal_approx(v, roundf(v)) else str(v)).replace(".", "_")
+
+
 func _nom_toit(l: float, p: float) -> String:
-	var a := str(int(l)) if is_equal_approx(l, roundf(l)) else str(l)
-	var b := str(int(p)) if is_equal_approx(p, roundf(p)) else str(p)
-	return ("toit_%sx%s" % [a, b]).replace(".", "_")
+	return "toit_%sx%s" % [_num(l), _num(p)]
+
+
+## Coque Blender des murs (tools/blender/creer_objets.py, BATIMENTS) : même nom des deux côtés.
+func _nom_coque(l: float, p: float, h: float, cote_porte: String, mat_murs: String) -> String:
+	return "coque_%sx%sx%s_%s_%s" % [_num(l), _num(p), _num(h), cote_porte, mat_murs]
 
 
 func _shader(chemin: String, params: Dictionary) -> ShaderMaterial:
@@ -343,6 +366,12 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 	var dir := (pos_porte * Vector3(1, 0, 1)).normalized()
 	var deco := _groupe(nom + "_decor", parent)
 	deco.position = centre
+	# Murs visibles : coque Blender si elle existe. Le CSG reste, caché, pour les collisions.
+	var coque := _nom_coque(l, p, h, cote_porte, mat_murs)
+	var avec_coque := decalage == 0.0 and ResourceLoader.exists("res://assets/objets/%s.gltf" % coque)
+	if avec_coque:
+		comb.visible = false
+		_objet(deco, "Coque", coque, Vector3.ZERO)
 	# Fenêtres sur les grands côtés : ouverture, cadre, appui et volets.
 	var n_fen := int(l / 4.0)
 	for i in n_fen:
@@ -367,7 +396,7 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 	var haut_mur := h + 0.3
 	var montee := demi * tan(pente)
 	_objet(deco, "Toit", _nom_toit(l, p), Vector3(0, haut_mur, 0))
-	for cote in [-1.0, 1.0]:
+	for cote in ([] if avec_coque else [-1.0, 1.0]):
 		var pig := CSGPolygon3D.new()
 		pig.name = "Pignon_%d" % int(cote)
 		var m := (p / 2.0) * tan(pente)
@@ -447,12 +476,19 @@ func _ambiance() -> void:
 
 func _vallee() -> void:
 	var g := _groupe("vallee")
+	# Le sol porte aussi la route et les allées (gravier, ornières) : voir _materiau_sol().
 	_boite(g, "Sol", Vector3(0, -0.5, 0), Vector3(400, 1, 400), "sol")
-	_deco(g, "Route", _pave(Vector3(4.5, 0.02, 120)), Vector3(0, 0.01, 90), "chemin")
-	_deco(g, "AlleeCentrale", _pave(Vector3(3.5, 0.02, 44)), Vector3(0, 0.01, 8), "chemin")
-	_deco(g, "AlleeB6", _pave(Vector3(16, 0.02, 2.5)), Vector3(-6, 0.01, 2), "chemin")
-	_deco(g, "AlleeMagasin", _pave(Vector3(10, 0.02, 2.5)), Vector3(7, 0.01, 10), "chemin")
-	# Collines et montagnes lointaines, adoucies par la brume.
+	# Collines et montagnes lointaines (Blender, lot 6), adoucies par la brume.
+	if ResourceLoader.exists("res://assets/objets/relief_lointain.gltf"):
+		var relief := _objet(g, "Relief", "relief_lointain", Vector3.ZERO)
+		_surcharger(relief, mats["relief"], false)
+	else:
+		_anciennes_collines(g)
+	_foret(g)
+
+
+## Formes simples d'avant le lot 6, si le modèle Blender du relief manque.
+func _anciennes_collines(g: Node3D) -> void:
 	for i in 14:
 		var ang := TAU * i / 14.0 + hasard.randf_range(-0.15, 0.15)
 		var dist := hasard.randf_range(170, 230)
@@ -469,7 +505,33 @@ func _vallee() -> void:
 		var r := hasard.randf_range(90, 140)
 		var cone := _cyl(r * 0.15, r, r * 1.1, 10)
 		_deco(g, "Montagne_%d" % i, cone, Vector3(cos(ang) * dist, r * 0.3, sin(ang) * dist), "montagne")
-	_foret(g)
+
+
+## Met le même matériau sur tous les maillages d'un objet (shaders du relief et des flaques).
+## Le groupe reçoit scripts/decor/surcharge_materiau.gd, qui l'applique au lancement.
+func _surcharger(n: Node, mat: Material, ombre := true) -> void:
+	n.set_script(load("res://scripts/decor/surcharge_materiau.gd"))
+	n.set("materiau", mat)
+	n.set("ombre", ombre)
+
+
+## Flaques après la pluie (Blender, lot 6) : dans la cour, devant les portes, dans les ornières de la route.
+const FLAQUES := [
+	["flaque_a", Vector3(1.5, 0, 12), 20.0], ["flaque_b", Vector3(-5, 0, 15), 75.0],
+	["flaque_a", Vector3(8, 0, 5), -30.0], ["flaque_b", Vector3(-2, 0, -6), 10.0],
+	["flaque_b", Vector3(-0.6, 0, 27.5), 0.0], ["flaque_a", Vector3(4.5, 0, -2), 110.0],
+	["flaque_c", Vector3(0.8, 0, 36), 90.0], ["flaque_c", Vector3(-0.8, 0, 44), 88.0],
+	["flaque_c", Vector3(0.8, 0, 57), 92.0], ["flaque_c", Vector3(-0.8, 0, 71), 90.0],
+]
+
+
+func _flaques(g: Node3D) -> void:
+	if not ResourceLoader.exists("res://assets/objets/flaque_a.gltf"):
+		return
+	for f in FLAQUES:
+		var p: Vector3 = f[1]
+		var o := _objet(g, "Flaque_%d_%d" % [int(p.x), int(p.z)], f[0], p + Vector3(0, 0.006, 0), f[2])
+		_surcharger(o, mats["flaque_eau"], false)
 
 
 ## Forêt de sapins autour du camp : construite au lancement par scripts/decor/foret.gd.
@@ -678,9 +740,7 @@ func _accessoires() -> void:
 	_objet(g, "CordeLinge", "corde_a_linge", Vector3(-16, 0, 8.2), 0.0)
 	# Tas de bois contre le baraquement 6.
 	_objet(g, "TasDeBoisB6", "tas_de_bois", Vector3(-11, 0, -1.725), 0.0, Vector3(1.0, 0.5, 1.1))
-	# Flaques après la pluie.
-	for p in [Vector3(1.5, 0.012, 12), Vector3(-5, 0.012, 15), Vector3(8, 0.012, 5), Vector3(-2, 0.012, -6)]:
-		_deco(g, "Flaque_%d_%d" % [int(p.x), int(p.z)], _cyl(1.0, 1.0, 0.01, 16), p, "flaque", Vector3.ZERO, Vector3(hasard.randf_range(0.8, 1.6), 1, hasard.randf_range(0.6, 1.2)))
+	_flaques(g)
 	# Lampadaires le long de l'allée centrale (éteints le jour).
 	for z in [-10.0, 0.0, 12.0, 22.0]:
 		_objet(g, "Lampadaire_%d" % int(z), "lampadaire", Vector3(-2.2, 0, z), 0.0, Vector3(0.16, 4.2, 0.16))

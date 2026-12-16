@@ -262,6 +262,86 @@ def feuilles(graine):
     return c, 0.55 + 0.2 * nuance, np.zeros((N, N)), nervures * 0.5 + nuance * 0.3
 
 
+# --- Lot 6 : sol du camp et de la vallée (vus de haut, 1 m = 1024 px) --------
+
+def cailloux(graine, nombre, r_min, r_max):
+    """Galets posés au hasard (raccordables) : renvoie (hauteur 0-1, teinte par galet 0-1, masque)."""
+    rg = np.random.default_rng(graine)
+    haut = np.zeros((N, N))
+    teinte = np.zeros((N, N))
+    for _ in range(nombre):
+        r = rg.uniform(r_min, r_max)
+        cx, cy = rg.uniform(0, N, 2)
+        e = rg.uniform(0.6, 1.0)
+        a = rg.uniform(0, np.pi)
+        k = int(r) + 2
+        xs = (np.arange(int(cx) - k, int(cx) + k + 1)) % N
+        ys = (np.arange(int(cy) - k, int(cy) + k + 1)) % N
+        dx = np.arange(int(cx) - k, int(cx) + k + 1)[None, :] - cx
+        dy = np.arange(int(cy) - k, int(cy) + k + 1)[:, None] - cy
+        u = (dx * np.cos(a) + dy * np.sin(a)) / r
+        v = (-dx * np.sin(a) + dy * np.cos(a)) / (r * e)
+        d = np.clip(1 - (u * u + v * v), 0, 1)
+        dome = np.sqrt(d)
+        bloc = haut[np.ix_(ys, xs)]
+        plus = dome > bloc
+        haut[np.ix_(ys, xs)] = np.where(plus, dome, bloc)
+        t = teinte[np.ix_(ys, xs)]
+        teinte[np.ix_(ys, xs)] = np.where(plus & (d > 0), rg.random(), t)
+    return haut, teinte, lisse(0.0, 0.15, haut)
+
+
+def herbe(graine):
+    """Herbe rase de montagne : brins fins, touffes, plaques sèches, un peu de terre qui perce."""
+    brins = bruit(graine, 1.0)
+    touffes = fbm(graine + 1, 14, 4)
+    seche = lisse(0.45, 0.75, fbm(graine + 2, 30, 4)) * 0.6 + lisse(0.72, 0.9, bruit(graine + 4, 1.5)) * 0.4
+    terre_nue = lisse(0.72, 0.84, fbm(graine + 3, 30, 4))
+    t = np.clip(brins * 0.55 + touffes * 0.45, 0, 1)
+    c = melange([0.15, 0.19, 0.09], [0.34, 0.38, 0.2], t)
+    c = c * (1 - seche[..., None] * 0.55) + np.array([0.46, 0.43, 0.27]) * (0.75 + 0.4 * brins)[..., None] * seche[..., None] * 0.55
+    c = c * (1 - terre_nue[..., None]) + np.array([0.27, 0.21, 0.14]) * (0.8 + 0.3 * touffes)[..., None] * terre_nue[..., None]
+    haut = brins * 0.6 + touffes * 0.4 - terre_nue * 0.5
+    return c, 0.9 + 0.08 * brins, np.zeros((N, N)), haut
+
+
+def terre_battue(graine):
+    """Terre battue du camp : tassée, gravillons épars, fissures fines, poussière plus claire."""
+    grain = bruit(graine, 1.3)
+    nuage = fbm(graine + 1, 90, 4)
+    fissure = 1 - lisse(0.0, 0.012, np.abs(fbm(graine + 2, 50, 3) - 0.5))
+    fissure *= lisse(0.55, 0.7, fbm(graine + 3, 200, 2)) * 0.5
+    g, teinte, masque = cailloux(graine + 4, 900, 2.5, 7.0)
+    c = np.array([0.4, 0.33, 0.24]) * (0.8 + 0.3 * nuage + 0.12 * grain)[..., None]
+    pierre = melange([0.36, 0.33, 0.3], [0.58, 0.54, 0.48], teinte) * (0.75 + 0.35 * g)[..., None]
+    c = c * (1 - masque[..., None]) + pierre * masque[..., None]
+    c *= (1 - fissure * 0.45)[..., None]
+    haut = grain * 0.25 + nuage * 0.2 + g * 0.6 - fissure * 0.4
+    return c, 0.93 - 0.1 * masque, np.zeros((N, N)), haut
+
+
+def gravier(graine):
+    """Gravier des allées et de la route : galets serrés, terre fine dans les creux."""
+    g, teinte, masque = cailloux(graine, 3200, 5.0, 14.0)
+    fin = bruit(graine + 1, 1.2)
+    nuage = fbm(graine + 2, 120, 3)
+    fond = np.array([0.31, 0.27, 0.21]) * (0.8 + 0.3 * fin)[..., None]
+    pierre = melange([0.33, 0.29, 0.24], [0.55, 0.5, 0.43], teinte) * (0.65 + 0.4 * g)[..., None]
+    c = fond * (1 - masque[..., None]) + pierre * masque[..., None]
+    c *= (0.88 + 0.2 * nuage)[..., None]
+    return c, 0.85 - 0.08 * masque * g, np.zeros((N, N)), g * 0.8 + fin * 0.2
+
+
+def boue(graine):
+    """Boue humide au bord des flaques et dans les ornières : sombre, luisante par endroits."""
+    mottes = fbm(graine, 10, 4)
+    mouille = lisse(0.4, 0.7, fbm(graine + 1, 60, 3))
+    traces = lisse(0.55, 0.7, fbm(graine + 2, 25, 3, sy_rapport=4.0))
+    c = np.array([0.22, 0.17, 0.12]) * (0.75 + 0.4 * mottes - 0.25 * mouille)[..., None]
+    rug = 0.85 - 0.55 * mouille + 0.05 * mottes
+    return c, rug, np.zeros((N, N)), mottes * 0.7 - traces * 0.4
+
+
 MATERIAUX = {
     "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
     "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
@@ -277,17 +357,24 @@ MATERIAUX = {
     "cuir": lambda: cuir(111),
     "bitume": lambda: bitume(121),
     "verre": lambda: verre(131),
+    "bois_gris": lambda: bois(191, [0.55, 0.52, 0.46], [0.33, 0.3, 0.26], [0.62, 0.6, 0.55], 0.85),
+    "lambris": lambda: bois(201, [0.52, 0.41, 0.29], [0.41, 0.31, 0.21], [0.5, 0.45, 0.38], 0.8),
     "aiguilles": lambda: aiguilles(141),
     "ecorce": lambda: ecorce(151),
     "roche": lambda: roche(161),
     "terre": lambda: terre(171),
     "feuilles": lambda: feuilles(181),
+    "herbe": lambda: herbe(211),
+    "terre_battue": lambda: terre_battue(221),
+    "gravier": lambda: gravier(231),
+    "boue": lambda: boue(241),
 }
 
 FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
                  "laine": 3, "toile": 2, "papier": 1,
                  "pierre": 8, "tole": 2, "linge": 2, "cuir": 3,
-                 "bitume": 4, "verre": 1, "aiguilles": 5, "ecorce": 8, "roche": 6, "terre": 5, "feuilles": 2}
+                 "bitume": 4, "verre": 1, "aiguilles": 5, "ecorce": 8, "roche": 6, "terre": 5, "feuilles": 2, "bois_gris": 6, "lambris": 3,
+                 "herbe": 4, "terre_battue": 4, "gravier": 7, "boue": 4}
 
 
 if __name__ == "__main__":
