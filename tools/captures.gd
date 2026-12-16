@@ -6,7 +6,8 @@ extends SceneTree
 ## "carnet" (ouvre le carnet), "vol" + "vol_rot" (caméra libre en hauteur, angles en degrés),
 ## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z),
 ## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
-## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte).
+## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte),
+## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z).
 
 const SCENES := {
 	"camp": "res://scenes/camp/camp_c01.tscn",
@@ -37,6 +38,10 @@ const VUES := {
 		{"nom": "20_m01_formulaire_refuse", "pos": Vector3(14.6, 0, 8.6), "lacet": -90.0, "tangage": -20.0, "sans_aide": true, "drapeaux": ["M01_lancee"], "p01": true, "repondre": ["6-2", "6-2", "P-3"]},
 		{"nom": "21_m01_voie_a_b", "pos": Vector3(14.6, 0, 8.6), "lacet": -90.0, "tangage": -20.0, "sans_aide": true, "drapeaux": ["M01_lancee"], "p01": true, "repondre": ["K-12", "Corriger les cases à vérifier", "6-2", "K-12"]},
 		{"nom": "22_m01_olek_ada", "pos": Vector3(-11.5, 0, 2.5), "lacet": 0.0, "tangage": -4.0, "sans_aide": true, "drapeaux": ["M01_lancee", "assignment_valid", "entree_B6", "paquetage_range"], "parler": "npc_olek"},
+		{"nom": "23_objets_chambree", "objets": [Vector3(4, 0, 34), ["lit_superpose", "casier", "poele", "table", "banc", "paquetage"]], "vol": Vector3(8.9, 1.8, 39.6), "vol_rot": Vector3(-12, 0, 0)},
+		{"nom": "24_objets_magasin", "objets": [Vector3(4, 0, 40), ["comptoir", "caisse", "tonneau", "bureau", "classeur"]], "vol": Vector3(9.6, 1.7, 45.6), "vol_rot": Vector3(-12, 0, 0)},
+		{"nom": "25_baraquement_6_objets", "pos": Vector3(-12.6, 0, 3.2), "lacet": 120.0, "tangage": -12.0, "sans_aide": true},
+		{"nom": "26_magasin_objets", "pos": Vector3(13.0, 0, 7.4), "lacet": -118.0, "tangage": -10.0, "sans_aide": true},
 	],
 	"salle_test": [
 		{"nom": "01_depart", "pos": Vector3(0, 0, 5), "lacet": 0.0, "tangage": 0.0},
@@ -70,6 +75,8 @@ func _lancer() -> void:
 	for vue in VUES[_scene]:
 		if vue.has("vitrine"):
 			_vitrine(scene, vue.vitrine)
+		if vue.has("objets"):
+			_objets(scene, vue.objets[0], vue.objets[1])
 		if vue.has("vol"):
 			var cam := Camera3D.new()
 			scene.add_child(cam)
@@ -92,6 +99,8 @@ func _lancer() -> void:
 		joueur.mettre_a_jour_cible()
 		if vue.get("interagir", false) and joueur.cible != null:
 			jeu.interagir_avec(joueur.cible)
+		if jeu.en_conversation() and not (vue.has("parler") or vue.has("p01")):
+			jeu.conversation_interrompre()
 		if vue.has("drapeaux") or vue.has("parler") or vue.has("p01"):
 			jeu.nouvelle_partie()
 			jeu.sauvegarde_active = false
@@ -127,6 +136,18 @@ func _vitrine(scene: Node, pos: Vector3) -> void:
 		p.global_position = pos + Vector3(x, 0, 0)
 		p.rotation.y = PI
 		x += 1.1
+
+
+func _objets(scene: Node, pos: Vector3, modeles: Array) -> void:
+	var x := 0.0
+	for m in modeles:
+		var o: Node3D = load("res://assets/objets/%s.gltf" % m).instantiate()
+		scene.add_child(o)
+		var largeur := 0.0
+		for mi in o.find_children("*", "MeshInstance3D", true, false):
+			largeur = maxf(largeur, (mi as MeshInstance3D).get_aabb().size.x)
+		o.global_position = pos + Vector3(x + largeur / 2.0, 0, 0)
+		x += largeur + 0.6
 
 
 func _photo(nom: String) -> void:

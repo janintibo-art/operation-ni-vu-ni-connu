@@ -1,0 +1,171 @@
+"""Fabrique les textures des objets du camp (PBR, raccordables, 1 m de côté = 1024 px).
+
+Usage (Python 3 + numpy + Pillow, hors Blender) :
+  python3 tools/blender/textures_objets.py assets/objets/textures
+
+Pour chaque matériau : <nom>_couleur.jpg, <nom>_mr.jpg (vert = rugosité, bleu = métal, norme glTF)
+et <nom>_normale.jpg (convention OpenGL, vert vers le haut, comme glTF et Godot).
+Tout est calculé ici (bruit filtré par FFT, donc raccordable) : aucune image externe, aucune licence.
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+N = 1024
+
+
+def bruit(graine, sx, sy=None, beta=None):
+    """Bruit raccordable : bruit blanc filtré (gaussienne anisotrope, sx/sy en pixels)."""
+    sy = sx if sy is None else sy
+    r = np.random.default_rng(graine)
+    f = np.fft.fft2(r.standard_normal((N, N)))
+    fy = np.fft.fftfreq(N)[:, None]
+    fx = np.fft.fftfreq(N)[None, :]
+    filtre = np.exp(-2 * (np.pi ** 2) * ((fx * sx) ** 2 + (fy * sy) ** 2))
+    b = np.real(np.fft.ifft2(f * filtre))
+    b -= b.min()
+    return b / max(b.max(), 1e-9)
+
+
+def fbm(graine, base, octaves=4, sy_rapport=1.0):
+    total = np.zeros((N, N))
+    amp, poids = 1.0, 0.0
+    for o in range(octaves):
+        s = base / (2 ** o)
+        total += amp * bruit(graine + o, s, s * sy_rapport)
+        poids += amp
+        amp *= 0.5
+    return total / poids
+
+
+def lisse(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def melange(c1, c2, t):
+    t = t[..., None]
+    return np.array(c1) * (1 - t) + np.array(c2) * t
+
+
+def normale(hauteur, force):
+    gx = (np.roll(hauteur, -1, 1) - np.roll(hauteur, 1, 1)) * force
+    gy = (np.roll(hauteur, -1, 0) - np.roll(hauteur, 1, 0)) * force
+    n = np.stack([-gx, gy, np.ones_like(hauteur)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return (n * 0.5 + 0.5)
+
+
+def ecrire(dossier, nom, couleur, rugosite, metal, haut, force):
+    os.makedirs(dossier, exist_ok=True)
+    c = (np.clip(couleur, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(c).save(os.path.join(dossier, nom + "_couleur.jpg"), quality=90)
+    mr = np.zeros((N, N, 3), np.uint8)
+    mr[..., 0] = 255
+    mr[..., 1] = (np.clip(rugosite, 0, 1) * 255).astype(np.uint8)
+    mr[..., 2] = (np.clip(metal, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(mr).save(os.path.join(dossier, nom + "_mr.jpg"), quality=90)
+    nn = (normale(haut, force) * 255).astype(np.uint8)
+    Image.fromarray(nn).save(os.path.join(dossier, nom + "_normale.jpg"), quality=92)
+
+
+def bois(graine, clair, sombre, gris, rug):
+    """Fil du bois le long de x (u) : veines ondulées, fibres fines, taches d'usure grisées."""
+    y = np.arange(N)[:, None] / N * np.ones((1, N))
+    ondule = fbm(graine, 160, 3, sy_rapport=0.3) * 1.2 + fbm(graine + 9, 400, 2, sy_rapport=0.25) * 1.5
+    veines = np.sin(2 * np.pi * (y * 14 + ondule * 1.3)) * 0.5 + 0.5
+    veines = veines ** 2.5
+    fibres = bruit(graine + 20, 60, 1.2)
+    fibres = np.clip((fibres - fibres.mean()) * 1.2 + 0.5, 0, 1)
+    usure = lisse(0.68, 0.9, fbm(graine + 30, 50, 3))
+    t = np.clip(veines * 0.8 + fibres * 0.2, 0, 1)
+    c = melange(clair, sombre, t)
+    c = c * (1 - usure[..., None] * 0.3) + np.array(gris) * usure[..., None] * 0.3
+    c *= (0.9 + 0.2 * fbm(graine + 40, 120, 2))[..., None]
+    r = rug + 0.08 * fibres - 0.1 * veines + 0.06 * usure
+    haut = veines * 0.5 + fibres * 0.6
+    return c, r, np.zeros((N, N)), haut
+
+
+def metal_peint(graine, peinture):
+    taches = fbm(graine, 60, 4)
+    eclats = lisse(0.74, 0.78, fbm(graine + 5, 14, 4))
+    rouille = lisse(0.6, 0.85, fbm(graine + 9, 90, 3)) * (1 - eclats)
+    grain = bruit(graine + 12, 1.5)
+    c = np.array(peinture) * (0.88 + 0.24 * taches)[..., None]
+    c = c * (1 - rouille[..., None] * 0.5) + np.array([0.33, 0.17, 0.08]) * rouille[..., None] * 0.5
+    c = c * (1 - eclats[..., None]) + np.array([0.16, 0.16, 0.17]) * eclats[..., None]
+    r = 0.55 + 0.15 * taches + 0.2 * rouille - 0.2 * eclats + 0.05 * grain
+    m = eclats * 0.9
+    haut = (1 - eclats) * 0.6 + grain * 0.1
+    return c, r, m, haut
+
+
+def fonte(graine):
+    taches = fbm(graine, 50, 5)
+    rouille = lisse(0.62, 0.82, fbm(graine + 3, 70, 4))
+    grain = bruit(graine + 6, 1.2)
+    c = np.array([0.07, 0.07, 0.075]) * (0.8 + 0.5 * taches)[..., None]
+    c = c * (1 - rouille[..., None] * 0.6) + np.array([0.28, 0.13, 0.06]) * rouille[..., None] * 0.6
+    r = 0.6 + 0.25 * taches + 0.15 * rouille
+    m = 0.85 - 0.6 * rouille
+    haut = taches * 0.4 + grain * 0.3 + rouille * 0.3
+    return c, r, m, haut
+
+
+def tissage(graine, a, b, pas=6):
+    x = np.arange(N)[None, :] * np.ones((N, 1))
+    y = np.arange(N)[:, None] * np.ones((1, N))
+    trame = (np.sin(2 * np.pi * x / pas) * np.sin(2 * np.pi * y / pas)) * 0.5 + 0.5
+    duvet = fbm(graine, 3, 3)
+    nuance = fbm(graine + 2, 100, 3)
+    t = np.clip(trame * 0.15 + duvet * 0.85, 0, 1)
+    c = melange(a, b, t) * (0.85 + 0.3 * nuance)[..., None]
+    return c, 0.92 + 0.06 * duvet, np.zeros((N, N)), trame * 0.25 + duvet * 0.75
+
+
+def laine(graine):
+    return tissage(graine, [0.25, 0.25, 0.18], [0.36, 0.35, 0.26], pas=8)
+
+
+def toile(graine):
+    """Toile à matelas : rayures grises sur fond écru, le long de x."""
+    c, r, m, h = tissage(graine, [0.72, 0.69, 0.6], [0.8, 0.77, 0.68], pas=4)
+    y = np.arange(N)[:, None] / N * np.ones((1, N))
+    bande = (np.mod(y * 12, 1.0) < 0.18) | ((np.mod(y * 12, 1.0) > 0.3) & (np.mod(y * 12, 1.0) < 0.34))
+    salete = lisse(0.5, 0.9, fbm(graine + 7, 150, 3))
+    c = np.where(bande[..., None], c * np.array([0.45, 0.5, 0.6]), c)
+    c *= (1 - 0.25 * salete)[..., None]
+    return c, r, m, h
+
+
+def papier(graine):
+    fibres = fbm(graine, 2, 3)
+    jauni = fbm(graine + 1, 200, 2)
+    c = np.array([0.82, 0.78, 0.64]) * (0.93 + 0.1 * fibres - 0.08 * jauni)[..., None]
+    return c, 0.9 + 0.05 * fibres, np.zeros((N, N)), fibres * 0.2
+
+
+MATERIAUX = {
+    "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
+    "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
+    "bois_sombre": lambda: bois(21, [0.27, 0.19, 0.13], [0.14, 0.09, 0.06], [0.3, 0.28, 0.25], 0.75),
+    "metal_peint": lambda: metal_peint(31, [0.27, 0.31, 0.26]),
+    "fonte": lambda: fonte(41),
+    "laine": lambda: laine(51),
+    "toile": lambda: toile(61),
+    "papier": lambda: papier(71),
+}
+
+FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
+                 "laine": 3, "toile": 2, "papier": 1}
+
+
+if __name__ == "__main__":
+    dossier = sys.argv[1] if len(sys.argv) > 1 else "assets/objets/textures"
+    for nom, f in MATERIAUX.items():
+        c, r, m, h = f()
+        ecrire(dossier, nom, c, r, m, h, FORCE_NORMALE[nom])
+        print("texture", nom)

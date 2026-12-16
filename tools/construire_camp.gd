@@ -6,7 +6,8 @@ extends SceneTree
 ##
 ## Repères : nord = -Z. Unités en mètres. Portes 1,2 x 2,2 m.
 ## Identifiants stables : docs/conception/06_Chapitre_01_implementation.md.
-## Aucun asset externe : matériaux procéduraux (shaders/) et formes simples.
+## Bâtiments : matériaux procéduraux (shaders/). Mobilier : modèles Blender de assets/objets/
+## (tools/blender/creer_objets.py), posés par _objet() avec une collision en boîte.
 
 const SORTIE := "res://scenes/camp/camp_c01.tscn"
 const GRAINE := 47
@@ -126,6 +127,32 @@ func _deco(parent: Node, nom: String, mesh: Mesh, pos: Vector3, mat: String, rot
 	mi.material_override = mats[mat]
 	parent.add_child(mi)
 	return mi
+
+
+## Objet modélisé dans Blender (assets/objets/<modele>.gltf) dans un groupe nommé, avec une
+## collision en boîte facultative (taille et centre dans le repère du groupe, avant rotation).
+func _objet(parent: Node, nom: String, modele: String, pos: Vector3, lacet_deg := 0.0, collision := Vector3.ZERO, echelle := Vector3.ONE) -> Node3D:
+	var g := Node3D.new()
+	g.name = nom
+	g.position = pos
+	g.rotation_degrees.y = lacet_deg
+	parent.add_child(g)
+	var m: Node3D = load("res://assets/objets/%s.gltf" % modele).instantiate()
+	m.name = "Modele"
+	m.scale = echelle
+	g.add_child(m)
+	if collision != Vector3.ZERO:
+		var corps := StaticBody3D.new()
+		corps.name = "Collision"
+		var forme := CollisionShape3D.new()
+		forme.name = "Forme"
+		var boite := BoxShape3D.new()
+		boite.size = collision
+		forme.shape = boite
+		forme.position = Vector3(0, collision.y / 2.0, 0)
+		corps.add_child(forme)
+		g.add_child(corps)
+	return g
 
 
 func _pave(taille: Vector3) -> BoxMesh:
@@ -524,11 +551,12 @@ func _arrivee() -> void:
 	var g := _groupe("camp_arrival")
 	_point(g, "spawn_arrival", Vector3(0, 0.1, 26), 0.0)
 	_batiment(g, "Accueil", Vector3(-8, 0, 21), 7, 5, 3, "e", true, "Accueil", 0.0, "planches_admin")
-	_boite(g, "BureauKranz", Vector3(-9, 0.4, 21), Vector3(0.8, 0.8, 2.2), "bois_clair")
-	_deco(g, "TamponKranz", _cyl(0.04, 0.04, 0.08), Vector3(-9.1, 0.84, 20.4), "bois_sombre")
+	_objet(g, "BureauKranz", "bureau", Vector3(-9, 0, 21), 90.0, Vector3(2.2, 0.8, 0.8))
+	_deco(g, "TamponKranz", _cyl(0.04, 0.04, 0.08), Vector3(-9.1, 0.83, 20.4), "bois_sombre")
 	for i in 3:
-		_deco(g, "PileFormulaires_%d" % i, _pave(Vector3(0.3, 0.04 + i * 0.03, 0.22)), Vector3(-9.1, 0.82 + i * 0.015, 21.2 + i * 0.3), "papier")
-	_deco(g, "Classeur", _pave(Vector3(0.5, 1.4, 0.6)), Vector3(-11.1, 0.7, 19.2), "metal")
+		var h := 0.04 + i * 0.03
+		_deco(g, "PileFormulaires_%d" % i, _pave(Vector3(0.3, h, 0.22)), Vector3(-9.1, 0.79 + h / 2.0, 21.2 + i * 0.3), "papier")
+	_objet(g, "Classeur", "classeur", Vector3(-11.1, 0, 19.2), 90.0, Vector3(0.6, 1.4, 0.5))
 	_pnj(g, "npc_kranz", "kranz", Vector3(-10, 0, 21), -90.0)
 	_lampe(g, "LampeAccueil", Vector3(-8, 2.9, 21))
 	# Tableau d'affectation (indice CL_BED), face au sud.
@@ -555,23 +583,20 @@ func _arrivee() -> void:
 func _magasin() -> void:
 	var g := _groupe("camp_store")
 	_batiment(g, "Magasin", Vector3(17, 0, 10), 10, 7, 3.2, "o", true, "Magasin")
-	_boite(g, "Comptoir", Vector3(16, 0.5, 10), Vector3(0.8, 1.0, 4.5), "bois_clair")
-	_deco(g, "PlateauComptoir", _pave(Vector3(0.95, 0.05, 4.6)), Vector3(16, 1.02, 10), "bois")
+	_objet(g, "Comptoir", "comptoir", Vector3(16, 0, 10), -90.0, Vector3(4.6, 1.0, 0.95))
 	_boite(g, "counter_form", Vector3(15.8, 1.05, 8.6), Vector3(0.3, 0.02, 0.4), "papier", false)
 	_interactif(g, "counter_form", "Remplir le formulaire de correction (P01)", Vector3(15.8, 1.1, 8.6), Vector3(0.6, 0.4, 0.7), "", "p01", "Formulaire")
 	_point(g, "spawn_store", Vector3(10.5, 0.1, 10), -90.0)
 	_boite(g, "Registre", Vector3(15.9, 1.08, 10.6), Vector3(0.35, 0.08, 0.45), "registre")
 	_interactif(g, "registry_equipment", "Consulter le registre du magasin", Vector3(15.9, 1.1, 10.6), Vector3(0.6, 0.3, 0.7), "CL_PACK")
 	_pnj(g, "npc_storekeeper", "magasinier", Vector3(17.2, 0, 10), 90.0)
+	_objet(g, "Etagere", "etagere", Vector3(21.3, 0, 10), -90.0, Vector3(5.5, 2.2, 0.5))
 	for i in 4:
-		_boite(g, "Etagere_%d" % i, Vector3(21.3, 0.4 + i * 0.55, 10), Vector3(0.5, 0.06, 5.5), "bois")
 		for j in 6:
 			if hasard.randf() < 0.75:
-				var t := Vector3(0.4, hasard.randf_range(0.2, 0.4), hasard.randf_range(0.3, 0.6))
-				_deco(g, "Paquet_%d_%d" % [i, j], _pave(t), Vector3(21.3, 0.43 + i * 0.55 + t.y / 2.0, 7.8 + j * 0.85), "linge_gris" if hasard.randf() < 0.5 else "couverture")
-	for z in [7.25, 12.75]:
-		_boite(g, "MontantEtagere_%d" % int(z), Vector3(21.3, 1.1, z), Vector3(0.5, 2.2, 0.08), "bois")
-	_boite(g, "crate_P3", Vector3(19.5, 0.35, 12.3), Vector3(0.9, 0.7, 0.7), "bois_clair")
+				var e := Vector3(1.0, hasard.randf_range(0.8, 1.3), hasard.randf_range(0.9, 1.3))
+				_objet(g, "Paquet_%d_%d" % [i, j], "paquetage", Vector3(21.3, 0.4125 + i * 0.55, 7.8 + j * 0.85), hasard.randf_range(-10.0, 10.0), Vector3.ZERO, e)
+	_objet(g, "crate_P3", "caisse", Vector3(19.5, 0, 12.3), 0.0, Vector3(0.9, 0.7, 0.7), Vector3(1.125, 1.167, 1.167))
 	_texte(g, "EtiquetteP3", Vector3(19.5, 0.45, 11.94), "P-3", 40, 180.0)
 	_lampe(g, "LampeMagasin", Vector3(17, 3.1, 10))
 
@@ -580,9 +605,7 @@ func _cour() -> void:
 	var g := _groupe("camp_cour")
 	_deco(g, "Mat", _cyl(0.07, 0.1, 8), Vector3(0, 4, 4), "bois")
 	_boite(g, "SocleMat", Vector3(0, 0.2, 4), Vector3(1.2, 0.4, 1.2), "pierre")
-	_boite(g, "bench_wait", Vector3(7, 0.25, 3), Vector3(2, 0.08, 0.5), "bois")
-	for dx in [-0.8, 0.8]:
-		_deco(g, "PiedBanc_%d" % int(dx * 10), _pave(Vector3(0.08, 0.42, 0.4)), Vector3(7 + dx, 0.21, 3), "bois_sombre")
+	_objet(g, "bench_wait", "banc", Vector3(7, 0, 3), 0.0, Vector3(2.2, 0.46, 0.35))
 	_boite(g, "Puits", Vector3(-4, 0.45, 6), Vector3(1.6, 0.9, 1.6), "pierre")
 	for dx in [-0.7, 0.7]:
 		_deco(g, "MontantPuits_%d" % int(dx * 10), _pave(Vector3(0.1, 1.4, 0.1)), Vector3(-4 + dx, 1.6, 6), "bois")
@@ -606,17 +629,7 @@ func _baraquement_06() -> void:
 	for lit in lits:
 		var z: float = lit[2] * 2.6
 		var p: Vector3 = c + Vector3(lit[1], 0, z)
-		var ng := _groupe(lit[0], g)
-		ng.position = p
-		_boite(ng, "Bas", Vector3(0, 0.45, 0), Vector3(2.0, 0.12, 0.9), "bois")
-		_deco(ng, "MatelasBas", _pave(Vector3(1.9, 0.12, 0.8)), Vector3(0, 0.57, 0), "couverture")
-		_deco(ng, "OreillerBas", _pave(Vector3(0.4, 0.1, 0.6)), Vector3(-0.7, 0.67, 0), "linge_blanc")
-		_boite(ng, "Haut", Vector3(0, 1.55, 0), Vector3(2.0, 0.12, 0.9), "bois")
-		_deco(ng, "MatelasHaut", _pave(Vector3(1.9, 0.12, 0.8)), Vector3(0, 1.67, 0), "couverture")
-		_deco(ng, "OreillerHaut", _pave(Vector3(0.4, 0.1, 0.6)), Vector3(-0.7, 1.77, 0), "linge_blanc")
-		for dx in [-0.95, 0.95]:
-			for dz in [-0.4, 0.4]:
-				_boite(ng, "Montant_%d_%d" % [int(dx * 10), int(dz * 10)], Vector3(dx, 0.95, dz), Vector3(0.08, 1.9, 0.08), "bois")
+		var ng := _objet(g, lit[0], "lit_superpose", p, 0.0, Vector3(2.0, 1.9, 0.9))
 		var face: float = -lit[2] * 0.47
 		_deco(ng, "SupportPlaque", _pave(Vector3(0.26, 0.14, 0.02)), Vector3(0.95, 1.05, face - lit[2] * 0.005), "papier")
 		_texte(ng, "Plaque", Vector3(0.95, 1.05, face - lit[2] * 0.02), String(lit[0]).trim_prefix("bed_").replace("_", "-"), 36, 0.0 if lit[2] < 0 else 180.0, Color(0.15, 0.12, 0.1))
@@ -626,22 +639,18 @@ func _baraquement_06() -> void:
 		var z := -1.8 + i * 1.2
 		var p := c + Vector3(-7.4, 0.9, z)
 		var id: String = "locker_" + String(noms_casiers[i]).replace("-", "")
-		_boite(g, "Casier_" + noms_casiers[i], p, Vector3(0.5, 1.8, 0.6), "metal")
-		for j in 3:
-			_deco(g, "Aeration_%d_%d" % [i, j], _pave(Vector3(0.01, 0.02, 0.3)), p + Vector3(0.255, 0.65 - j * 0.06, 0), "bois_sombre")
-		_texte(g, "Plaque_" + id, p + Vector3(0.26, 0.3, 0), noms_casiers[i], 36, 90.0)
+		_objet(g, "Casier_" + noms_casiers[i], "casier", c + Vector3(-7.4, 0, z), 90.0, Vector3(0.5, 1.8, 0.58))
+		_texte(g, "Plaque_" + id, p + Vector3(0.312, 0.46, 0), noms_casiers[i], 12, 90.0, Color(0.12, 0.1, 0.08))
 		if noms_casiers[i] == "K-12":
 			_interactif(g, "locker_K12", "Examiner la plaque du casier K-12", p + Vector3(0.1, 0, 0), Vector3(0.7, 1.9, 0.7), "CL_LOCKER")
 	# Table commune, bancs, poêle et objets du quotidien.
-	_boite(g, "Table", c + Vector3(4.5, 0.75, 0), Vector3(2.4, 0.08, 1.0), "bois_clair")
-	_boite(g, "PiedTable", c + Vector3(4.5, 0.37, 0), Vector3(2.0, 0.74, 0.1), "bois")
-	_boite(g, "BancN", c + Vector3(4.5, 0.25, -0.9), Vector3(2.2, 0.5, 0.35), "bois")
-	_boite(g, "BancS", c + Vector3(4.5, 0.25, 0.9), Vector3(2.2, 0.5, 0.35), "bois")
+	_objet(g, "Table", "table", c + Vector3(4.5, 0, 0), 0.0, Vector3(2.4, 0.78, 1.0))
+	_objet(g, "BancN", "banc", c + Vector3(4.5, 0, -0.9), 0.0, Vector3(2.2, 0.46, 0.35))
+	_objet(g, "BancS", "banc", c + Vector3(4.5, 0, 0.9), 0.0, Vector3(2.2, 0.46, 0.35))
 	for i in 4:
-		_deco(g, "Gamelle_%d" % i, _cyl(0.07, 0.06, 0.06), c + Vector3(3.7 + i * 0.5, 0.82, 0.2 - (i % 2) * 0.4), "tole")
-	_deco(g, "JeuDeCartes", _pave(Vector3(0.09, 0.02, 0.06)), c + Vector3(4.9, 0.8, -0.1), "papier")
-	_boite(g, "Poele", c + Vector3(1.8, 0.45, 0), Vector3(0.6, 0.9, 0.6), "metal")
-	_deco(g, "TuyauPoele", _cyl(0.07, 0.07, 2.2), c + Vector3(1.8, 1.95, 0), "tole")
+		_deco(g, "Gamelle_%d" % i, _cyl(0.07, 0.06, 0.06), c + Vector3(3.7 + i * 0.5, 0.81, 0.2 - (i % 2) * 0.4), "tole")
+	_deco(g, "JeuDeCartes", _pave(Vector3(0.09, 0.02, 0.06)), c + Vector3(4.9, 0.79, -0.1), "papier")
+	_objet(g, "Poele", "poele", c + Vector3(1.8, 0, 0), 0.0, Vector3(0.6, 0.9, 0.6))
 	_deco(g, "TasDeBois", _pave(Vector3(0.6, 0.35, 0.4)), c + Vector3(1.8, 0.18, 0.75), "bois")
 	# Meuble pivotant (entrée future de La Taupinière, M02) : décor seulement.
 	_boite(g, "cabinet_pivot", c + Vector3(-7.3, 1.1, 2.6), Vector3(0.6, 2.2, 1.4), "bois_clair")
@@ -679,12 +688,10 @@ func _batiments_fermes() -> void:
 func _accessoires() -> void:
 	var g := _groupe("accessoires")
 	# Tonneaux et caisses près de la cuisine et du magasin.
-	var tonneau := _cyl(0.3, 0.3, 0.9, 12)
 	for i in 5:
-		_deco(g, "Tonneau_%d" % i, tonneau, Vector3(12.2 + (i % 2) * 0.7, 0.45, -8.5 + i * 0.65), "bois")
+		_objet(g, "Tonneau_%d" % i, "tonneau", Vector3(12.2 + (i % 2) * 0.7, 0, -8.5 + i * 0.65), hasard.randf_range(0.0, 360.0), Vector3(0.6, 0.9, 0.6))
 	for i in 4:
-		var t := Vector3(0.8, 0.6, 0.6)
-		_boite(g, "Caisse_%d" % i, Vector3(11.6, 0.3 + (i / 2) * 0.6, 13.2 + (i % 2) * 0.8), t, "bois_clair")
+		_objet(g, "Caisse_%d" % i, "caisse", Vector3(11.6, (i / 2) * 0.6, 13.2 + (i % 2) * 0.8), hasard.randf_range(-8.0, 8.0), Vector3(0.8, 0.6, 0.6))
 	# Corde à linge entre le baraquement 6 et le 7.
 	for x in [-20.0, -12.0]:
 		_deco(g, "PoteauLinge_%d" % int(x), _cyl(0.05, 0.05, 2.2), Vector3(x, 1.1, 8.2), "bois")

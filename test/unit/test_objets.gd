@@ -1,0 +1,60 @@
+extends GutTest
+## Objets modélisés dans Blender (assets/objets/) : présents, légers, à la bonne taille.
+
+const BUDGET_TRIANGLES := 5000
+const TAILLES := {
+	"lit_superpose": Vector3(2.0, 1.9, 0.9),
+	"casier": Vector3(0.52, 1.8, 0.65),
+	"caisse": Vector3(0.8, 0.6, 0.63),
+	"tonneau": Vector3(0.62, 0.9, 0.62),
+	"table": Vector3(2.4, 0.78, 0.99),
+	"banc": Vector3(2.2, 0.46, 0.31),
+	"poele": Vector3(0.8, 3.0, 0.8),
+	"comptoir": Vector3(4.6, 1.0, 0.96),
+	"etagere": Vector3(5.5, 2.2, 0.5),
+	"paquetage": Vector3(0.4, 0.25, 0.31),
+	"bureau": Vector3(2.2, 0.79, 0.8),
+	"classeur": Vector3(0.5, 1.4, 0.63),
+}
+
+
+func _maillages(n: Node) -> Array:
+	return n.find_children("*", "MeshInstance3D", true, false)
+
+
+func test_chaque_objet_se_charge_avec_un_maillage() -> void:
+	for id in TAILLES:
+		var scene: PackedScene = load("res://assets/objets/%s.gltf" % id)
+		assert_not_null(scene, id)
+		var o := scene.instantiate()
+		assert_gt(_maillages(o).size(), 0, id + " a un maillage")
+		o.free()
+
+
+func test_budget_de_triangles_et_taille() -> void:
+	for id in TAILLES:
+		var o: Node = load("res://assets/objets/%s.gltf" % id).instantiate()
+		var tris := 0
+		var boite := AABB()
+		for mi in _maillages(o):
+			var m: Mesh = (mi as MeshInstance3D).mesh
+			boite = m.get_aabb() if boite.size == Vector3.ZERO else boite.merge(m.get_aabb())
+			for s in m.get_surface_count():
+				var idx: PackedInt32Array = m.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
+				tris += idx.size() / 3
+		assert_lt(tris, BUDGET_TRIANGLES, "%s : %d triangles" % [id, tris])
+		var attendu: Vector3 = TAILLES[id]
+		assert_almost_eq(boite.size.y, attendu.y, 0.03, id + " hauteur")
+		assert_almost_eq(boite.size.x, attendu.x, 0.03, id + " largeur")
+		assert_almost_eq(boite.position.y, 0.0, 0.01, id + " posé au sol")
+		o.free()
+
+
+func test_le_camp_utilise_les_objets() -> void:
+	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
+	for nom in ["bed_6_2", "Casier_K-12", "Table", "Poele", "Comptoir", "crate_P3", "BureauKranz"]:
+		var n := camp.find_child(nom, true, false)
+		assert_not_null(n, nom)
+		if n:
+			assert_not_null(n.get_node_or_null("Modele"), nom + " a son modèle Blender")
+	camp.free()
