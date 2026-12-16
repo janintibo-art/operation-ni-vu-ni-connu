@@ -35,16 +35,23 @@ func test_modeles_blender_charges_et_animes() -> void:
 
 
 func test_modele_a_la_taille_du_book() -> void:
+	# Mesure par l'os de la tête (la boîte englobante d'un maillage avec squelette n'est pas fiable).
 	var profils := FabriquePersonnage.profils()
 	for id in ["julo", "boulon", "kranz"]:
 		var p := FabriquePersonnage.construire("npc_" + id, profils[id])
 		add_child_autofree(p)
-		var haut := 0.0
-		for m in p.find_children("*", "MeshInstance3D", true, false):
-			var mi: MeshInstance3D = m
-			var b: AABB = mi.global_transform * mi.get_aabb()
-			haut = maxf(haut, b.end.y)
-		assert_almost_eq(haut, float(profils[id].taille), 0.12, id + " : hauteur")
+		var squelette: Skeleton3D = p.find_children("*", "Skeleton3D", true, false)[0]
+		var os_tete := -1
+		for i in squelette.get_bone_count():
+			var nom := squelette.get_bone_name(i)
+			if nom.begins_with("Tete") or nom.ends_with("_Head"):
+				os_tete = i
+		assert_true(os_tete >= 0, id + " : os de la tête introuvable")
+		if os_tete < 0:
+			continue
+		var y := (squelette.global_transform * squelette.get_bone_global_rest(os_tete)).origin.y
+		var taille := float(profils[id].taille)
+		assert_between(y, taille * 0.8, taille * 0.97, id + " : hauteur de la tête")
 
 
 func test_foret_hors_du_camp_et_reproductible() -> void:
@@ -66,5 +73,5 @@ func test_le_camp_a_sa_foret_et_ses_personnages() -> void:
 	var kranz := camp.find_child("npc_kranz", true, false)
 	var visuel := kranz.get_node_or_null("Visuel")
 	assert_not_null(visuel)
-	assert_not_null(visuel.find_child("Tete", true, false), "Kranz a une tête")
+	assert_not_null(visuel.get_node_or_null("Modele"), "Kranz utilise son modèle 3D")
 	assert_not_null(camp.find_child("piston_oie", true, false), "M. Piston est dans la cour")

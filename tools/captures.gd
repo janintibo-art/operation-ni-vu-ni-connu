@@ -26,6 +26,9 @@ const VUES := {
 		{"nom": "11_vue_aerienne", "vol": Vector3(18, 38, 52), "vol_rot": Vector3(-50, 20, 0)},
 		{"nom": "12_vitrine_personnages", "vitrine": Vector3(0, 0, 31), "vol": Vector3(0, 1.05, 34.6), "vol_rot": Vector3(-3, 0, 0)},
 		{"nom": "13_vitrine_trois_quarts", "vol": Vector3(2.2, 1.3, 33.6), "vol_rot": Vector3(-6, 33, 0)},
+		{"nom": "14_julo_de_pres", "vol": Vector3(-1.1, 1.62, 32.25), "vol_rot": Vector3(-2, 0, 0)},
+		{"nom": "15_boulon_de_pres", "vol": Vector3(0, 1.5, 32.2), "vol_rot": Vector3(-2, 0, 0)},
+		{"nom": "16_kranz_de_pres", "vol": Vector3(1.1, 1.6, 32.25), "vol_rot": Vector3(-2, 0, 0)},
 	],
 	"salle_test": [
 		{"nom": "01_depart", "pos": Vector3(0, 0, 5), "lacet": 0.0, "tangage": 0.0},

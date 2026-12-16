@@ -1,0 +1,149 @@
+﻿ID;Version/commit;Mode;Configuration;Parcours;Repetition;Duree_s;PNJ actifs;Hz casque;Resolution ecran ou par oeil;Echelle rendu;Renderer / AA / ombres;Runtime / Link / pilote;FPS application;CPU p50 ms;CPU p95 ms;CPU p99 ms;CPU max ms;GPU p50 ms;GPU p95 ms;GPU p99 ms;GPU max ms;Images manquees %;Images reprojetees %;VRAM Mo;RAM Mo;Chargement ms;Confort / observations;Outil / preuve;Statut
+M001;;PC VR 90 Hz;Baseline vide;Cour;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M002;;PC VR 90 Hz;Baseline vide;Cour;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M003;;PC VR 90 Hz;Baseline vide;Cour;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M004;;PC VR 90 Hz;Baseline vide;Dialogue;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M005;;PC VR 90 Hz;Baseline vide;Dialogue;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M006;;PC VR 90 Hz;Baseline vide;Dialogue;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M007;;PC VR 90 Hz;Baseline vide;Base/passage;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M008;;PC VR 90 Hz;Baseline vide;Base/passage;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M009;;PC VR 90 Hz;Baseline vide;Base/passage;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M010;;PC VR 90 Hz;Baseline maquettes;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M011;;PC VR 90 Hz;Baseline maquettes;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M012;;PC VR 90 Hz;Baseline maquettes;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M013;;PC VR 90 Hz;Baseline maquettes;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M014;;PC VR 90 Hz;Baseline maquettes;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M015;;PC VR 90 Hz;Baseline maquettes;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M016;;PC VR 90 Hz;Baseline maquettes;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M017;;PC VR 90 Hz;Baseline maquettes;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M018;;PC VR 90 Hz;Baseline maquettes;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M019;;PC VR 90 Hz;Pilote Julo;Cour;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M020;;PC VR 90 Hz;Pilote Julo;Cour;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M021;;PC VR 90 Hz;Pilote Julo;Cour;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M022;;PC VR 90 Hz;Pilote Julo;Dialogue;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M023;;PC VR 90 Hz;Pilote Julo;Dialogue;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M024;;PC VR 90 Hz;Pilote Julo;Dialogue;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M025;;PC VR 90 Hz;Pilote Julo;Base/passage;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M026;;PC VR 90 Hz;Pilote Julo;Base/passage;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M027;;PC VR 90 Hz;Pilote Julo;Base/passage;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M028;;PC VR 90 Hz;Pilotes collectifs;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M029;;PC VR 90 Hz;Pilotes collectifs;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M030;;PC VR 90 Hz;Pilotes collectifs;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M031;;PC VR 90 Hz;Pilotes collectifs;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M032;;PC VR 90 Hz;Pilotes collectifs;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M033;;PC VR 90 Hz;Pilotes collectifs;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M034;;PC VR 90 Hz;Pilotes collectifs;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M035;;PC VR 90 Hz;Pilotes collectifs;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M036;;PC VR 90 Hz;Pilotes collectifs;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M037;;PC VR 72 Hz si requis;Baseline vide;Cour;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M038;;PC VR 72 Hz si requis;Baseline vide;Cour;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M039;;PC VR 72 Hz si requis;Baseline vide;Cour;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M040;;PC VR 72 Hz si requis;Baseline vide;Dialogue;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M041;;PC VR 72 Hz si requis;Baseline vide;Dialogue;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M042;;PC VR 72 Hz si requis;Baseline vide;Dialogue;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M043;;PC VR 72 Hz si requis;Baseline vide;Base/passage;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M044;;PC VR 72 Hz si requis;Baseline vide;Base/passage;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M045;;PC VR 72 Hz si requis;Baseline vide;Base/passage;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M046;;PC VR 72 Hz si requis;Baseline maquettes;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M047;;PC VR 72 Hz si requis;Baseline maquettes;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M048;;PC VR 72 Hz si requis;Baseline maquettes;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M049;;PC VR 72 Hz si requis;Baseline maquettes;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M050;;PC VR 72 Hz si requis;Baseline maquettes;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M051;;PC VR 72 Hz si requis;Baseline maquettes;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M052;;PC VR 72 Hz si requis;Baseline maquettes;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M053;;PC VR 72 Hz si requis;Baseline maquettes;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M054;;PC VR 72 Hz si requis;Baseline maquettes;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M055;;PC VR 72 Hz si requis;Pilote Julo;Cour;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M056;;PC VR 72 Hz si requis;Pilote Julo;Cour;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M057;;PC VR 72 Hz si requis;Pilote Julo;Cour;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M058;;PC VR 72 Hz si requis;Pilote Julo;Dialogue;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M059;;PC VR 72 Hz si requis;Pilote Julo;Dialogue;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M060;;PC VR 72 Hz si requis;Pilote Julo;Dialogue;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M061;;PC VR 72 Hz si requis;Pilote Julo;Base/passage;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M062;;PC VR 72 Hz si requis;Pilote Julo;Base/passage;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M063;;PC VR 72 Hz si requis;Pilote Julo;Base/passage;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M064;;PC VR 72 Hz si requis;Pilotes collectifs;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M065;;PC VR 72 Hz si requis;Pilotes collectifs;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M066;;PC VR 72 Hz si requis;Pilotes collectifs;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M067;;PC VR 72 Hz si requis;Pilotes collectifs;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M068;;PC VR 72 Hz si requis;Pilotes collectifs;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M069;;PC VR 72 Hz si requis;Pilotes collectifs;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M070;;PC VR 72 Hz si requis;Pilotes collectifs;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M071;;PC VR 72 Hz si requis;Pilotes collectifs;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M072;;PC VR 72 Hz si requis;Pilotes collectifs;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M073;;PC ecran 1080p;Baseline vide;Cour;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M074;;PC ecran 1080p;Baseline vide;Cour;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M075;;PC ecran 1080p;Baseline vide;Cour;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M076;;PC ecran 1080p;Baseline vide;Dialogue;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M077;;PC ecran 1080p;Baseline vide;Dialogue;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M078;;PC ecran 1080p;Baseline vide;Dialogue;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M079;;PC ecran 1080p;Baseline vide;Base/passage;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M080;;PC ecran 1080p;Baseline vide;Base/passage;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M081;;PC ecran 1080p;Baseline vide;Base/passage;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M082;;PC ecran 1080p;Baseline maquettes;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M083;;PC ecran 1080p;Baseline maquettes;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M084;;PC ecran 1080p;Baseline maquettes;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M085;;PC ecran 1080p;Baseline maquettes;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M086;;PC ecran 1080p;Baseline maquettes;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M087;;PC ecran 1080p;Baseline maquettes;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M088;;PC ecran 1080p;Baseline maquettes;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M089;;PC ecran 1080p;Baseline maquettes;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M090;;PC ecran 1080p;Baseline maquettes;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M091;;PC ecran 1080p;Pilote Julo;Cour;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M092;;PC ecran 1080p;Pilote Julo;Cour;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M093;;PC ecran 1080p;Pilote Julo;Cour;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M094;;PC ecran 1080p;Pilote Julo;Dialogue;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M095;;PC ecran 1080p;Pilote Julo;Dialogue;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M096;;PC ecran 1080p;Pilote Julo;Dialogue;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M097;;PC ecran 1080p;Pilote Julo;Base/passage;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M098;;PC ecran 1080p;Pilote Julo;Base/passage;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M099;;PC ecran 1080p;Pilote Julo;Base/passage;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M100;;PC ecran 1080p;Pilotes collectifs;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M101;;PC ecran 1080p;Pilotes collectifs;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M102;;PC ecran 1080p;Pilotes collectifs;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M103;;PC ecran 1080p;Pilotes collectifs;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M104;;PC ecran 1080p;Pilotes collectifs;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M105;;PC ecran 1080p;Pilotes collectifs;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M106;;PC ecran 1080p;Pilotes collectifs;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M107;;PC ecran 1080p;Pilotes collectifs;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M108;;PC ecran 1080p;Pilotes collectifs;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M109;;PC ecran 1440p;Baseline vide;Cour;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M110;;PC ecran 1440p;Baseline vide;Cour;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M111;;PC ecran 1440p;Baseline vide;Cour;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M112;;PC ecran 1440p;Baseline vide;Dialogue;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M113;;PC ecran 1440p;Baseline vide;Dialogue;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M114;;PC ecran 1440p;Baseline vide;Dialogue;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M115;;PC ecran 1440p;Baseline vide;Base/passage;1;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M116;;PC ecran 1440p;Baseline vide;Base/passage;2;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M117;;PC ecran 1440p;Baseline vide;Base/passage;3;300;0;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M118;;PC ecran 1440p;Baseline maquettes;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M119;;PC ecran 1440p;Baseline maquettes;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M120;;PC ecran 1440p;Baseline maquettes;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M121;;PC ecran 1440p;Baseline maquettes;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M122;;PC ecran 1440p;Baseline maquettes;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M123;;PC ecran 1440p;Baseline maquettes;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M124;;PC ecran 1440p;Baseline maquettes;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M125;;PC ecran 1440p;Baseline maquettes;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M126;;PC ecran 1440p;Baseline maquettes;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M127;;PC ecran 1440p;Pilote Julo;Cour;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M128;;PC ecran 1440p;Pilote Julo;Cour;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M129;;PC ecran 1440p;Pilote Julo;Cour;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M130;;PC ecran 1440p;Pilote Julo;Dialogue;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M131;;PC ecran 1440p;Pilote Julo;Dialogue;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M132;;PC ecran 1440p;Pilote Julo;Dialogue;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M133;;PC ecran 1440p;Pilote Julo;Base/passage;1;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M134;;PC ecran 1440p;Pilote Julo;Base/passage;2;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M135;;PC ecran 1440p;Pilote Julo;Base/passage;3;300;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M136;;PC ecran 1440p;Pilotes collectifs;Cour;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M137;;PC ecran 1440p;Pilotes collectifs;Cour;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M138;;PC ecran 1440p;Pilotes collectifs;Cour;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M139;;PC ecran 1440p;Pilotes collectifs;Dialogue;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M140;;PC ecran 1440p;Pilotes collectifs;Dialogue;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M141;;PC ecran 1440p;Pilotes collectifs;Dialogue;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M142;;PC ecran 1440p;Pilotes collectifs;Base/passage;1;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M143;;PC ecran 1440p;Pilotes collectifs;Base/passage;2;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M144;;PC ecran 1440p;Pilotes collectifs;Base/passage;3;300;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M145;;PC VR 90 Hz;Charge progressive;Cour;1;60;1;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M146;;PC VR 90 Hz;Charge progressive;Cour;1;60;3;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M147;;PC VR 90 Hz;Charge progressive;Cour;1;60;8;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
+M148;;PC VR 90 Hz;Charge progressive;Cour;1;60;12;;;;;;;;;;;;;;;;;;;;;;NON MESURÉ
