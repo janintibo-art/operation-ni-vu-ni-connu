@@ -69,6 +69,13 @@ func _materiaux() -> void:
 		m.albedo_color = couleurs[nom]
 		m.roughness = 0.9
 		mats[nom] = m
+	# Les formes simples qui restent (soubassements, murs bas…) prennent les textures des objets Blender,
+	# projetées en triplanaire (1 répétition par mètre).
+	var textures := {"pierre": "pierre", "bois": "bois_brut", "bois_clair": "bois_cire", "bois_sombre": "bois_sombre",
+		"metal": "metal_peint", "tole": "tole", "papier": "papier", "porte_fermee": "bois_sombre",
+		"registre": "cuir", "cloture": "bois_brut", "fil": "fonte"}
+	for nom in textures:
+		mats[nom] = _materiau_texture(textures[nom])
 	var flaque := StandardMaterial3D.new()
 	flaque.albedo_color = Color(0.2, 0.17, 0.13)
 	flaque.roughness = 0.08
@@ -86,6 +93,27 @@ func _materiaux() -> void:
 	mats["plancher"] = _shader("res://shaders/planches.gdshader", {"couleur": Color(0.5, 0.4, 0.29), "variation": 0.3})
 	mats["toit"] = _shader("res://shaders/toit.gdshader", {})
 	mats["sol"] = _shader("res://shaders/sol.gdshader", {})
+
+
+func _materiau_texture(id: String) -> StandardMaterial3D:
+	var base := "res://assets/objets/textures/" + id
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(base + "_couleur.jpg")
+	m.roughness_texture = load(base + "_mr.jpg")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.metallic_texture = m.roughness_texture
+	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	m.metallic = 1.0
+	m.normal_enabled = true
+	m.normal_texture = load(base + "_normale.jpg")
+	m.uv1_triplanar = true
+	return m
+
+
+func _nom_toit(l: float, p: float) -> String:
+	var a := str(int(l)) if is_equal_approx(l, roundf(l)) else str(l)
+	var b := str(int(p)) if is_equal_approx(p, roundf(p)) else str(p)
+	return ("toit_%sx%s" % [a, b]).replace(".", "_")
 
 
 func _shader(chemin: String, params: Dictionary) -> ShaderMaterial:
@@ -329,13 +357,7 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 			f.position = Vector3(x, 1.7, z)
 			f.material = mats["bois_sombre"]
 			comb.add_child(f)
-			var s: float = signf(z)
-			var zf: float = z + s * 0.27
-			_deco(deco, "CadreH_%d_%s" % [i, f.name], _pave(Vector3(1.04, 0.07, 0.05)), Vector3(x, 2.07, zf), "bois_clair")
-			_deco(deco, "Appui_%d_%s" % [i, f.name], _pave(Vector3(1.1, 0.06, 0.14)), Vector3(x, 1.33, zf), "bois_clair")
-			for cote in [-1.0, 1.0]:
-				_deco(deco, "CadreV_%d_%s_%d" % [i, f.name, int(cote)], _pave(Vector3(0.07, 0.76, 0.05)), Vector3(x + cote * 0.485, 1.7, zf), "bois_clair")
-				_deco(deco, "Volet_%d_%s_%d" % [i, f.name, int(cote)], _pave(Vector3(0.45, 0.72, 0.03)), Vector3(x + cote * 0.75, 1.7, zf + s * 0.01), "planches_sombres")
+			_objet(deco, "Modele" + f.name, "fenetre", Vector3(x, 1.7, z), 0.0 if z > 0 else 180.0)
 	# Plancher intérieur (visuel).
 	_deco(deco, "Plancher", _pave(Vector3(l - 0.52, 0.02, p - 0.52)), Vector3(0, 0.01, 0), "plancher")
 	# Toit à deux pentes (faîtage le long du grand côté) et pignons.
@@ -344,9 +366,7 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 	var longueur := demi / cos(pente)
 	var haut_mur := h + 0.3
 	var montee := demi * tan(pente)
-	for cote in [-1.0, 1.0]:
-		var pan := _deco(deco, "PanToit_%d" % int(cote), _pave(Vector3(l + 0.7, 0.1, longueur)), Vector3(0, haut_mur + montee / 2.0 - 0.02, cote * demi / 2.0), "toit")
-		pan.rotation.x = cote * pente
+	_objet(deco, "Toit", _nom_toit(l, p), Vector3(0, haut_mur, 0))
 	for cote in [-1.0, 1.0]:
 		var pig := CSGPolygon3D.new()
 		pig.name = "Pignon_%d" % int(cote)
@@ -357,26 +377,16 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 		pig.rotation.y = deg_to_rad(90.0)
 		pig.position = Vector3(cote * (l / 2.0 - 0.1) + 0.1, haut_mur - 0.01, 0)
 		deco.add_child(pig)
-	_deco(deco, "Faitage", _pave(Vector3(l + 0.75, 0.12, 0.16)), Vector3(0, haut_mur + montee + 0.02, 0), "bois_sombre")
 	if cheminee:
-		_deco(deco, "Cheminee", _cyl(0.1, 0.1, 1.6), Vector3(l * 0.15, haut_mur + montee, -0.8), "tole")
-		_deco(deco, "ChapeauCheminee", _cyl(0.0, 0.2, 0.15), Vector3(l * 0.15, haut_mur + montee + 0.85, -0.8), "tole")
+		_objet(deco, "Cheminee", "cheminee", Vector3(l * 0.15, haut_mur + (demi - 0.8) * tan(pente) - 0.05, -0.8))
 	# Cadre de porte et enseigne.
-	var lat := Vector3(-dir.z, 0, dir.x)
-	for cote in [-1.0, 1.0]:
-		_deco(deco, "Chambranle_%d" % int(cote), _pave(Vector3(0.08, 2.3, 0.08)), pos_porte + dir * 0.27 + lat * cote * 0.64 + Vector3(0, 0.05, 0), "bois_clair")
-	var linteau := _deco(deco, "Linteau", _pave(Vector3(1.4, 0.1, 0.1)), pos_porte + dir * 0.27 + Vector3(0, 1.16, 0), "bois_clair")
-	linteau.rotation.y = deg_to_rad(rot)
-	var planche := _deco(deco, "PlancheEnseigne", _pave(Vector3(minf(2.6, l * 0.6), 0.36, 0.04)), pos_porte + dir * 0.3 + Vector3(0, 1.5, 0), "bois_sombre")
-	planche.rotation.y = deg_to_rad(rot)
-	_texte(deco, "Enseigne", pos_porte + dir * 0.33 + Vector3(0, 1.5, 0), enseigne, 52, rot)
-	if porte_ouverte:
-		# Battant ouvert contre le mur extérieur.
-		var battant := _deco(deco, "BattantOuvert", _pave(Vector3(1.1, 2.1, 0.05)), pos_porte + dir * 0.3 + lat * 1.2 + Vector3(0, -0.05, 0), "planches_sombres")
-		battant.rotation.y = deg_to_rad(rot)
-	else:
-		var b := _boite(comb, "PorteFermee", pos_porte - dir * 0.05, Vector3(1.2, 2.2, 0.08) if cote_porte in ["n", "s"] else Vector3(0.08, 2.2, 1.2), "porte_fermee")
-		b.use_collision = true
+	var bas_porte := Vector3(pos_porte.x, 0, pos_porte.z)
+	_objet(deco, "PorteModele", "porte_ouverte" if porte_ouverte else "porte_fermee", bas_porte + dir * 0.0, rot)
+	var largeur_enseigne := minf(2.6, l * 0.6)
+	_objet(deco, "PlancheEnseigne", "enseigne", pos_porte + dir * 0.3 + Vector3(0, 1.5, 0), rot, Vector3.ZERO, Vector3(largeur_enseigne / 2.6, 1, 1))
+	_texte(deco, "Enseigne", pos_porte + dir * 0.335 + Vector3(0, 1.5, 0), enseigne, 52, rot)
+	if not porte_ouverte:
+		_solide(deco, "PorteFermee", pos_porte - dir * 0.05, Vector3(1.2, 2.2, 0.08) if cote_porte in ["n", "s"] else Vector3(0.08, 2.2, 1.2))
 		var zone := Vector3(1.4, 2.3, 0.5) if cote_porte in ["n", "s"] else Vector3(0.5, 2.3, 1.4)
 		_interactif(comb, "porte_" + nom.to_lower(), "Porte fermée : " + enseigne + " (pas encore accessible)", pos_porte + dir * 0.15, zone, "", "porte_fermee")
 	return comb
@@ -490,32 +500,32 @@ func _enceinte() -> void:
 		[Vector3(x1, 0, z0), Vector3(x1, 0, z1)], [Vector3(x0, 0, z1), Vector3(-2.5, 0, z1)],
 		[Vector3(2.5, 0, z1), Vector3(x1, 0, z1)],
 	]
-	var poteau := _cyl(0.07, 0.08, h + 0.2, 6)
+	# Tronçons Blender de 3 m (poteau + 6 fils + bavolet), bavolet toujours tourné vers l'intérieur.
+	var centre_camp := Vector3((x0 + x1) / 2.0, 0, (z0 + z1) / 2.0)
 	var n_cote := 0
 	for c in cotes:
 		var a: Vector3 = c[0]
 		var b: Vector3 = c[1]
+		var d := (b - a).normalized()
+		var lacet := atan2(-d.z, d.x)
+		var interieur := Vector3(-sin(lacet), 0, -cos(lacet))
+		if interieur.dot(centre_camp - (a + b) / 2.0) < 0.0:
+			var t := a
+			a = b
+			b = t
+			d = -d
+			lacet = atan2(-d.z, d.x)
 		var longueur := a.distance_to(b)
 		var n := int(ceil(longueur / 3.0))
-		for i in n + 1:
-			var p := a.lerp(b, float(i) / n)
-			_deco(g, "Poteau_%d_%d" % [n_cote, i], poteau, p + Vector3(0, (h + 0.2) / 2.0, 0), "cloture")
-		var milieu := (a + b) / 2.0
-		var horizontal := absf(b.x - a.x) > absf(b.z - a.z)
-		for f in 6:
-			var taille := Vector3(longueur, 0.015, 0.015) if horizontal else Vector3(0.015, 0.015, longueur)
-			_deco(g, "Fil_%d_%d" % [n_cote, f], _pave(taille), milieu + Vector3(0, 0.35 + f * 0.42, 0), "fil")
+		var pas := longueur / n
+		for i in n:
+			_objet(g, "Cloture_%d_%d" % [n_cote, i], "cloture_troncon", a + d * (pas * i), rad_to_deg(lacet), Vector3.ZERO, Vector3(pas / 3.0, 1, 1))
+		_objet(g, "PoteauFin_%d" % n_cote, "cloture_poteau", b, 0.0)
 		n_cote += 1
 	# Portail en bois cerclé de fil, gardé.
 	var portail := _groupe("Portail", g)
 	portail.position = Vector3(0, 0, z1)
-	for cote in [-1.0, 1.0]:
-		_deco(portail, "Pilier_%d" % int(cote), _pave(Vector3(0.35, 3.6, 0.35)), Vector3(cote * 2.6, 1.8, 0), "bois_sombre")
-		var vantail := _deco(portail, "Vantail_%d" % int(cote), _pave(Vector3(2.4, 2.6, 0.08)), Vector3(cote * 1.25, 1.45, 0), "planches_sombres")
-		var traverse := _deco(portail, "Echarpe_%d" % int(cote), _pave(Vector3(3.3, 0.12, 0.1)), Vector3(cote * 1.25, 1.45, -0.07), "bois")
-		traverse.rotation.z = cote * deg_to_rad(45)
-		vantail.name = "Vantail_%d" % int(cote)
-	_deco(portail, "Fronton", _pave(Vector3(5.6, 0.35, 0.3)), Vector3(0, 3.55, 0), "bois_sombre")
+	_objet(portail, "PortailModele", "portail", Vector3.ZERO, 0.0)
 	_texte(portail, "Bienvenue", Vector3(0, 3.55, -0.17), "STALAG 47-B", 90, 180.0)
 	_solide(portail, "BlocPortail", Vector3(0, 1.6, 0), Vector3(5, 3.2, 0.3))
 	_interactif(g, "gate_main", "Portail principal : gardé et fermé", Vector3(0, 1.5, z1 - 0.3), Vector3(5, 3, 0.6), "", "porte_fermee")
@@ -524,25 +534,8 @@ func _enceinte() -> void:
 
 
 func _mirador(parent: Node, nom: String, pos: Vector3) -> void:
-	var t := _groupe(nom, parent)
-	t.position = pos
-	for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		_boite(t, "Pied_%d_%d" % [d.x, d.y], Vector3(d.x * 1.2, 2.5, d.y * 1.2), Vector3(0.2, 5, 0.2), "bois")
-	for i in 4:
-		var bras := _deco(t, "Croisillon_%d" % i, _pave(Vector3(3.3, 0.1, 0.08)), Vector3(0, 2.4, 0), "bois")
-		bras.rotation.y = deg_to_rad(90 * i)
-		bras.position = Vector3(1.2 * sin(deg_to_rad(90 * i)), 2.4, 1.2 * cos(deg_to_rad(90 * i)))
-		bras.rotation.z = deg_to_rad(40)
-	_deco(t, "Plateforme", _pave(Vector3(3.1, 0.2, 3.1)), Vector3(0, 5.1, 0), "planches_sombres")
-	for i in 4:
-		var garde := _deco(t, "Garde_corps_%d" % i, _pave(Vector3(3.1, 1.0, 0.06)), Vector3(0, 5.7, 0), "planches")
-		garde.rotation.y = deg_to_rad(90 * i)
-		garde.position = Vector3(1.52 * sin(deg_to_rad(90 * i)), 5.7, 1.52 * cos(deg_to_rad(90 * i)))
-	for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		_deco(t, "Poteau_%d_%d" % [d.x, d.y], _pave(Vector3(0.12, 1.8, 0.12)), Vector3(d.x * 1.45, 6.1, d.y * 1.45), "bois")
-	_deco(t, "Toit", _cyl(0.1, 2.5, 1.0, 4), Vector3(0, 7.4, 0), "toit", Vector3(0, 45, 0))
-	_deco(t, "Projecteur", _cyl(0.22, 0.18, 0.35), Vector3(1.0, 6.4, 1.0), "tole", Vector3(70, 0, 0))
-	_deco(t, "Echelle", _pave(Vector3(0.5, 5.2, 0.05)), Vector3(0, 2.6, 1.35), "bois_clair", Vector3(-8, 0, 0))
+	# Échelle tournée vers l'intérieur du camp.
+	_objet(parent, nom, "mirador", pos, 180.0 if pos.z < 0.0 else 0.0, Vector3(2.6, 8.0, 2.6))
 
 
 # --- Secteurs -----------------------------------------------------------------

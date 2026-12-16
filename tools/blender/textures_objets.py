@@ -194,6 +194,25 @@ def cuir(graine):
     return c, 0.6 + 0.2 * grain + 0.1 * use, np.zeros((N, N)), grain
 
 
+def bitume(graine):
+    """Carton bitumé en lés de 90 cm (bandes le long de x), recouvrements en relief, poussière."""
+    y = np.arange(N)[:, None] / N * np.ones((1, N))
+    pos = np.mod(y / 0.25, 1.0)
+    recouvrement = lisse(0.0, 0.04, pos) * 0.6 + 0.4
+    grain = bruit(graine, 1.5)
+    poussiere = lisse(0.45, 0.85, fbm(graine + 1, 70, 4))
+    c = np.array([0.1, 0.1, 0.1]) * (0.8 + 0.4 * grain)[..., None]
+    c = c * (1 - poussiere[..., None] * 0.5) + np.array([0.32, 0.3, 0.27]) * poussiere[..., None] * 0.5
+    c *= (0.85 + 0.15 * recouvrement)[..., None]
+    return c, 0.75 + 0.15 * grain + 0.1 * poussiere, np.zeros((N, N)), recouvrement * 0.8 + grain * 0.2
+
+
+def verre(graine):
+    traces = fbm(graine, 40, 4)
+    c = np.array([0.2, 0.24, 0.26]) * (0.9 + 0.2 * traces)[..., None]
+    return c, 0.05 + 0.25 * lisse(0.5, 0.9, traces), np.zeros((N, N)), traces * 0.02
+
+
 MATERIAUX = {
     "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
     "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
@@ -207,11 +226,14 @@ MATERIAUX = {
     "tole": lambda: tole(91),
     "linge": lambda: linge(101),
     "cuir": lambda: cuir(111),
+    "bitume": lambda: bitume(121),
+    "verre": lambda: verre(131),
 }
 
 FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
                  "laine": 3, "toile": 2, "papier": 1,
-                 "pierre": 8, "tole": 2, "linge": 2, "cuir": 3}
+                 "pierre": 8, "tole": 2, "linge": 2, "cuir": 3,
+                 "bitume": 4, "verre": 1}
 
 
 if __name__ == "__main__":

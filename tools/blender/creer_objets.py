@@ -30,7 +30,7 @@ def args():
 # --- Matériaux ---------------------------------------------------------------
 
 NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier",
-                  "pierre", "tole", "linge", "cuir"]
+                  "pierre", "tole", "linge", "cuir", "bitume", "verre"]
 MATERIAUX = {}
 
 
@@ -60,6 +60,9 @@ def creer_materiaux(dossier_tex):
         nt.links.new(nm.outputs["Color"], carte.inputs["Color"])
         nt.links.new(carte.outputs["Normal"], bsdf.inputs["Normal"])
         m.use_backface_culling = True
+        if nom == "verre":
+            bsdf.inputs["Alpha"].default_value = 0.3
+            m.blend_method = "BLEND"
         MATERIAUX[nom] = m
 
 
@@ -611,7 +614,253 @@ OBJETS_LOT2 = [tableau_affectation, plan_camp, panneau_avis, puits, mat, abreuvo
                petit_tas_de_bois, corde_a_linge, armoire_rayonnages, gamelle, tampon, registre]
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2
+# --- Lot 3 : bâtiments et enceinte -------------------------------------------
+
+def toit(l, p, nom):
+    """Toit à deux pentes (28°) posé sur le haut des murs : origine = centre du bâtiment au niveau
+    du haut des murs. Voligeage, carton bitumé, liteaux couvre-joints, bandeaux et faîtage."""
+    o = Objet(nom)
+    pente = math.radians(28)
+    demi = p / 2 + 0.45
+    lg = demi / math.cos(pente)
+    L = l + 0.7
+    for cote in (-1, 1):
+        def place(d, z_dec, taille, mat, b=0.004):
+            # d = distance le long de la pente depuis le faîtage ; z_dec = décalage perpendiculaire
+            y = cote * d * math.cos(pente) - cote * z_dec * math.sin(pente) * 0
+            z = (demi - d * math.cos(pente)) * math.tan(pente) + z_dec / math.cos(pente)
+            o.boite((0 if taille[0] > 1 else taille[3], cote * d * math.cos(pente), z), taille[:3], mat, b,
+                    rot=(-cote * pente, 0, 0))
+        place(lg / 2, 0.0, (L, lg, 0.03, 0), "bois_sombre", 0.002)
+        place(lg / 2, 0.025, (L, lg, 0.02, 0), "bitume", 0.002)
+        n = int(L / 0.9)
+        for i in range(n + 1):
+            x = -L / 2 + i * L / n
+            o.boite((x, cote * lg / 2 * math.cos(pente), (demi - lg / 2 * math.cos(pente)) * math.tan(pente) + 0.055),
+                    (0.04, lg, 0.025), "bois_sombre", 0.004, rot=(-cote * pente, 0, 0))
+        # Bandeau d'égout.
+        o.boite((0, cote * (demi - 0.02), -0.02), (L + 0.04, 0.025, 0.16), "bois_sombre", 0.004)
+        # Rives de pignon.
+        for x in (-L / 2 - 0.012, L / 2 + 0.012):
+            o.boite((x, cote * lg / 2 * math.cos(pente), (demi - lg / 2 * math.cos(pente)) * math.tan(pente) + 0.01),
+                    (0.025, lg, 0.14), "bois_sombre", 0.004, rot=(-cote * pente, 0, 0))
+    o.boite((0, 0, demi * math.tan(pente) + 0.05), (L + 0.05, 0.16, 0.12), "bois_sombre", 0.01)
+    return o
+
+
+def fenetre():
+    """Fenêtre à petits carreaux pour une ouverture de 0,9 x 0,7 m dans un mur de 25 cm.
+    Origine : centre de l'ouverture, au nu extérieur du mur ; face extérieure vers -Y."""
+    o = Objet("fenetre")
+    w, h, e = 0.9, 0.7, 0.25
+    for x in (-w / 2 + 0.025, w / 2 - 0.025):
+        o.boite((x, e / 2, 0), (0.05, e, h), "bois_cire", 0.004)
+    for z in (-h / 2 + 0.025, h / 2 - 0.025):
+        o.boite((0, e / 2, z), (w, e, 0.05), "bois_cire", 0.004)
+    o.boite((0, 0.1, 0), (w - 0.1, 0.006, h - 0.1), "verre", 0.0)
+    o.boite((0, 0.095, 0), (0.035, 0.03, h - 0.1), "bois_cire", 0.003)
+    o.boite((0, 0.095, 0), (w - 0.1, 0.03, 0.035), "bois_cire", 0.003)
+    for x in (-w / 2 - 0.035, w / 2 + 0.035):
+        o.boite((x, -0.02, 0), (0.07, 0.05, h + 0.14), "bois_cire", 0.005)
+    o.boite((0, -0.02, h / 2 + 0.035), (w + 0.14, 0.05, 0.07), "bois_cire", 0.005)
+    o.boite((0, -0.06, -h / 2 - 0.03), (w + 0.2, 0.14, 0.05), "bois_cire", 0.006)
+    for cote in (-1, 1):
+        x0 = cote * (w / 2 + 0.07 + 0.225)
+        for i in range(3):
+            o.boite((x0 - 0.15 + i * 0.15, -0.05, 0), (0.145, 0.025, 0.72), "bois_sombre", 0.003)
+        for z in (-0.25, 0.25):
+            o.boite((x0, -0.068, z), (0.42, 0.012, 0.07), "bois_sombre", 0.003)
+            o.boite((cote * (w / 2 + 0.08), -0.075, z), (0.14, 0.006, 0.02), "fonte", 0.002)
+    return o
+
+
+def _porte_vantail(o, centre, rot_z=0.0):
+    """Vantail 1,1 x 2,1 m en planches verticales avec barres en Z (repère : -Y = extérieur)."""
+    cx, cy, cz = centre
+    c, s_ = math.cos(rot_z), math.sin(rot_z)
+
+    def pt(x, y):
+        return (cx + x * c - y * s_, cy + x * s_ + y * c, cz)
+
+    for i in range(7):
+        x = -0.55 + (i + 0.5) * 1.1 / 7
+        px, py, _ = pt(x, 0)
+        o.boite((px, py, cz), (1.1 / 7 - 0.004, 0.035, 2.1), "bois_sombre", 0.004, rot=(0, 0, rot_z))
+    for z in (-0.75, 0.0, 0.75):
+        px, py, _ = pt(0, -0.03)
+        o.boite((px, py, cz + z), (1.02, 0.025, 0.11), "bois_brut", 0.004, rot=(0, 0, rot_z))
+    for z in (-0.375, 0.375):
+        px, py, _ = pt(0, -0.03)
+        o.boite((px, py, cz + z), (0.12, 0.025, 0.85), "bois_brut", 0.004, rot=(0, math.radians(-50), rot_z))
+    for z in (-0.75, 0.75):
+        px, py, _ = pt(-0.35, -0.047)
+        o.boite((px, py, cz + z), (0.45, 0.008, 0.04), "fonte", 0.002, rot=(0, 0, rot_z))
+    px, py, _ = pt(0.42, -0.05)
+    o.boite((px, py, cz), (0.03, 0.02, 0.14), "fonte", 0.004, rot=(0, 0, rot_z))
+
+
+def porte(ouverte):
+    """Encadrement + vantail pour une ouverture de 1,2 x 2,2 m. Origine : bas de l'ouverture au nu
+    extérieur ; extérieur vers -Y. Ouverte : vantail rabattu contre le mur, à droite vu de dehors."""
+    o = Objet("porte_ouverte" if ouverte else "porte_fermee")
+    for x in (-0.64, 0.64):
+        o.boite((x, -0.02, 1.15), (0.09, 0.06, 2.3), "bois_cire", 0.006)
+    o.boite((0, -0.02, 2.29), (1.4, 0.06, 0.1), "bois_cire", 0.006)
+    o.boite((0, -0.08, 2.36), (1.5, 0.14, 0.04), "bois_sombre", 0.005)
+    o.boite((0, 0.125, 0.015), (1.2, 0.25, 0.03), "bois_brut", 0.004)
+    o.boite((0, -0.25, 0.08), (1.4, 0.5, 0.16), "pierre", 0.02, 2)
+    if ouverte:
+        _porte_vantail(o, (1.22, -0.06, 1.08))
+    else:
+        _porte_vantail(o, (0, 0.05, 1.08))
+        o.boite((0.42, -0.01, 1.0), (0.06, 0.02, 0.12), "fonte", 0.004)
+        o.boite((0.42, -0.035, 0.92), (0.05, 0.025, 0.06), "fonte", 0.008, 2)
+    return o
+
+
+def cheminee():
+    o = Objet("cheminee")
+    o.cylindre((0, 0, 0.8), 0.1, 1.6, "tole", 12)
+    o.cylindre((0, 0, 1.68), 0.24, 0.12, "tole", 12, rayon_haut=0.02)
+    for a in range(3):
+        ang = a * 2 * math.pi / 3
+        o.boite((0.17 * math.cos(ang), 0.17 * math.sin(ang), 1.58), (0.015, 0.015, 0.14), "tole", 0.002)
+    o.anneau((0, 0, 0.05), 0.22, 0.1, 0.04, "tole", 12)
+    return o
+
+
+def enseigne():
+    """Planche d'enseigne 2,6 x 0,36 m (le texte reste dans Godot), avec deux équerres."""
+    o = Objet("enseigne")
+    for i in range(2):
+        o.boite((0, 0, -0.09 + i * 0.18), (2.6, 0.035, 0.175), "bois_sombre", 0.004)
+    for z in (-0.18, 0.18):
+        o.boite((0, -0.022, z), (2.66, 0.012, 0.03), "bois_cire", 0.003)
+    for x in (-1.1, 1.1):
+        o.boite((x, 0.04, 0.0), (0.03, 0.07, 0.25), "fonte", 0.003)
+    return o
+
+
+def cloture_troncon():
+    """Poteau + 3 m de clôture (6 fils barbelés) + bavolet incliné vers l'intérieur (+Y)."""
+    o = Objet("cloture_troncon")
+    h = 2.9
+    o.boite((0, 0, h / 2), (0.13, 0.13, h), "bois_brut", 0.015)
+    o.boite((0, 0.28, h + 0.17), (0.08, 0.7, 0.08), "bois_brut", 0.01, rot=(math.radians(45), 0, 0))
+    o.boite((0, 0.12, h - 0.25), (0.06, 0.05, 0.6), "bois_brut", 0.006, rot=(math.radians(-25), 0, 0))
+    fils = [(0.0, 0.3 + f * 0.43) for f in range(6)]
+    fils += [(0.12 + i * 0.16, h + 0.12 + i * 0.16) for i in range(3)]
+    for y, z in fils:
+        o.cylindre((1.5, y, z), 0.004, 3.0, "fonte", 4, axe="X")
+        for k in range(6):
+            x = 0.25 + k * 0.5
+            o.boite((x, y, z), (0.008, 0.05, 0.008), "fonte", 0.0, rot=(math.radians(35 + 50 * (k % 2)), 0, 0))
+    return o
+
+
+def cloture_poteau():
+    o = Objet("cloture_poteau")
+    o.boite((0, 0, 1.5), (0.15, 0.15, 3.0), "bois_brut", 0.015)
+    o.boite((0, 0, 3.02), (0.18, 0.18, 0.04), "bois_sombre", 0.006)
+    return o
+
+
+def portail():
+    o = Objet("portail")
+    for x in (-2.6, 2.6):
+        o.boite((x, 0, 1.8), (0.35, 0.35, 3.6), "bois_sombre", 0.02)
+        o.boite((x, 0, 3.62), (0.42, 0.42, 0.06), "bois_sombre", 0.01)
+    o.boite((0, 0, 3.55), (5.6, 0.3, 0.35), "bois_sombre", 0.015)
+    for cote in (-1, 1):
+        cx = cote * 1.25
+        for i in range(12):
+            x = cx - 1.2 + (i + 0.5) * 0.2
+            o.boite((x, 0, 1.45), (0.196, 0.05, 2.6), "bois_brut", 0.004)
+        for z in (0.35, 1.45, 2.55):
+            o.boite((cx, 0.05, z), (2.3, 0.05, 0.14), "bois_sombre", 0.005)
+        for z0 in (0.9, 2.0):
+            o.boite((cx, 0.05, z0), (0.14, 0.05, 1.45), "bois_sombre", 0.005,
+                    rot=(0, cote * math.radians(-52), 0))
+        for z in (0.35, 2.55):
+            o.boite((cote * 2.2, 0.085, z), (0.6, 0.012, 0.06), "fonte", 0.003)
+        for f in range(3):
+            o.cylindre((cx, 0, 2.85 + f * 0.15), 0.004, 2.3, "fonte", 4, axe="X")
+        for k in range(3):
+            o.boite((cx + cote * 1.17, 0, 2.95 + k * 0.0), (0.04, 0.04, 0.5), "bois_brut", 0.004)
+    o.boite((0.04, -0.03, 1.4), (0.08, 0.03, 0.2), "fonte", 0.004)
+    o.cylindre((0, 0.05, 3.8), 0.012, 0.2, "fonte", 6)
+    o.cylindre((0, 0.05, 3.92), 0.18, 0.08, "tole", 14, rayon_haut=0.05)
+    return o
+
+
+def mirador():
+    o = Objet("mirador")
+    hp = 5.0
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            o.boite((dx * 1.2, dy * 1.2, hp / 2), (0.2, 0.2, hp), "bois_brut", 0.02)
+    ang = math.atan2(2.2, 2.4)
+    for z0 in (1.25, 3.55):
+        for cote, axe in ((-1, "x"), (1, "x"), (-1, "y"), (1, "y")):
+            for sgn in (-1, 1):
+                if axe == "x":
+                    o.boite((0, cote * 1.32, z0), (0.08, 0.04, 3.2), "bois_brut", 0.006, rot=(0, sgn * ang, 0))
+                else:
+                    o.boite((cote * 1.32, 0, z0), (0.04, 0.08, 3.2), "bois_brut", 0.006, rot=(sgn * ang, 0, 0))
+        for cote in (-1, 1):
+            o.boite((0, cote * 1.32, z0 - 1.05), (2.6, 0.04, 0.12), "bois_brut", 0.005)
+            o.boite((cote * 1.32, 0, z0 - 1.05), (0.04, 2.6, 0.12), "bois_brut", 0.005)
+    for cote in (-1, 1):
+        o.boite((0, cote * 1.2, hp - 0.05), (3.2, 0.14, 0.2), "bois_sombre", 0.008)
+    for i in range(15):
+        o.boite((-1.47 + (i + 0.5) * 0.196, 0, hp + 0.09), (0.19, 3.1, 0.04), "bois_brut", 0.004)
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            o.boite((dx * 1.45, dy * 1.45, hp + 1.0), (0.12, 0.12, 1.85), "bois_brut", 0.01)
+    for k in range(4):
+        rot = k * math.pi / 2
+        for j in range(5):
+            z = hp + 0.25 + j * 0.19
+            cx, cy = 1.5 * math.sin(rot), -1.5 * math.cos(rot)
+            o.boite((cx, cy, z), (3.0, 0.03, 0.18), "bois_sombre", 0.003, rot=(0, 0, rot))
+        o.boite((1.52 * math.sin(rot), -1.52 * math.cos(rot), hp + 1.22), (3.1, 0.12, 0.05), "bois_brut", 0.005,
+                rot=(0, 0, rot))
+    # Toit pyramidal en carton bitumé.
+    bm_h = 1.0
+    for k in range(4):
+        rot = k * math.pi / 2
+        pan = math.atan2(bm_h, 1.75)
+        d = 0.875
+        o.boite((d * math.sin(rot) * 1.0, -d * math.cos(rot), hp + 1.95 + bm_h / 2),
+                (3.5, math.hypot(1.75, bm_h), 0.04), "bitume", 0.004, rot=(pan, 0, rot))
+        o.boite((1.75 * math.sin(rot), -1.75 * math.cos(rot), hp + 1.93), (3.55, 0.03, 0.12), "bois_sombre", 0.004,
+                rot=(0, 0, rot))
+    o.cylindre((0, 0, hp + 1.95 + bm_h + 0.05), 0.06, 0.15, "tole", 8)
+    # Projecteur.
+    o.cylindre((1.05, -1.05, hp + 1.32), 0.03, 0.2, "fonte", 8)
+    o.cylindre((1.05, -1.2, hp + 1.48), 0.2, 0.38, "tole", 16, rayon_haut=0.17, axe="Y")
+    o.cylindre((1.05, -1.4, hp + 1.48), 0.17, 0.01, "verre", 16, axe="Y")
+    # Échelle (côté +Y, vers l'intérieur du camp une fois tournée).
+    for x in (-0.25, 0.25):
+        o.boite((x, 1.42, hp / 2 + 0.05), (0.07, 0.07, hp), "bois_brut", 0.006, rot=(math.radians(-6), 0, 0))
+    for j in range(16):
+        z = 0.3 + j * 0.31
+        o.cylindre((0, 1.42 + 0.0 - (z - hp / 2) * math.tan(math.radians(6)) * -1 * 0 , z), 0.022, 0.5, "bois_sombre", 6, axe="X")
+    return o
+
+
+TOITS = [(16, 7), (16, 8), (10, 7), (9, 6), (7, 5), (2.2, 2)]
+
+
+def _nom_toit(l, p):
+    return "toit_%sx%s" % (("%g" % l).replace(".", "_"), ("%g" % p).replace(".", "_"))
+
+
+OBJETS_LOT3 = [fenetre, lambda: porte(True), lambda: porte(False), cheminee, enseigne, cloture_troncon, cloture_poteau, portail,
+               mirador] + [(lambda l=l, p=p: toit(l, p, _nom_toit(l, p))) for l, p in TOITS]
+
+
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3
 
 
 def main():

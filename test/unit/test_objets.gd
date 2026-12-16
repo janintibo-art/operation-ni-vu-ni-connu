@@ -29,7 +29,16 @@ const TAILLES := {
 	"gamelle": Vector3(0.21, 0.06, 0.16),
 	"tampon": Vector3(0.14, 0.09, 0.06),
 	"registre": Vector3(0.35, 0.07, 0.45),
+	"mirador": Vector3(3.55, 8.07, 3.55),
+	"cloture_troncon": Vector3(3.07, 3.37, 0.61),
+	"portail": Vector3(5.62, 3.96, 0.44),
+	"porte_fermee": Vector3(1.5, 2.38, 0.75),
+	"enseigne": Vector3(2.66, 0.39, 0.1),
+	"cheminee": Vector3(0.48, 1.74, 0.48),
+	"toit_16x7": Vector3(16.75, 2.31, 7.96),
 }
+## Objets dont l'origine n'est pas au sol (fenêtre : centre de l'ouverture ; toit : haut des murs).
+const PAS_AU_SOL := ["fenetre", "toit_16x7", "enseigne"]
 
 
 func _maillages(n: Node) -> Array:
@@ -60,14 +69,16 @@ func test_budget_de_triangles_et_taille() -> void:
 		var attendu: Vector3 = TAILLES[id]
 		assert_almost_eq(boite.size.y, attendu.y, 0.03, id + " hauteur")
 		assert_almost_eq(boite.size.x, attendu.x, 0.03, id + " largeur")
-		assert_almost_eq(boite.position.y, 0.0, 0.01, id + " posé au sol")
+		if not id in PAS_AU_SOL:
+			assert_almost_eq(boite.position.y, 0.0, 0.01, id + " posé au sol")
 		o.free()
 
 
 func test_le_camp_utilise_les_objets() -> void:
 	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
 	for nom in ["bed_6_2", "Casier_K-12", "Table", "Poele", "Comptoir", "crate_P3", "BureauKranz",
-			"TableauAffectation", "Puits", "Mat", "cabinet_pivot", "CordeLinge", "PanneauAvis"]:
+			"TableauAffectation", "Puits", "Mat", "cabinet_pivot", "CordeLinge", "PanneauAvis",
+			"Cloture_0_0", "PortailModele", "Toit", "PorteModele", "PlancheEnseigne"]:
 		var n := camp.find_child(nom, true, false)
 		assert_not_null(n, nom)
 		if n:
