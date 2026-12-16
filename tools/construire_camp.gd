@@ -355,7 +355,9 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 func _proprietaire(n: Node) -> void:
 	for c in n.get_children():
 		c.owner = racine
-		_proprietaire(c)
+		# Scène instanciée (modèle GLB) : ses nœuds internes restent à elle.
+		if c.scene_file_path.is_empty():
+			_proprietaire(c)
 
 
 # --- Ambiance et vallée -----------------------------------------------------

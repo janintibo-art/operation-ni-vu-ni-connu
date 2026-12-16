@@ -2,7 +2,8 @@ class_name FabriquePersonnage
 extends RefCounted
 ## Construit une silhouette provisoire de personnage à partir de formes simples
 ## et des couleurs du book (data/personnages.json). Pose A neutre, regard vers -Z.
-## À remplacer par les vrais modèles 3D (GLB) quand ils seront validés.
+## Si le profil donne un « modele » (GLB fait dans Blender, voir
+## tools/blender/creer_personnages.py), il remplace la silhouette.
 
 const FICHIER := "res://data/personnages.json"
 
@@ -23,6 +24,14 @@ static func construire(id_entite: String, profil: Dictionary) -> StaticBody3D:
 	corps.name = id_entite
 	var echelle: float = float(profil.get("taille", 1.75)) / 1.75
 	var large: float = float(profil.get("corpulence", 1.0))
+	var modele := charger_modele(profil)
+	if modele != null:
+		corps.add_child(modele)
+		var anim := AnimationRepos.new()
+		anim.name = "AnimationRepos"
+		corps.add_child(anim)
+		_finir(corps, profil, id_entite, echelle, large)
+		return corps
 	var visuel := Node3D.new()
 	visuel.name = "Visuel"
 	visuel.scale = Vector3(echelle, echelle, echelle)
@@ -78,6 +87,29 @@ static func construire(id_entite: String, profil: Dictionary) -> StaticBody3D:
 		"beret":
 			_cylindre(visuel, "Beret", Vector3(0, 1.81, 0.02), 0.125, 0.04, _mat(profil.get("coiffe_couleur", "#3e3430")))
 
+	_finir(corps, profil, id_entite, echelle, large)
+	return corps
+
+
+## Modèle 3D du profil (GLB modelé à la taille réelle, tourné vers -Z), ou null.
+static func charger_modele(profil: Dictionary) -> Node3D:
+	var chemin := String(profil.get("modele", ""))
+	if chemin.is_empty() or not ResourceLoader.exists(chemin):
+		return null
+	var scene := load(chemin) as PackedScene
+	if scene == null:
+		return null
+	var racine := Node3D.new()
+	racine.name = "Visuel"
+	var instance := scene.instantiate() as Node3D
+	instance.name = "Modele"
+	# Blender exporte le regard vers +Z ; le jeu regarde vers -Z.
+	instance.rotation.y = PI
+	racine.add_child(instance)
+	return racine
+
+
+static func _finir(corps: StaticBody3D, profil: Dictionary, id_entite: String, echelle: float, large: float) -> void:
 	var forme := CapsuleShape3D.new()
 	forme.radius = 0.28 * large
 	forme.height = 1.75 * echelle
@@ -97,7 +129,6 @@ static func construire(id_entite: String, profil: Dictionary) -> StaticBody3D:
 	nom.position.y = 2.05 * echelle
 	nom.modulate = Color(1, 0.95, 0.85, 0.9)
 	corps.add_child(nom)
-	return corps
 
 
 ## Oie M. Piston (mascotte) : corps ovale, long cou, bec orange.
