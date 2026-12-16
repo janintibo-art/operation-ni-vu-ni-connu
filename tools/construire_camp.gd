@@ -170,9 +170,9 @@ func _texte(parent: Node, nom: String, pos: Vector3, texte: String, taille := 48
 	return l
 
 
-func _interactif(parent: Node, id_entite: String, libelle: String, pos: Vector3, zone: Vector3, id_indice := "", id_action := "examiner") -> Area3D:
+func _interactif(parent: Node, id_entite: String, libelle: String, pos: Vector3, zone: Vector3, id_indice := "", id_action := "examiner", nom := "") -> Area3D:
 	var a := Area3D.new()
-	a.name = id_entite
+	a.name = id_entite if nom == "" else nom
 	a.set_script(SCRIPT_INTERACTIF)
 	a.set("id_entite", id_entite)
 	a.set("libelle", libelle)
@@ -203,10 +203,13 @@ var _profils := {}
 func _pnj(parent: Node, id: String, profil: String, pos: Vector3, lacet_deg := 0.0) -> void:
 	if _profils.is_empty():
 		_profils = FabriquePersonnage.profils()
-	var p := FabriquePersonnage.construire(id, _profils.get(profil, {"nom": profil}))
+	var donnees: Dictionary = _profils.get(profil, {"nom": profil})
+	var p := FabriquePersonnage.construire(id, donnees)
 	p.position = pos
 	p.rotation.y = deg_to_rad(lacet_deg)
 	parent.add_child(p)
+	# Zone « Parler » : le joueur vise le personnage et appuie sur E / A / gâchette.
+	_interactif(p, id, "Parler à " + String(donnees.get("nom", profil)), Vector3(0, 1.0, 0), Vector3(0.9, 2.0, 0.9), "", "parler", "Parler")
 
 
 ## Lampe de plafond : abat-jour, ampoule lumineuse et lumière chaude.
@@ -555,6 +558,8 @@ func _magasin() -> void:
 	_boite(g, "Comptoir", Vector3(16, 0.5, 10), Vector3(0.8, 1.0, 4.5), "bois_clair")
 	_deco(g, "PlateauComptoir", _pave(Vector3(0.95, 0.05, 4.6)), Vector3(16, 1.02, 10), "bois")
 	_boite(g, "counter_form", Vector3(15.8, 1.05, 8.6), Vector3(0.3, 0.02, 0.4), "papier", false)
+	_interactif(g, "counter_form", "Remplir le formulaire de correction (P01)", Vector3(15.8, 1.1, 8.6), Vector3(0.6, 0.4, 0.7), "", "p01", "Formulaire")
+	_point(g, "spawn_store", Vector3(10.5, 0.1, 10), -90.0)
 	_boite(g, "Registre", Vector3(15.9, 1.08, 10.6), Vector3(0.35, 0.08, 0.45), "registre")
 	_interactif(g, "registry_equipment", "Consulter le registre du magasin", Vector3(15.9, 1.1, 10.6), Vector3(0.6, 0.3, 0.7), "CL_PACK")
 	_pnj(g, "npc_storekeeper", "magasinier", Vector3(17.2, 0, 10), 90.0)
@@ -645,6 +650,21 @@ func _baraquement_06() -> void:
 	_pnj(g, "npc_olek", "olek", c + Vector3(4.5, 0, -1.6), 180.0)
 	_pnj(g, "npc_ada", "ada", c + Vector3(6.2, 0, 1.2), -60.0)
 	_point(g, "spawn_barracks_06", c + Vector3(6.5, 0.1, 0), 90.0)
+	# Lit 6-2 : poser le paquetage (M01.40).
+	_interactif(g, "bed_6_2", "Poser le paquetage sur le lit 6-2", c + Vector3(-2.5, 0.7, -2.6), Vector3(2.0, 0.6, 0.9), "", "ranger", "Ranger_6_2")
+	# Zone d'entrée du baraquement 6.
+	var zone := Area3D.new()
+	zone.name = "zone_barracks_06"
+	zone.set_script(load("res://scripts/interaction/zone_jeu.gd"))
+	zone.set("id_zone", "barracks_06")
+	zone.position = c + Vector3(0, 1.2, 0)
+	var cz := CollisionShape3D.new()
+	cz.name = "Zone"
+	var bz := BoxShape3D.new()
+	bz.size = Vector3(15, 2.4, 6)
+	cz.shape = bz
+	zone.add_child(cz)
+	g.add_child(zone)
 
 
 func _batiments_fermes() -> void:

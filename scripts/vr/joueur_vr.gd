@@ -20,6 +20,7 @@ extends CharacterBody3D
 var _crans := RotationParCrans.new()
 var _gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var cible: Interactif = null
+var _stick_choix_arme := true
 
 
 func _ready() -> void:
@@ -28,7 +29,11 @@ func _ready() -> void:
 
 
 func _sur_bouton(nom: String) -> void:
-	if nom == "trigger_click" and cible != null:
+	if nom != "trigger_click":
+		return
+	if Jeu.en_conversation():
+		Jeu.conversation_valider()
+	elif cible != null:
 		Jeu.interagir_avec(cible)
 
 
@@ -45,6 +50,13 @@ func mettre_a_jour_cible() -> void:
 
 func _physics_process(delta: float) -> void:
 	_crans.angle_cran_degres = angle_cran_degres
+	# Pendant une conversation, stick droit haut/bas = changer de réponse.
+	var y := main_droite.get_vector2("primary").y
+	if Jeu.en_conversation() and _stick_choix_arme and absf(y) > 0.6:
+		Jeu.conversation_deplacer(-1 if y > 0.0 else 1)
+		_stick_choix_arme = false
+	elif absf(y) < 0.3:
+		_stick_choix_arme = true
 	var tourner := main_droite.get_vector2("primary").x
 	if rotation_continue:
 		var x := CalculVR.zone_morte(Vector2(tourner, 0.0)).x

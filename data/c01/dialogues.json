@@ -1,0 +1,116 @@
+{
+	"_note": "Dialogues de M01 (docs/conception/06_Chapitre_01_implementation.md, S01 à S05). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Fin du dialogue : pas de suivant ni de choix.",
+	"kranz_accueil": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Bienvenue au 47-B. Vous avez le lit K-12, le casier P-3 et le paquetage 6-2.", "choix": [
+				{"texte": "Je dors donc dans un casier ?", "suivant": "l2a"},
+				{"texte": "Où puis-je vérifier mon affectation ?", "suivant": "l2b"}
+			]},
+			"l2a": {"locuteur": "Sgt Kranz", "texte": "Le casier est réglementaire. Le reste aussi.", "suivant": "l3"},
+			"l2b": {"locuteur": "Sgt Kranz", "texte": "Au tableau d'affectation, au magasin et au baraquement 6. Tout est affiché. Rien n'est clair.", "suivant": "l3"},
+			"l3": {"locuteur": "Sgt Kranz", "texte": "Le règlement est clair. C'est l'application qui peut être floue.",
+				"effets": {"drapeaux": ["M01_lancee"], "valeurs": {"mission_active": "M01"}, "checkpoint": ["CP01A", "spawn_arrival"]}}
+		}
+	},
+	"kranz_attente": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Une réclamation ? Le formulaire de correction est sur le guichet du magasin. En trois exemplaires. Enfin, un seul suffira."}
+		}
+	},
+	"kranz_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Votre dossier est en ordre. Ne le dérangez plus."}
+		}
+	},
+	"enzo_accueil": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "Vous êtes nouveau ? Ne discutez jamais avec le règlement. Il est toujours plus nombreux que vous.", "choix": [
+				{"texte": "Où trouver de quoi vérifier mon affectation ?", "suivant": "aide"},
+				{"texte": "Merci du conseil.", "suivant": "fin"}
+			]},
+			"aide": {"locuteur": "Enzo", "texte": "Le tableau est juste là. Le registre est au magasin, à l'est. Et les casiers sont au baraquement 6, à l'ouest.", "effets": {"drapeaux": ["aide_enzo_M01"]}},
+			"fin": {"locuteur": "Enzo", "texte": "Gardez-le précieusement. C'est le seul gratuit ici."}
+		}
+	},
+	"enzo_secret": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "À propos, vous savez garder un secret ?", "choix": [
+				{"texte": "Ça dépend du secret.", "suivant": "l2"},
+				{"texte": "Je suis régisseur, j'en ai vu d'autres.", "suivant": "l2"}
+			]},
+			"l2": {"locuteur": "Enzo", "texte": "Alors allez voir Olek, au baraquement 6. Il range les secrets par ordre alphabétique.", "effets": {"drapeaux": ["secret_enzo"]}}
+		}
+	},
+	"magasinier": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Magasinier", "texte": "Le paquetage P-3 ? C'est écrit dans le registre, là. Si quelque chose cloche, le formulaire de correction est sur le guichet."}
+		}
+	},
+	"pappel_harmonica": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Cpl Pappel", "texte": "Vous n'auriez pas vu un harmonica ? Il était là. Enfin, il était quelque part.", "choix": [
+				{"texte": "Je garde l'œil ouvert.", "suivant": "l2"},
+				{"texte": "Il est peut-être réquisitionné.", "suivant": "l3"}
+			]},
+			"l2": {"locuteur": "Cpl Pappel", "texte": "Merci ! Il fait un petit bruit de canard quand on souffle dedans. C'est voulu."},
+			"l3": {"locuteur": "Cpl Pappel", "texte": "Réquisitionné ? Il faudrait un formulaire. Je vais demander un formulaire pour le formulaire."}
+		}
+	},
+	"p01_voie": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Hum. Lit 6-2, casier K-12, paquetage P-3. Ce formulaire est... exact.", "choix": [
+				{"texte": "Corrigeons-la discrètement.", "suivant": "a", "effets": {"valeurs": {"voie_P01": "A"}}},
+				{"texte": "Pappel, vous confirmez ?", "suivant": "b", "effets": {"valeurs": {"voie_P01": "B"}, "ajouter": {"suspicion_camp": 10}}}
+			]},
+			"a": {"locuteur": "Sgt Kranz", "texte": "Je n'ai pas fait d'erreur, j'ai procédé à une permutation administrative.", "suivant": "fin"},
+			"b": {"locuteur": "Cpl Pappel", "texte": "Je confirme ! ... Je confirme quoi, exactement ?", "suivant": "b2"},
+			"b2": {"locuteur": "Sgt Kranz", "texte": "Rien, Pappel. Je n'ai pas fait d'erreur, j'ai procédé à une permutation administrative.", "suivant": "fin"},
+			"fin": {"locuteur": "Sgt Kranz", "texte": "Baraquement 6, lit 6-2. Rompez.",
+				"effets": {"drapeaux": ["assignment_valid"], "checkpoint": ["CP01B", "spawn_store"]}}
+		}
+	},
+	"olek_avant": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Un nouveau ? Posez d'abord votre paquetage sur votre lit. Le vrai, de préférence."}
+		}
+	},
+	"olek_m01": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Vous êtes sur le bon lit. C'est déjà mieux que l'administration.", "effets": {"drapeaux": ["parle_olek_M01"]}}
+		}
+	},
+	"olek_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "La sortie est là, le banc ici, votre casier là-bas. Le reste, on en parlera plus tard."}
+		}
+	},
+	"ada_avant": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Installez-vous d'abord. Les présentations, c'est après le paquetage."}
+		}
+	},
+	"ada_m01": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Si vous entendez un bruit sous le plancher, c'est l'architecture. Ne posez pas de question devant les gardiens.", "effets": {"drapeaux": ["parle_ada_M01"]}}
+		}
+	},
+	"ada_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "L'architecture est calme aujourd'hui. Profitez-en."}
+		}
+	}
+}

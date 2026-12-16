@@ -22,6 +22,8 @@ var invite: Label
 var notification: Label
 var carnet: PanelContainer
 var texte_carnet: RichTextLabel
+var objectif: Label
+var conversation: PanneauConversation
 var _temps_notification := 0.0
 
 
@@ -35,6 +37,22 @@ func _ready() -> void:
 	notification = interface.get_node("Notification")
 	carnet = interface.get_node("Carnet")
 	texte_carnet = interface.get_node("Carnet/Texte")
+	objectif = Label.new()
+	objectif.name = "Objectif"
+	objectif.anchor_left = 1.0
+	objectif.anchor_right = 1.0
+	objectif.offset_left = -360
+	objectif.offset_right = -20
+	objectif.offset_top = 70
+	objectif.offset_bottom = 190
+	objectif.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	objectif.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objectif.add_theme_font_size_override("font_size", 20)
+	objectif.add_theme_constant_override("outline_size", 6)
+	objectif.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	interface.add_child(objectif)
+	conversation = PanneauConversation.new()
+	interface.add_child(conversation)
 
 	mode = ModeJeu.choisir(ModeJeu.openxr_pret(), OS.get_cmdline_user_args())
 	if mode == ModeJeu.VR:
@@ -49,7 +67,13 @@ func _ready() -> void:
 		etiquette_mode.text = "Mode : PC"
 	add_child(joueur)
 	joueur.global_transform = point_apparition().global_transform
+	if mode == ModeJeu.VR:
+		joueur.get_node("XROrigin3D/XRCamera3D").add_child(BulleVR.new())
 	Jeu.indice_note.connect(_sur_indice)
+	Jeu.message.connect(afficher_notification)
+	Jeu.objectif_change.connect(_maj_objectif)
+	Jeu.checkpoint_atteint.connect(func(_id: String) -> void: _maj_carnet())
+	_maj_objectif(Jeu.objectif())
 	Input.joy_connection_changed.connect(_sur_manette)
 	_maj_manette()
 	_maj_carnet()
@@ -64,7 +88,7 @@ func point_apparition() -> Node3D:
 
 
 func _process(delta: float) -> void:
-	aide.visible = mode == ModeJeu.PC and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not carnet.visible
+	aide.visible = mode == ModeJeu.PC and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not carnet.visible and not conversation.visible
 	if _temps_notification > 0.0:
 		_temps_notification -= delta
 		if _temps_notification <= 0.0:
@@ -88,6 +112,10 @@ func _sur_cible(objet: Interactif) -> void:
 func _sur_indice(id: String) -> void:
 	afficher_notification("Indice noté au carnet : " + Jeu.donnees.titre_indice(id))
 	_maj_carnet()
+
+
+func _maj_objectif(texte: String) -> void:
+	objectif.text = "Objectif : " + texte
 
 
 func afficher_notification(texte: String) -> void:

@@ -4,7 +4,9 @@ extends SceneTree
 ## Chaque vue : position du joueur, lacet et tangage en degrés, options.
 ## Options : "sans_aide", "interagir" (examine l'objet visé), "indices" (liste à noter),
 ## "carnet" (ouvre le carnet), "vol" + "vol_rot" (caméra libre en hauteur, angles en degrés),
-## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z).
+## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z),
+## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
+## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte).
 
 const SCENES := {
 	"camp": "res://scenes/camp/camp_c01.tscn",
@@ -29,6 +31,12 @@ const VUES := {
 		{"nom": "14_julo_de_pres", "vol": Vector3(-1.1, 1.62, 32.25), "vol_rot": Vector3(-2, 0, 0)},
 		{"nom": "15_boulon_de_pres", "vol": Vector3(0, 1.5, 32.2), "vol_rot": Vector3(-2, 0, 0)},
 		{"nom": "16_kranz_de_pres", "vol": Vector3(1.1, 1.6, 32.25), "vol_rot": Vector3(-2, 0, 0)},
+		{"nom": "17_m01_kranz_accueil", "pos": Vector3(-7.6, 0, 21), "lacet": 90.0, "tangage": -3.0, "sans_aide": true, "parler": "npc_kranz"},
+		{"nom": "18_m01_kranz_reponse", "pos": Vector3(-7.6, 0, 21), "lacet": 90.0, "tangage": -3.0, "sans_aide": true, "parler": "npc_kranz", "repondre": ["Où puis-je vérifier mon affectation ?"]},
+		{"nom": "19_m01_formulaire_p01", "pos": Vector3(14.6, 0, 8.6), "lacet": -90.0, "tangage": -20.0, "sans_aide": true, "drapeaux": ["M01_lancee"], "p01": true, "repondre": ["K-12"]},
+		{"nom": "20_m01_formulaire_refuse", "pos": Vector3(14.6, 0, 8.6), "lacet": -90.0, "tangage": -20.0, "sans_aide": true, "drapeaux": ["M01_lancee"], "p01": true, "repondre": ["6-2", "6-2", "P-3"]},
+		{"nom": "21_m01_voie_a_b", "pos": Vector3(14.6, 0, 8.6), "lacet": -90.0, "tangage": -20.0, "sans_aide": true, "drapeaux": ["M01_lancee"], "p01": true, "repondre": ["K-12", "Corriger les cases à vérifier", "6-2", "K-12"]},
+		{"nom": "22_m01_olek_ada", "pos": Vector3(-11.5, 0, 2.5), "lacet": 0.0, "tangage": -4.0, "sans_aide": true, "drapeaux": ["M01_lancee", "assignment_valid", "entree_B6", "paquetage_range"], "parler": "npc_olek"},
 	],
 	"salle_test": [
 		{"nom": "01_depart", "pos": Vector3(0, 0, 5), "lacet": 0.0, "tangage": 0.0},
@@ -71,6 +79,9 @@ func _lancer() -> void:
 			cam.make_current()
 			interface.visible = false
 		else:
+			tete.get_node("Camera3D").make_current()
+			if scene.carnet.visible:
+				scene.basculer_carnet()
 			joueur.global_position = vue.pos
 			joueur.rotation.y = deg_to_rad(vue.lacet)
 			tete.rotation.x = deg_to_rad(vue.tangage)
@@ -81,6 +92,24 @@ func _lancer() -> void:
 		joueur.mettre_a_jour_cible()
 		if vue.get("interagir", false) and joueur.cible != null:
 			jeu.interagir_avec(joueur.cible)
+		if vue.has("drapeaux") or vue.has("parler") or vue.has("p01"):
+			jeu.nouvelle_partie()
+			jeu.sauvegarde_active = false
+			for d in vue.get("drapeaux", []):
+				jeu.etat.definir_drapeau(d)
+			jeu.objectif_change.emit(jeu.objectif())
+		if vue.has("parler"):
+			jeu.parler(vue.parler)
+		if vue.get("p01", false):
+			var f := Interactif.new()
+			f.id_entite = "counter_form"
+			f.id_action = "p01"
+			jeu.interagir_avec(f)
+			f.free()
+		for r in vue.get("repondre", []):
+			var l: Dictionary = jeu.ligne_courante()
+			if l.choix.has(r):
+				jeu.conversation_choisir(l.choix.find(r))
 		for id in vue.get("indices", []):
 			jeu.interactions.interagir("capture", "examiner", id, jeu.etat)
 		if vue.get("carnet", false):

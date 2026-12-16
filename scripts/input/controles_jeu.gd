@@ -19,11 +19,19 @@ const REGARD_BAS := "regard_bas"
 const INTERAGIR := "interagir"
 const CARNET := "carnet"
 const PAUSE := "pause"
+## Dialogues et formulaires : choisir une réponse (molette, croix haut/bas, touches 1 à 4).
+const CHOIX_HAUT := "choix_haut"
+const CHOIX_BAS := "choix_bas"
+const CHOIX_1 := "choix_1"
+const CHOIX_2 := "choix_2"
+const CHOIX_3 := "choix_3"
+const CHOIX_4 := "choix_4"
 
 const TOUTES := [
 	AVANCER, RECULER, GAUCHE, DROITE,
 	REGARD_GAUCHE, REGARD_DROITE, REGARD_HAUT, REGARD_BAS,
 	INTERAGIR, CARNET, PAUSE,
+	CHOIX_HAUT, CHOIX_BAS, CHOIX_1, CHOIX_2, CHOIX_3, CHOIX_4,
 ]
 
 
@@ -40,6 +48,12 @@ static func installer() -> void:
 	_action(INTERAGIR, [_touche(KEY_E), _souris(MOUSE_BUTTON_LEFT), _bouton(JOY_BUTTON_A)])
 	_action(CARNET, [_touche(KEY_TAB), _bouton(JOY_BUTTON_BACK)])
 	_action(PAUSE, [_touche(KEY_ESCAPE), _bouton(JOY_BUTTON_START)])
+	_action(CHOIX_HAUT, [_souris(MOUSE_BUTTON_WHEEL_UP), _bouton(JOY_BUTTON_DPAD_UP)])
+	_action(CHOIX_BAS, [_souris(MOUSE_BUTTON_WHEEL_DOWN), _bouton(JOY_BUTTON_DPAD_DOWN)])
+	_action(CHOIX_1, [_touche(KEY_1), _touche(KEY_KP_1)])
+	_action(CHOIX_2, [_touche(KEY_2), _touche(KEY_KP_2)])
+	_action(CHOIX_3, [_touche(KEY_3), _touche(KEY_KP_3)])
+	_action(CHOIX_4, [_touche(KEY_4), _touche(KEY_KP_4)])
 
 
 static func _action(nom: String, evenements: Array) -> void:

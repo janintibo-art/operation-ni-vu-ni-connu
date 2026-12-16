@@ -105,3 +105,27 @@ func test_porte_fermee_bloque() -> void:
 func test_cloture_bloque_la_sortie() -> void:
 	var fin := await _marcher(Vector3(0, 0.1, 26), 180.0, 120)
 	assert_lt(fin.z, 30.0, "on ne sort pas par le portail")
+
+
+func test_m01_branche_dans_le_camp() -> void:
+	for id in ["npc_kranz", "npc_enzo", "npc_olek", "npc_ada", "npc_storekeeper", "npc_pappel"]:
+		var p := camp.find_child(id, true, false)
+		var parler: Interactif = p.get_node_or_null("Parler")
+		assert_not_null(parler, id + " sans zone Parler")
+		if parler:
+			assert_eq(parler.id_action, "parler")
+			assert_eq(parler.id_entite, id)
+	var formulaire: Interactif = camp.find_child("Formulaire", true, false)
+	assert_eq(formulaire.id_action, "p01")
+	assert_eq((camp.find_child("Ranger_6_2", true, false) as Interactif).id_action, "ranger")
+	assert_not_null(camp.find_child("spawn_store", true, false))
+	assert_not_null(camp.find_child("zone_barracks_06", true, false))
+
+
+func test_entrer_au_baraquement_6_est_note() -> void:
+	Jeu.nouvelle_partie()
+	Jeu.sauvegarde_active = false
+	var zone: Node3D = camp.find_child("zone_barracks_06", true, false)
+	joueur.global_position = zone.global_position + Vector3(4, -1.1, 0)
+	await wait_physics_frames(4)
+	assert_true(Jeu.etat.a_drapeau("entree_B6"))
