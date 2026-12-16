@@ -15,6 +15,20 @@ const TAILLES := {
 	"paquetage": Vector3(0.4, 0.25, 0.31),
 	"bureau": Vector3(2.2, 0.79, 0.8),
 	"classeur": Vector3(0.5, 1.4, 0.63),
+	"tableau_affectation": Vector3(2.0, 2.47, 0.48),
+	"plan_camp": Vector3(1.48, 2.2, 0.16),
+	"panneau_avis": Vector3(2.8, 2.42, 0.48),
+	"puits": Vector3(1.95, 2.6, 1.68),
+	"mat": Vector3(1.2, 8.1, 1.2),
+	"abreuvoir": Vector3(2.2, 0.55, 0.6),
+	"lampadaire": Vector3(0.88, 4.24, 0.4),
+	"tas_de_bois": Vector3(1.05, 0.51, 1.12),
+	"petit_tas_de_bois": Vector3(0.55, 0.26, 0.39),
+	"corde_a_linge": Vector3(8.1, 2.2, 0.5),
+	"armoire_rayonnages": Vector3(1.4, 2.2, 0.62),
+	"gamelle": Vector3(0.21, 0.06, 0.16),
+	"tampon": Vector3(0.14, 0.09, 0.06),
+	"registre": Vector3(0.35, 0.07, 0.45),
 }
 
 
@@ -52,7 +66,8 @@ func test_budget_de_triangles_et_taille() -> void:
 
 func test_le_camp_utilise_les_objets() -> void:
 	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
-	for nom in ["bed_6_2", "Casier_K-12", "Table", "Poele", "Comptoir", "crate_P3", "BureauKranz"]:
+	for nom in ["bed_6_2", "Casier_K-12", "Table", "Poele", "Comptoir", "crate_P3", "BureauKranz",
+			"TableauAffectation", "Puits", "Mat", "cabinet_pivot", "CordeLinge", "PanneauAvis"]:
 		var n := camp.find_child(nom, true, false)
 		assert_not_null(n, nom)
 		if n:

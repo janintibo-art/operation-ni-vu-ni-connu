@@ -42,6 +42,10 @@ const VUES := {
 		{"nom": "24_objets_magasin", "objets": [Vector3(4, 0, 40), ["comptoir", "caisse", "tonneau", "bureau", "classeur"]], "vol": Vector3(9.6, 1.7, 45.6), "vol_rot": Vector3(-12, 0, 0)},
 		{"nom": "25_baraquement_6_objets", "pos": Vector3(-12.6, 0, 3.2), "lacet": 120.0, "tangage": -12.0, "sans_aide": true},
 		{"nom": "26_magasin_objets", "pos": Vector3(13.0, 0, 7.4), "lacet": -118.0, "tangage": -10.0, "sans_aide": true},
+		{"nom": "27_objets_affichage_cour", "objets": [Vector3(-22, 0, 34), ["tableau_affectation", "plan_camp", "panneau_avis", "puits", "abreuvoir", "lampadaire"]], "vol": Vector3(-14.3, 2.0, 40.6), "vol_rot": Vector3(-10, 0, 0)},
+		{"nom": "28_objets_divers", "objets": [Vector3(-24, 0, 40), ["armoire_rayonnages", "tas_de_bois", "petit_tas_de_bois", "corde_a_linge", "registre", "gamelle", "tampon"]], "vol": Vector3(-16.0, 1.9, 46.2), "vol_rot": Vector3(-10, 0, 0)},
+		{"nom": "29_cour_puits_mat", "pos": Vector3(-0.5, 0, 10.5), "lacet": 30.0, "tangage": 2.0, "sans_aide": true},
+		{"nom": "30_meuble_rayonnages", "pos": Vector3(-20.6, 0, 3.2), "lacet": 115.0, "tangage": -10.0, "sans_aide": true},
 	],
 	"salle_test": [
 		{"nom": "01_depart", "pos": Vector3(0, 0, 5), "lacet": 0.0, "tangage": 0.0},

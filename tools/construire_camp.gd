@@ -552,29 +552,24 @@ func _arrivee() -> void:
 	_point(g, "spawn_arrival", Vector3(0, 0.1, 26), 0.0)
 	_batiment(g, "Accueil", Vector3(-8, 0, 21), 7, 5, 3, "e", true, "Accueil", 0.0, "planches_admin")
 	_objet(g, "BureauKranz", "bureau", Vector3(-9, 0, 21), 90.0, Vector3(2.2, 0.8, 0.8))
-	_deco(g, "TamponKranz", _cyl(0.04, 0.04, 0.08), Vector3(-9.1, 0.83, 20.4), "bois_sombre")
+	_objet(g, "TamponKranz", "tampon", Vector3(-9.1, 0.78, 20.4), 90.0)
 	for i in 3:
 		var h := 0.04 + i * 0.03
-		_deco(g, "PileFormulaires_%d" % i, _pave(Vector3(0.3, h, 0.22)), Vector3(-9.1, 0.79 + h / 2.0, 21.2 + i * 0.3), "papier")
+		_deco(g, "PileFormulaires_%d" % i, _pave(Vector3(0.3, h, 0.22)), Vector3(-9.1, 0.78 + h / 2.0, 21.2 + i * 0.3), "papier")
 	_objet(g, "Classeur", "classeur", Vector3(-11.1, 0, 19.2), 90.0, Vector3(0.6, 1.4, 0.5))
 	_pnj(g, "npc_kranz", "kranz", Vector3(-10, 0, 21), -90.0)
 	_lampe(g, "LampeAccueil", Vector3(-8, 2.9, 21))
 	# Tableau d'affectation (indice CL_BED), face au sud.
-	_boite(g, "TableauAffectation", Vector3(4, 1.6, 19), Vector3(1.6, 1.1, 0.06), "tableau")
-	_deco(g, "CadreTableau", _pave(Vector3(1.72, 1.22, 0.04)), Vector3(4, 1.6, 18.96), "bois_sombre")
-	_deco(g, "AuventTableau", _pave(Vector3(1.9, 0.06, 0.45)), Vector3(4, 2.25, 19.12), "toit", Vector3(-15, 0, 0))
-	_boite(g, "PiedTableauG", Vector3(3.3, 0.55, 19), Vector3(0.1, 1.1, 0.1), "bois")
-	_boite(g, "PiedTableauD", Vector3(4.7, 0.55, 19), Vector3(0.1, 1.1, 0.1), "bois")
-	_texte(g, "TexteTableau", Vector3(4, 1.98, 19.04), "AFFECTATIONS", 36)
+	_objet(g, "TableauAffectation", "tableau_affectation", Vector3(4, 0, 19), 0.0, Vector3(2.0, 2.3, 0.2))
+	_texte(g, "TexteTableau", Vector3(4, 1.98, 19.03), "AFFECTATIONS", 36)
 	for i in 6:
-		_deco(g, "Feuille_%d" % i, _pave(Vector3(0.22, 0.3, 0.005)), Vector3(3.45 + (i % 3) * 0.55, 1.55 - (i / 3) * 0.38, 19.035), "papier")
+		_deco(g, "Feuille_%d" % i, _pave(Vector3(0.22, 0.3, 0.005)), Vector3(3.45 + (i % 3) * 0.55, 1.55 - (i / 3) * 0.38, 19.024), "papier")
 	_interactif(g, "notice_assignment", "Lire le tableau d'affectation", Vector3(4, 1.6, 19.1), Vector3(1.7, 1.2, 0.4), "CL_BED")
 	_pnj(g, "npc_enzo", "enzo", Vector3(5.8, 0, 19.6), 60.0)
 	# Plan du camp (sans indice).
-	_boite(g, "PlanDuCamp", Vector3(-2.5, 1.5, 24), Vector3(1.2, 0.9, 0.06), "bois_clair")
-	_deco(g, "CartePlan", _pave(Vector3(1.0, 0.7, 0.005)), Vector3(-2.5, 1.45, 24.035), "papier")
-	_boite(g, "PiedPlan", Vector3(-2.5, 0.5, 24), Vector3(0.1, 1.0, 0.1), "bois")
-	_texte(g, "TextePlan", Vector3(-2.5, 1.86, 24.04), "PLAN DU CAMP", 30)
+	_objet(g, "PlanDuCamp", "plan_camp", Vector3(-2.5, 0, 24), 0.0, Vector3(1.5, 2.0, 0.2))
+	_deco(g, "CartePlan", _pave(Vector3(1.0, 0.7, 0.005)), Vector3(-2.5, 1.45, 24.024), "papier")
+	_texte(g, "TextePlan", Vector3(-2.5, 1.86, 24.03), "PLAN DU CAMP", 30)
 	_interactif(g, "map_board", "Regarder le plan du camp", Vector3(-2.5, 1.5, 24.1), Vector3(1.3, 1.0, 0.4))
 	# Guérite à l'intérieur du portail.
 	_batiment(g, "Guerite", Vector3(5, 0, 27.3), 2.2, 2, 2.4, "o", true, "Garde", 0.0, "planches_sombres")
@@ -584,10 +579,10 @@ func _magasin() -> void:
 	var g := _groupe("camp_store")
 	_batiment(g, "Magasin", Vector3(17, 0, 10), 10, 7, 3.2, "o", true, "Magasin")
 	_objet(g, "Comptoir", "comptoir", Vector3(16, 0, 10), -90.0, Vector3(4.6, 1.0, 0.95))
-	_boite(g, "counter_form", Vector3(15.8, 1.05, 8.6), Vector3(0.3, 0.02, 0.4), "papier", false)
+	_boite(g, "counter_form", Vector3(15.8, 1.01, 8.6), Vector3(0.3, 0.02, 0.4), "papier", false)
 	_interactif(g, "counter_form", "Remplir le formulaire de correction (P01)", Vector3(15.8, 1.1, 8.6), Vector3(0.6, 0.4, 0.7), "", "p01", "Formulaire")
 	_point(g, "spawn_store", Vector3(10.5, 0.1, 10), -90.0)
-	_boite(g, "Registre", Vector3(15.9, 1.08, 10.6), Vector3(0.35, 0.08, 0.45), "registre")
+	_objet(g, "Registre", "registre", Vector3(15.9, 1.0, 10.6), 0.0)
 	_interactif(g, "registry_equipment", "Consulter le registre du magasin", Vector3(15.9, 1.1, 10.6), Vector3(0.6, 0.3, 0.7), "CL_PACK")
 	_pnj(g, "npc_storekeeper", "magasinier", Vector3(17.2, 0, 10), 90.0)
 	_objet(g, "Etagere", "etagere", Vector3(21.3, 0, 10), -90.0, Vector3(5.5, 2.2, 0.5))
@@ -603,14 +598,10 @@ func _magasin() -> void:
 
 func _cour() -> void:
 	var g := _groupe("camp_cour")
-	_deco(g, "Mat", _cyl(0.07, 0.1, 8), Vector3(0, 4, 4), "bois")
-	_boite(g, "SocleMat", Vector3(0, 0.2, 4), Vector3(1.2, 0.4, 1.2), "pierre")
+	_objet(g, "Mat", "mat", Vector3(0, 0, 4), 0.0, Vector3(1.2, 2.0, 1.2))
 	_objet(g, "bench_wait", "banc", Vector3(7, 0, 3), 0.0, Vector3(2.2, 0.46, 0.35))
-	_boite(g, "Puits", Vector3(-4, 0.45, 6), Vector3(1.6, 0.9, 1.6), "pierre")
-	for dx in [-0.7, 0.7]:
-		_deco(g, "MontantPuits_%d" % int(dx * 10), _pave(Vector3(0.1, 1.4, 0.1)), Vector3(-4 + dx, 1.6, 6), "bois")
-	_deco(g, "ToitPuits", _pave(Vector3(1.9, 0.06, 1.2)), Vector3(-4, 2.35, 6), "toit")
-	_deco(g, "Abreuvoir", _pave(Vector3(2.2, 0.5, 0.5)), Vector3(-6.5, 0.25, 6), "bois_sombre")
+	_objet(g, "Puits", "puits", Vector3(-4, 0, 6), 0.0, Vector3(1.7, 0.95, 1.7))
+	_objet(g, "Abreuvoir", "abreuvoir", Vector3(-6.5, 0, 6), 0.0, Vector3(2.2, 0.55, 0.6))
 	_pnj(g, "npc_pappel", "pappel", Vector3(3, 0, 8), 200.0)
 	var oie := FabriquePersonnage.construire_oie("piston_oie")
 	oie.position = Vector3(-3.2, 0, 7.6)
@@ -648,14 +639,12 @@ func _baraquement_06() -> void:
 	_objet(g, "BancN", "banc", c + Vector3(4.5, 0, -0.9), 0.0, Vector3(2.2, 0.46, 0.35))
 	_objet(g, "BancS", "banc", c + Vector3(4.5, 0, 0.9), 0.0, Vector3(2.2, 0.46, 0.35))
 	for i in 4:
-		_deco(g, "Gamelle_%d" % i, _cyl(0.07, 0.06, 0.06), c + Vector3(3.7 + i * 0.5, 0.81, 0.2 - (i % 2) * 0.4), "tole")
+		_objet(g, "Gamelle_%d" % i, "gamelle", c + Vector3(3.7 + i * 0.5, 0.78, 0.2 - (i % 2) * 0.4), hasard.randf_range(0.0, 360.0))
 	_deco(g, "JeuDeCartes", _pave(Vector3(0.09, 0.02, 0.06)), c + Vector3(4.9, 0.79, -0.1), "papier")
 	_objet(g, "Poele", "poele", c + Vector3(1.8, 0, 0), 0.0, Vector3(0.6, 0.9, 0.6))
-	_deco(g, "TasDeBois", _pave(Vector3(0.6, 0.35, 0.4)), c + Vector3(1.8, 0.18, 0.75), "bois")
+	_objet(g, "TasDeBois", "petit_tas_de_bois", c + Vector3(1.8, 0, 0.75), 0.0)
 	# Meuble pivotant (entrée future de La Taupinière, M02) : décor seulement.
-	_boite(g, "cabinet_pivot", c + Vector3(-7.3, 1.1, 2.6), Vector3(0.6, 2.2, 1.4), "bois_clair")
-	for i in 3:
-		_deco(g, "RayonMeuble_%d" % i, _pave(Vector3(0.05, 0.03, 1.3)), c + Vector3(-6.98, 0.6 + i * 0.6, 2.6), "bois_sombre")
+	_objet(g, "cabinet_pivot", "armoire_rayonnages", c + Vector3(-7.3, 0, 2.6), 90.0, Vector3(1.4, 2.2, 0.6))
 	_pnj(g, "npc_olek", "olek", c + Vector3(4.5, 0, -1.6), 180.0)
 	_pnj(g, "npc_ada", "ada", c + Vector3(6.2, 0, 1.2), -60.0)
 	_point(g, "spawn_barracks_06", c + Vector3(6.5, 0.1, 0), 90.0)
@@ -693,30 +682,19 @@ func _accessoires() -> void:
 	for i in 4:
 		_objet(g, "Caisse_%d" % i, "caisse", Vector3(11.6, (i / 2) * 0.6, 13.2 + (i % 2) * 0.8), hasard.randf_range(-8.0, 8.0), Vector3(0.8, 0.6, 0.6))
 	# Corde à linge entre le baraquement 6 et le 7.
-	for x in [-20.0, -12.0]:
-		_deco(g, "PoteauLinge_%d" % int(x), _cyl(0.05, 0.05, 2.2), Vector3(x, 1.1, 8.2), "bois")
-	_deco(g, "CordeLinge", _pave(Vector3(8, 0.01, 0.01)), Vector3(-16, 2.05, 8.2), "fil")
-	for i in 6:
-		_deco(g, "Linge_%d" % i, _pave(Vector3(0.5, hasard.randf_range(0.5, 0.8), 0.01)), Vector3(-19.2 + i * 1.2, 1.7, 8.2), "linge_blanc" if i % 2 == 0 else "linge_gris")
+	_objet(g, "CordeLinge", "corde_a_linge", Vector3(-16, 0, 8.2), 0.0)
 	# Tas de bois contre le baraquement 6.
-	var buche := _cyl(0.09, 0.09, 1.0, 8)
-	for r in 3:
-		for i in 6 - r:
-			_deco(g, "Buche_%d_%d" % [r, i], buche, Vector3(-11, 0.1 + r * 0.17, -2.2 + i * 0.19 + r * 0.09), "bois", Vector3(0, 0, 90))
+	_objet(g, "TasDeBoisB6", "tas_de_bois", Vector3(-11, 0, -1.725), 0.0, Vector3(1.0, 0.5, 1.1))
 	# Flaques après la pluie.
 	for p in [Vector3(1.5, 0.012, 12), Vector3(-5, 0.012, 15), Vector3(8, 0.012, 5), Vector3(-2, 0.012, -6)]:
 		_deco(g, "Flaque_%d_%d" % [int(p.x), int(p.z)], _cyl(1.0, 1.0, 0.01, 16), p, "flaque", Vector3.ZERO, Vector3(hasard.randf_range(0.8, 1.6), 1, hasard.randf_range(0.6, 1.2)))
 	# Lampadaires le long de l'allée centrale (éteints le jour).
 	for z in [-10.0, 0.0, 12.0, 22.0]:
-		_deco(g, "Lampadaire_%d" % int(z), _cyl(0.06, 0.08, 4.2), Vector3(-2.2, 2.1, z), "bois_sombre")
-		_deco(g, "BrasLampadaire_%d" % int(z), _pave(Vector3(0.7, 0.06, 0.06)), Vector3(-1.9, 4.1, z), "bois_sombre")
-		_deco(g, "Lanterne_%d" % int(z), _cyl(0.08, 0.2, 0.15, 12), Vector3(-1.6, 4.0, z), "tole")
+		_objet(g, "Lampadaire_%d" % int(z), "lampadaire", Vector3(-2.2, 0, z), 0.0, Vector3(0.16, 4.2, 0.16))
 	# Panneau d'avis près de l'administration (futur M03).
-	_boite(g, "PanneauAvis", Vector3(-3, 1.5, -14), Vector3(2.4, 1.2, 0.08), "bois_sombre")
+	_objet(g, "PanneauAvis", "panneau_avis", Vector3(-3, 0, -14), 0.0, Vector3(2.8, 2.3, 0.2))
 	for i in 3:
-		_deco(g, "Avis_%d" % i, _pave(Vector3(0.5, 0.65, 0.005)), Vector3(-3.8 + i * 0.8, 1.5, -13.955), "papier")
-	for dx in [-1.0, 1.0]:
-		_boite(g, "PiedAvis_%d" % int(dx), Vector3(-3 + dx, 0.5, -14), Vector3(0.1, 1.0, 0.1), "bois")
+		_deco(g, "Avis_%d" % i, _pave(Vector3(0.5, 0.65, 0.005)), Vector3(-3.8 + i * 0.8, 1.5, -13.976), "papier")
 	# Potager derrière le baraquement 7.
 	for i in 4:
 		_deco(g, "Sillon_%d" % i, _pave(Vector3(6, 0.15, 0.4)), Vector3(-16, 0.07, 19.5 + i * 0.9), "chemin")

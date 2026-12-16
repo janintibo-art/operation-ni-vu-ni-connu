@@ -29,7 +29,8 @@ def args():
 
 # --- Matériaux ---------------------------------------------------------------
 
-NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier"]
+NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier",
+                  "pierre", "tole", "linge", "cuir"]
 MATERIAUX = {}
 
 
@@ -395,7 +396,222 @@ def classeur():
     return o
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur]
+# --- Lot 2 : cour, affichage, petits objets ----------------------------------
+
+def _panneau(nom, largeur, hauteur, centre_z, toit):
+    """Panneau d'affichage sur deux poteaux, face vers -Y (le papier et le texte restent dans Godot)."""
+    o = Objet(nom)
+    haut = centre_z + hauteur / 2
+    for x in (-largeur / 2 - 0.06, largeur / 2 + 0.06):
+        o.boite((x, 0.04, (haut + 0.25) / 2), (0.09, 0.09, haut + 0.25), "bois_brut", 0.01)
+        o.boite((x, 0.04, 0.015), (0.16, 0.16, 0.03), "pierre", 0.01)
+    n = max(3, int(round(largeur / 0.16)))
+    for i in range(n):
+        o.boite((-largeur / 2 + (i + 0.5) * largeur / n, 0.0, centre_z), (largeur / n - 0.004, 0.04, hauteur),
+                "bois_sombre", 0.004)
+    for z in (centre_z - hauteur / 2 - 0.03, haut + 0.03):
+        o.boite((0, -0.02, z), (largeur + 0.12, 0.05, 0.06), "bois_brut", 0.006)
+    for x in (-largeur / 2 - 0.0, largeur / 2 + 0.0):
+        o.boite((x, -0.02, centre_z), (0.05, 0.05, hauteur), "bois_brut", 0.006)
+    o.boite((0, 0.05, centre_z - 0.15), (largeur, 0.04, 0.08), "bois_brut", 0.005)
+    if toit:
+        pente = math.radians(18)
+        for i in range(4):
+            y = -0.2 + i * 0.12
+            o.boite((0, y, haut + 0.28 - (y + 0.2) * math.tan(pente) * -1 - 0.1), (largeur + 0.4, 0.125, 0.02),
+                    "bois_sombre", 0.003, rot=(-pente, 0, 0))
+        o.boite((0, 0.06, haut + 0.2), (largeur + 0.2, 0.06, 0.06), "bois_brut", 0.006)
+    return o
+
+
+def tableau_affectation():
+    return _panneau("tableau_affectation", 1.6, 1.1, 1.6, True)
+
+
+def plan_camp():
+    return _panneau("plan_camp", 1.2, 0.9, 1.5, False)
+
+
+def panneau_avis():
+    return _panneau("panneau_avis", 2.4, 1.2, 1.5, True)
+
+
+def puits():
+    o = Objet("puits")
+    o.anneau((0, 0, 0.42), 0.8, 0.6, 0.84, "pierre", 20)
+    o.anneau((0, 0, 0.87), 0.84, 0.56, 0.07, "pierre", 20)
+    o.cylindre((0, 0, 0.35), 0.61, 0.02, "fonte", 20)
+    for x in (-0.72, 0.72):
+        o.boite((x, 0, 1.6), (0.1, 0.12, 1.5), "bois_brut", 0.01)
+    o.cylindre((0, 0, 1.75), 0.07, 1.32, "bois_sombre", 12, axe="X")
+    o.boite((0.82, 0, 1.75), (0.03, 0.03, 0.25), "fonte", 0.004)
+    o.cylindre((0.86, 0, 1.64), 0.015, 0.1, "fonte", 6, axe="X")
+    o.cylindre((0.05, 0, 1.25), 0.008, 0.95, "linge", 6)
+    o.cylindre((0.05, 0, 0.72), 0.12, 0.2, "bois_brut", 14, rayon_haut=0.14)
+    o.anneau((0.05, 0, 0.66), 0.125, 0.115, 0.02, "fonte", 14)
+    o.anneau((0.05, 0, 0.78), 0.145, 0.135, 0.02, "fonte", 14)
+    pente = math.radians(32)
+    for cote in (-1, 1):
+        for i in range(5):
+            d = 0.06 + i * 0.125
+            o.boite((0, cote * d * math.cos(pente), 2.55 - d * math.sin(pente)), (1.95, 0.13, 0.025), "bois_sombre",
+                    0.003, rot=(cote * pente, 0, 0))
+    o.boite((0, 0, 2.56), (1.95, 0.06, 0.08), "bois_brut", 0.006)
+    for x in (-0.72, 0.72):
+        o.boite((x, 0, 2.35), (0.08, 0.9, 0.06), "bois_brut", 0.006)
+    return o
+
+
+def mat():
+    o = Objet("mat")
+    o.boite((0, 0, 0.2), (1.2, 1.2, 0.4), "pierre", 0.03, 2)
+    o.boite((0, 0, 0.43), (0.5, 0.5, 0.06), "pierre", 0.02)
+    o.cylindre((0, 0, 4.2), 0.1, 7.6, "bois_brut", 12, rayon_haut=0.065)
+    o.cylindre((0, 0, 8.05), 0.09, 0.1, "bois_sombre", 12)
+    o.boite((0.11, 0, 1.3), (0.03, 0.03, 0.18), "fonte", 0.005)
+    o.cylindre((0.09, 0, 4.7), 0.006, 6.8, "linge", 5)
+    o.cylindre((0, 0, 7.9), 0.03, 0.08, "fonte", 8, axe="X")
+    return o
+
+
+def abreuvoir():
+    o = Objet("abreuvoir")
+    L = 2.2
+    o.boite((0, 0, 0.12), (L, 0.5, 0.04), "bois_sombre", 0.004)
+    for y in (-0.23, 0.23):
+        for z in (0.24, 0.4):
+            o.boite((0, y, z), (L, 0.04, 0.155), "bois_sombre", 0.004)
+    for x in (-L / 2 + 0.02, L / 2 - 0.02):
+        o.boite((x, 0, 0.32), (0.04, 0.42, 0.36), "bois_sombre", 0.004)
+    o.boite((0, 0, 0.38), (L - 0.06, 0.42, 0.01), "fonte", 0.0)
+    for x in (-L / 2 + 0.25, L / 2 - 0.25):
+        o.boite((x, 0, 0.05), (0.08, 0.6, 0.1), "bois_brut", 0.006)
+        for y in (-0.27, 0.27):
+            o.boite((x, y, 0.3), (0.05, 0.03, 0.5), "bois_brut", 0.004)
+    for x in (-0.6, 0.6):
+        o.boite((x, 0, 0.485), (0.05, 0.52, 0.012), "fonte", 0.002)
+    return o
+
+
+def lampadaire():
+    o = Objet("lampadaire")
+    o.cylindre((0, 0, 2.1), 0.08, 4.2, "bois_sombre", 10, rayon_haut=0.06)
+    o.boite((0.3, 0, 4.1), (0.7, 0.06, 0.06), "bois_sombre", 0.006)
+    o.boite((0.18, 0, 3.92), (0.04, 0.04, 0.42), "bois_sombre", 0.004, rot=(0, math.radians(-48), 0))
+    o.cylindre((0.6, 0, 4.02), 0.012, 0.1, "fonte", 6)
+    o.cylindre((0.6, 0, 3.94), 0.2, 0.08, "tole", 16, rayon_haut=0.05, bouts=True)
+    o.cylindre((0.6, 0, 3.88), 0.045, 0.07, "linge", 10)
+    o.cylindre((0, 0, 4.22), 0.075, 0.05, "tole", 10)
+    return o
+
+
+def tas_de_bois():
+    o = Objet("tas_de_bois")
+    for r in range(3):
+        for i in range(6 - r):
+            y = -0.475 + i * 0.19 + r * 0.095
+            o.cylindre((hasard.uniform(-0.04, 0.04), y, 0.09 + r * 0.165), hasard.uniform(0.08, 0.095),
+                       hasard.uniform(0.92, 1.02), "bois_sombre", 9, axe="X")
+    return o
+
+
+def petit_tas_de_bois():
+    o = Objet("petit_tas_de_bois")
+    for r in range(3):
+        for i in range(4 - r):
+            o.cylindre((0, -0.15 + i * 0.1 + r * 0.05, 0.05 + r * 0.085), 0.045, 0.55, "bois_sombre", 7, axe="X")
+    return o
+
+
+def corde_a_linge():
+    o = Objet("corde_a_linge")
+    L = 8.0
+    for x in (-L / 2, L / 2):
+        o.cylindre((x, 0, 1.1), 0.05, 2.2, "bois_brut", 8)
+        o.boite((x, 0, 2.08), (0.05, 0.5, 0.05), "bois_brut", 0.005)
+    n = 16
+    for k in range(n):
+        x0 = -L / 2 + k * L / n
+        x1 = x0 + L / n
+        t0, t1 = (x0 / (L / 2)), (x1 / (L / 2))
+        z0 = 2.05 - 0.25 * (1 - t0 * t0)
+        z1 = 2.05 - 0.25 * (1 - t1 * t1)
+        lng = math.hypot(x1 - x0, z1 - z0)
+        o.cylindre(((x0 + x1) / 2, 0, (z0 + z1) / 2), 0.006, lng, "linge", 4, axe="X")
+    pieces = [(-3.2, 0.5, 0.75, "linge"), (-2.0, 0.6, 0.55, "laine"), (-0.8, 0.45, 0.8, "linge"),
+              (0.4, 0.55, 0.6, "toile"), (1.6, 0.4, 0.5, "linge"), (2.8, 0.6, 0.7, "laine")]
+    for x, larg, haut, m in pieces:
+        t = x / (L / 2)
+        z = 2.05 - 0.25 * (1 - t * t)
+        o.boite((x, 0, z - haut / 2), (larg, 0.012, haut), m, 0.004, rot=(math.radians(hasard.uniform(-4, 4)), 0, 0))
+        for dx in (-larg / 2 + 0.05, larg / 2 - 0.05):
+            o.boite((x + dx, 0, z + 0.01), (0.012, 0.02, 0.06), "bois_cire", 0.002)
+    return o
+
+
+def armoire_rayonnages():
+    """Le meuble à rayonnages du baraquement 6 (il pivotera en M02 : décor seulement ici)."""
+    o = Objet("armoire_rayonnages")
+    L, P, H = 1.4, 0.6, 2.2
+    for x in (-L / 2 + 0.015, L / 2 - 0.015):
+        o.boite((x, 0, H / 2), (0.03, P, H), "bois_cire", 0.004)
+    o.boite((0, 0, H - 0.015), (L, P + 0.02, 0.03), "bois_cire", 0.006)
+    o.boite((0, -P / 2 + 0.04, 0.05), (L - 0.06, 0.02, 0.1), "bois_sombre", 0.003)
+    o.boite((0, 0, 0.1), (L - 0.06, P - 0.04, 0.02), "bois_cire", 0.003)
+    n = 7
+    for i in range(n):
+        o.boite((-L / 2 + 0.03 + (i + 0.5) * (L - 0.06) / n, P / 2 - 0.01, H / 2), ((L - 0.06) / n - 0.003, 0.02, H - 0.03),
+                "bois_sombre", 0.003)
+    for k in range(3):
+        z = 0.6 + k * 0.6
+        o.boite((0, 0, z), (L - 0.06, P - 0.04, 0.025), "bois_cire", 0.003)
+        x = -L / 2 + 0.08
+        while x < L / 2 - 0.15:
+            if hasard.random() < 0.7:
+                ep = hasard.uniform(0.03, 0.06)
+                h = hasard.uniform(0.2, 0.3)
+                m = hasard.choice(["cuir", "toile", "laine", "papier"])
+                o.boite((x + ep / 2, -0.02, z + 0.0125 + h / 2), (ep, hasard.uniform(0.16, 0.22), h), m, 0.004)
+                x += ep + 0.004
+            else:
+                o.boite((x + 0.1, -0.02, z + 0.07), (0.18, 0.25, 0.12), "bois_brut", 0.006)
+                x += 0.22
+    return o
+
+
+def gamelle():
+    o = Objet("gamelle")
+    o.cylindre((0, 0, 0.03), 0.07, 0.06, "tole", 16, rayon_haut=0.075)
+    o.anneau((0, 0, 0.06), 0.078, 0.07, 0.006, "tole", 16)
+    o.boite((0.1, 0, 0.055), (0.07, 0.018, 0.004), "tole", 0.001)
+    return o
+
+
+def tampon():
+    o = Objet("tampon")
+    o.boite((0, 0, 0.01), (0.07, 0.04, 0.02), "cuir", 0.003)
+    o.boite((0, 0, 0.025), (0.06, 0.035, 0.012), "bois_cire", 0.003)
+    o.cylindre((0, 0, 0.05), 0.008, 0.04, "bois_cire", 8)
+    o.cylindre((0, 0, 0.08), 0.02, 0.03, "bois_cire", 10)
+    o.boite((0.07, 0, 0.006), (0.08, 0.06, 0.012), "fonte", 0.003)
+    return o
+
+
+def registre():
+    o = Objet("registre")
+    o.boite((0, 0, 0.004), (0.35, 0.45, 0.008), "cuir", 0.002)
+    o.boite((0.005, 0, 0.034), (0.33, 0.43, 0.052), "papier", 0.002)
+    o.boite((0, 0, 0.064), (0.35, 0.45, 0.008), "cuir", 0.002)
+    o.boite((-0.172, 0, 0.034), (0.012, 0.45, 0.068), "cuir", 0.004)
+    o.boite((0.06, -0.1, 0.069), (0.1, 0.04, 0.002), "papier", 0.0)
+    return o
+
+
+OBJETS_LOT2 = [tableau_affectation, plan_camp, panneau_avis, puits, mat, abreuvoir, lampadaire, tas_de_bois,
+               petit_tas_de_bois, corde_a_linge, armoire_rayonnages, gamelle, tampon, registre]
+
+
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2
 
 
 def main():

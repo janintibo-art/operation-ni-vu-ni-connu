@@ -148,6 +148,52 @@ def papier(graine):
     return c, 0.9 + 0.05 * fibres, np.zeros((N, N)), fibres * 0.2
 
 
+def pierre(graine):
+    """Moellons en rangs décalés (25 cm de haut), joints de mortier en creux."""
+    x = np.arange(N)[None, :] / N * np.ones((N, 1))
+    y = np.arange(N)[:, None] / N * np.ones((1, N))
+    deform = (fbm(graine + 3, 60, 3) - 0.5) * 0.04
+    y = y + deform
+    rang = np.floor(y * 4)
+    rg = np.random.default_rng(graine + 4)
+    decal = rg.random(4)[rang.astype(int) % 4]
+    nb = np.array([2.0, 3.0, 2.0, 3.0])[rang.astype(int) % 4]
+    x = x + deform
+    col = np.floor(np.mod(x + decal, 1.0) * nb)
+    teinte = np.random.default_rng(graine).random((8, 8))[rang.astype(int) % 8, col.astype(int) % 8]
+    fy = np.mod(y * 4, 1.0)
+    fx = np.mod(np.mod(x + decal, 1.0) * nb, 1.0)
+    bord = np.minimum(np.minimum(fy, 1 - fy) * 0.25, np.minimum(fx, 1 - fx) / nb)
+    bosse = fbm(graine + 1, 20, 4)
+    joint = 1 - lisse(0.006, 0.018, bord + (bosse - 0.5) * 0.01)
+    mousse = lisse(0.6, 0.8, fbm(graine + 2, 90, 3))
+    c = np.array([0.46, 0.44, 0.4]) * (0.75 + 0.4 * teinte + 0.2 * bosse)[..., None]
+    c = c * (1 - mousse[..., None] * 0.35) + np.array([0.25, 0.3, 0.18]) * mousse[..., None] * 0.35
+    c = c * (1 - joint[..., None]) + np.array([0.33, 0.31, 0.28]) * joint[..., None]
+    haut = (1 - joint) * (0.6 + 0.4 * bosse)
+    return c, 0.88 + 0.1 * bosse, np.zeros((N, N)), haut
+
+
+def tole(graine):
+    """Tôle galvanisée / aluminium terni (gamelles, abat-jour, gouttières)."""
+    paillettes = bruit(graine, 6)
+    taches = fbm(graine + 1, 80, 3)
+    c = np.array([0.55, 0.57, 0.58]) * (0.8 + 0.25 * paillettes + 0.15 * taches)[..., None]
+    return c, 0.4 + 0.25 * taches, 0.9 - 0.2 * taches, paillettes * 0.2
+
+
+def linge(graine):
+    return tissage(graine, [0.78, 0.76, 0.7], [0.86, 0.84, 0.78], pas=4)
+
+
+def cuir(graine):
+    grain = fbm(graine, 3, 3)
+    use = lisse(0.55, 0.85, fbm(graine + 1, 60, 3))
+    c = np.array([0.3, 0.17, 0.09]) * (0.85 + 0.3 * grain)[..., None]
+    c = c * (1 - use[..., None] * 0.4) + np.array([0.45, 0.32, 0.2]) * use[..., None] * 0.4
+    return c, 0.6 + 0.2 * grain + 0.1 * use, np.zeros((N, N)), grain
+
+
 MATERIAUX = {
     "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
     "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
@@ -157,15 +203,23 @@ MATERIAUX = {
     "laine": lambda: laine(51),
     "toile": lambda: toile(61),
     "papier": lambda: papier(71),
+    "pierre": lambda: pierre(81),
+    "tole": lambda: tole(91),
+    "linge": lambda: linge(101),
+    "cuir": lambda: cuir(111),
 }
 
 FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
-                 "laine": 3, "toile": 2, "papier": 1}
+                 "laine": 3, "toile": 2, "papier": 1,
+                 "pierre": 8, "tole": 2, "linge": 2, "cuir": 3}
 
 
 if __name__ == "__main__":
     dossier = sys.argv[1] if len(sys.argv) > 1 else "assets/objets/textures"
+    seuls = sys.argv[2:]
     for nom, f in MATERIAUX.items():
+        if seuls and nom not in seuls:
+            continue
         c, r, m, h = f()
         ecrire(dossier, nom, c, r, m, h, FORCE_NORMALE[nom])
         print("texture", nom)
