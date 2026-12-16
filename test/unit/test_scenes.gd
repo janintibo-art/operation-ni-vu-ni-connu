@@ -3,7 +3,7 @@ extends GutTest
 
 
 func test_scene_principale_definie() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/camp/camp_c01.tscn")
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/menu_principal.tscn", "le jeu s'ouvre sur le menu principal")
 
 
 func test_boot_cree_le_joueur_pc_sans_casque() -> void:

@@ -20,7 +20,7 @@ offset_right = 620.0
 offset_bottom = 220.0
 theme_override_font_sizes/font_size = 22
 text = "Cliquez pour jouer.
-Clavier : Z Q S D (ou flèches) pour marcher, souris pour regarder, Échap pour libérer la souris.
+Clavier : Z Q S D (ou flèches) pour marcher, souris pour regarder, Échap pour la pause (options, sauvegarde).
 Manette : stick gauche pour marcher, stick droit pour regarder, Start pour la pause.
 E ou A : examiner. Tab ou Back : carnet."
 autowrap_mode = 2

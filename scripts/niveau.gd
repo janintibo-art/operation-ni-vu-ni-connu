@@ -8,6 +8,7 @@ const SCENE_PC := preload("res://scenes/joueur_pc.tscn")
 const SCENE_VR := preload("res://scenes/joueur_vr.tscn")
 const SCENE_INTERFACE := preload("res://scenes/ui/interface.tscn")
 const DUREE_NOTIFICATION := 3.0
+const SCENE_MENU := "res://scenes/menu_principal.tscn"
 
 ## Nom du Marker3D utilisé quand le point sûr de la sauvegarde est absent.
 @export var point_depart_defaut := "PointDepart"
@@ -24,6 +25,8 @@ var carnet: PanelContainer
 var texte_carnet: RichTextLabel
 var objectif: Label
 var conversation: PanneauConversation
+## Menu de pause (Échap / Start sur PC, bouton menu de la manette gauche en VR).
+var menu: VueMenu
 var _temps_notification := 0.0
 
 
@@ -67,8 +70,21 @@ func _ready() -> void:
 		etiquette_mode.text = "Mode : PC"
 	add_child(joueur)
 	joueur.global_transform = point_apparition().global_transform
+	menu = VueMenu.new()
+	add_child(menu)
+	menu.choisi.connect(_sur_choix_menu)
+	menu.retour.connect(_sur_retour_menu)
 	if mode == ModeJeu.VR:
 		joueur.get_node("XROrigin3D/XRCamera3D").add_child(BulleVR.new())
+		# Le casque et les manettes restent suivis pendant la pause.
+		joueur.get_node("XROrigin3D").process_mode = Node.PROCESS_MODE_ALWAYS
+		menu.camera_vr = joueur.get_node("XROrigin3D/XRCamera3D")
+		menu.manette_vr = joueur.get_node("XROrigin3D/MainDroite")
+		joueur.get_node("XROrigin3D/MainGauche").button_pressed.connect(func(nom: String) -> void:
+			if nom == "menu_button":
+				basculer_pause())
+	Jeu.reglages_changes.connect(_appliquer_reglages)
+	_appliquer_reglages()
 	Jeu.indice_note.connect(_sur_indice)
 	Jeu.message.connect(afficher_notification)
 	Jeu.objectif_change.connect(_maj_objectif)
@@ -88,7 +104,9 @@ func point_apparition() -> Node3D:
 
 
 func _process(delta: float) -> void:
-	aide.visible = mode == ModeJeu.PC and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not carnet.visible and not conversation.visible
+	if not get_tree().paused:
+		Jeu.etat.temps_de_jeu += delta
+	aide.visible = mode == ModeJeu.PC and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not carnet.visible and not conversation.visible and not menu.ouvert
 	if _temps_notification > 0.0:
 		_temps_notification -= delta
 		if _temps_notification <= 0.0:
@@ -140,4 +158,68 @@ func _maj_manette() -> void:
 
 
 func _sur_pause() -> void:
-	aide.visible = true
+	ouvrir_pause()
+
+
+func basculer_pause() -> void:
+	if menu.ouvert:
+		reprendre()
+	else:
+		ouvrir_pause()
+
+
+func ouvrir_pause() -> void:
+	get_tree().paused = true
+	menu.ouvrir(MenuListe.pause())
+
+
+func reprendre() -> void:
+	menu.fermer()
+	get_tree().paused = false
+	if mode == ModeJeu.PC and not carnet.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _sur_retour_menu() -> void:
+	if menu.liste and menu.liste.titre == "Options":
+		menu.ouvrir(MenuListe.pause())
+	else:
+		reprendre()
+
+
+func _sur_choix_menu(id: String) -> void:
+	match id:
+		"reprendre":
+			reprendre()
+		"carnet":
+			reprendre()
+			if not carnet.visible:
+				basculer_carnet()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		"options":
+			var o := MenuListe.options(Jeu.reglages, mode == ModeJeu.VR)
+			o.reglage_change.connect(Jeu.reglages_modifies)
+			menu.ouvrir(o)
+		"retour":
+			menu.ouvrir(MenuListe.pause())
+		"menu":
+			Jeu.sauver_partie()
+			get_tree().paused = false
+			get_tree().change_scene_to_file(SCENE_MENU)
+		"quitter":
+			Jeu.sauver_partie()
+			get_tree().quit()
+
+
+## Réglages du menu Options : souris, axe vertical, rotation VR, noms au-dessus des PNJ.
+func _appliquer_reglages() -> void:
+	var r := Jeu.reglages
+	if joueur is JoueurPC:
+		joueur.sensibilite_souris = r.sensibilite_souris()
+		joueur.inverser_axe_vertical = r.valeurs.inverser_y
+	elif joueur is JoueurVR:
+		joueur.rotation_continue = r.valeurs.vr_rotation == 0
+		if r.valeurs.vr_rotation > 0:
+			joueur.angle_cran_degres = float(r.valeurs.vr_rotation)
+	for n in find_children("Nom", "Label3D", true, false):
+		(n as Label3D).visible = r.valeurs.noms_pnj

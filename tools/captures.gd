@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prend des captures d'écran du jeu, sans joueur humain.
-## Usage : godot --path . --resolution 1280x720 -s tools/captures.gd -- --sortie=/chemin/dossier [--scene=camp|salle_test]
+## Usage : godot --path . --resolution 1280x720 -s tools/captures.gd -- --sortie=/chemin/dossier [--scene=camp|salle_test|menu]
 ##   [--vues=01,38,41] : seulement les vues dont le nom commence par l'un de ces préfixes.
 ## Chaque vue : position du joueur, lacet et tangage en degrés, options.
 ## Options : "sans_aide", "interagir" (examine l'objet visé), "indices" (liste à noter),
@@ -8,12 +8,14 @@ extends SceneTree
 ## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z),
 ## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
 ## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte),
+## "pause" (ouvre le menu de pause ; valeur « options » pour ses options),
 ## "diagnostic" (montre le panneau F3 du mode diagnostic),
 ## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z).
 
 const SCENES := {
 	"camp": "res://scenes/camp/camp_c01.tscn",
 	"salle_test": "res://scenes/salle_test.tscn",
+	"menu": "res://scenes/menu_principal.tscn",
 }
 
 const VUES := {
@@ -60,6 +62,7 @@ const VUES := {
 		{"nom": "41_sol_cour", "vol": Vector3(2.5, 1.7, 8), "vol_rot": Vector3(-42, 35, 0)},
 		{"nom": "42_vallee_vue_haute", "vol": Vector3(30, 90, 230), "vol_rot": Vector3(-16, 8, 0)},
 		{"nom": "43_diagnostic", "pos": Vector3(2, 0, 14), "lacet": 20.0, "tangage": 0.0, "sans_aide": true, "diagnostic": true},
+		{"nom": "46_pause", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "pause": "menu"},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -89,6 +92,10 @@ func _lancer() -> void:
 	var jeu: Node = root.get_node("Jeu")
 	var scene: Node = load(SCENES[_scene]).instantiate()
 	root.add_child(scene)
+	if _scene == "menu":
+		await _menu_principal(scene)
+		quit(0)
+		return
 	var joueur: Node3D = scene.get_node("JoueurPC")
 	var tete: Node3D = joueur.get_node("Tete")
 	var interface: CanvasLayer = scene.get_node("Interface")
@@ -152,8 +159,21 @@ func _lancer() -> void:
 		if vue.get("diagnostic", false):
 			for i in 5:
 				await process_frame
+		if vue.has("pause"):
+			scene.ouvrir_pause()
+			if vue.pause == "options":
+				scene._sur_choix_menu("options")
 		await _photo(vue.nom)
+		if vue.has("pause"):
+			scene.reprendre()
 	quit(0)
+
+
+## Écran titre (--scene=menu) : menu principal, puis ses options.
+func _menu_principal(scene: Node) -> void:
+	await _photo("44_menu_principal")
+	scene._sur_choix("options")
+	await _photo("45_menu_options")
 
 
 func _vitrine(scene: Node, pos: Vector3) -> void:

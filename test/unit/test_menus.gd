@@ -1,0 +1,100 @@
+extends GutTest
+## Menu principal, pause et options (v22) : réglages enregistrés, navigation, actions.
+
+const FICHIER := "user://tests_options.cfg"
+
+
+func after_each() -> void:
+	get_tree().paused = false
+	if FileAccess.file_exists(FICHIER):
+		DirAccess.remove_absolute(FICHIER)
+
+
+func test_reglages_aller_retour_et_valeurs_refusees() -> void:
+	var r := Reglages.new()
+	r.definir("sensibilite", 8)
+	r.definir("noms_pnj", false)
+	r.definir("volume", 33)
+	assert_eq(r.valeurs.volume, Reglages.DEFAUTS.volume, "valeur hors liste refusée")
+	assert_eq(r.sauver(FICHIER), OK)
+	var r2 := Reglages.charger(FICHIER)
+	assert_eq(r2.valeurs.sensibilite, 8)
+	assert_false(r2.valeurs.noms_pnj)
+	assert_almost_eq(Reglages.new().sensibilite_souris(), 0.0025, 0.00001, "5 = réglage d'origine")
+
+
+func test_faire_defiler_boucle() -> void:
+	var r := Reglages.new()
+	r.faire_defiler("vr_rotation", -1)
+	assert_eq(r.valeurs.vr_rotation, 0, "30 -> continue en reculant")
+	assert_string_contains(r.texte("vr_rotation"), "continue")
+	r.faire_defiler("vr_rotation", 1)
+	assert_eq(r.valeurs.vr_rotation, 30)
+
+
+func test_menu_principal_sans_partie_saute_continuer() -> void:
+	var m := MenuListe.principal("")
+	assert_false(m.entrees[0].actif, "Continuer grisé")
+	assert_eq(m.entrees[m.selection].id, "nouvelle")
+	m.deplacer(-1)
+	assert_eq(m.entrees[m.selection].id, "quitter", "on saute l'entrée grisée en boucle")
+	var avec := MenuListe.principal("12 min de jeu")
+	assert_eq(avec.valider(), "continuer")
+
+
+func test_options_changent_les_reglages() -> void:
+	var r := Reglages.new()
+	var o := MenuListe.options(r, false)
+	var recu := [0]
+	o.reglage_change.connect(func() -> void: recu[0] += 1)
+	o.selection = 1
+	assert_eq(o.entrees[1].reglage, "noms_pnj")
+	assert_eq(o.valider(), "", "un réglage avance d'un cran au lieu de valider")
+	assert_false(r.valeurs.noms_pnj)
+	assert_eq(recu[0], 1)
+	var ids := []
+	for e in MenuListe.options(r, true).entrees:
+		ids.append(e.id)
+	assert_has(ids, "reglage:vr_rotation")
+	assert_does_not_have(ids, "reglage:sensibilite", "pas de souris en VR")
+
+
+func test_pause_dans_le_camp() -> void:
+	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
+	add_child_autofree(camp)
+	await get_tree().process_frame
+	camp.ouvrir_pause()
+	assert_true(get_tree().paused)
+	assert_true(camp.menu.ouvert)
+	assert_eq(camp.menu.liste.titre, "Pause")
+	camp._sur_choix_menu("options")
+	assert_eq(camp.menu.liste.titre, "Options")
+	camp._sur_retour_menu()
+	assert_eq(camp.menu.liste.titre, "Pause", "Retour ramène à la pause")
+	camp._sur_choix_menu("reprendre")
+	assert_false(get_tree().paused)
+	assert_false(camp.menu.ouvert)
+
+
+func test_noms_des_pnj_masquables() -> void:
+	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
+	add_child_autofree(camp)
+	await get_tree().process_frame
+	var noms := camp.find_children("Nom", "Label3D", true, false)
+	assert_gt(noms.size(), 3)
+	Jeu.reglages.valeurs.noms_pnj = false
+	Jeu.reglages_changes.emit()
+	assert_false((noms[0] as Label3D).visible)
+	Jeu.reglages.valeurs.noms_pnj = true
+	Jeu.reglages_changes.emit()
+	assert_true((noms[0] as Label3D).visible)
+
+
+func test_menu_principal_s_ouvre_devant_le_camp() -> void:
+	var m: Node = load("res://scenes/menu_principal.tscn").instantiate()
+	add_child_autofree(m)
+	await get_tree().process_frame
+	assert_not_null(m.get_node_or_null("Decor/vallee"), "le décor du camp")
+	assert_null(m.get_node_or_null("Decor/JoueurPC"), "sans joueur")
+	assert_true(m.menu.ouvert)
+	assert_eq(m.menu.liste.titre, "Opération ni vu ni connu")

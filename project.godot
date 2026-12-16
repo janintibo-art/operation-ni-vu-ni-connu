@@ -13,7 +13,7 @@ config_version=5
 config/name="Operation ni vu ni connu"
 config/description="Aventure d'espionnage burlesque PC et PC VR."
 config/version="0.3.0"
-run/main_scene="res://scenes/camp/camp_c01.tscn"
+run/main_scene="res://scenes/menu_principal.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

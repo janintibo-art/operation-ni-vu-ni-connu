@@ -136,6 +136,11 @@ func terminer() -> String:
 func _parcourir_zones(duree: float, ids: PackedStringArray) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# Lancé depuis le menu principal : on passe directement au camp.
+	if get_tree().current_scene == null or get_tree().current_scene.get("joueur") == null:
+		get_tree().change_scene_to_file("res://scenes/camp/camp_c01.tscn")
+		for i in 10:
+			await get_tree().process_frame
 	panneau.visible = true
 	for id in ids:
 		if not ZONES.has(id):

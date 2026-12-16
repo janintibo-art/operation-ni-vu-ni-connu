@@ -10,6 +10,8 @@ signal objectif_change(texte: String)
 signal conversation_change(ligne: Dictionary)
 signal dialogue_termine(id: String)
 signal checkpoint_atteint(id: String)
+## Un réglage du menu Options a changé (sensibilité, noms des PNJ, rotation VR…).
+signal reglages_changes
 
 const SLOT_AUTO := "auto"
 
@@ -21,6 +23,7 @@ var formulaire := FormulaireP01.new()
 ## Réponse surlignée (manette, VR, molette).
 var choix_selectionne := 0
 var sauvegardes := ServiceSauvegarde.new()
+var reglages := Reglages.charger()
 ## Faux pendant les tests et captures (lancés avec -s) et les mesures (--mesure) : pas d'écriture
 ## sur le disque du joueur.
 var sauvegarde_active := true
@@ -40,6 +43,7 @@ func _ready() -> void:
 		var charge := sauvegardes.charger(SLOT_AUTO)
 		if charge != null:
 			etat = charge
+	reglages.appliquer_systeme()
 
 
 ## Repart d'un état neuf (tests, nouvelle partie).
@@ -50,6 +54,33 @@ func nouvelle_partie() -> void:
 	formulaire.termine.connect(_sur_formulaire_termine)
 	etat = EtatJeu.new()
 	objectif_change.emit(objectif())
+
+
+## Le joueur a changé un réglage : on l'enregistre (hors tests) et on prévient joueurs et PNJ.
+func reglages_modifies() -> void:
+	if sauvegarde_active:
+		reglages.sauver()
+	reglages.appliquer_systeme()
+	reglages_changes.emit()
+
+
+## Sauvegarde manuelle (menu de pause) dans l'emplacement automatique. Faux si rien n'a été écrit.
+func sauver_partie() -> bool:
+	return sauvegarde_active and sauvegardes.sauver(etat, SLOT_AUTO) == OK
+
+
+## Résumé de la partie enregistrée pour le bouton « Continuer », ou « » s'il n'y en a pas.
+func resume_partie() -> String:
+	if not sauvegarde_active or not sauvegardes.existe(SLOT_AUTO):
+		return ""
+	return "%d min de jeu" % int(etat.temps_de_jeu / 60.0)
+
+
+## Nouvelle partie demandée par le joueur : état neuf et ancienne sauvegarde effacée.
+func recommencer() -> void:
+	nouvelle_partie()
+	if sauvegarde_active:
+		sauvegardes.supprimer(SLOT_AUTO)
 
 
 func objectif() -> String:
