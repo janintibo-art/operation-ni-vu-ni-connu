@@ -70,7 +70,11 @@ void fragment() {
 	vec2 uv_t = p / echelle_terre;
 	vec2 uv_g = p / echelle_gravier;
 	vec2 uv_b = p / 1.5;
-	vec3 c_herbe = texture(herbe_couleur, uv_h).rgb * mix(teinte_herbe, teinte_herbe_seche, seche);
+	// Herbe : deuxième lecture tournée et plus grande, mêlée par un bruit, pour casser la répétition.
+	vec2 uv_h2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (echelle_herbe * 2.3) + vec2(0.37, 0.71);
+	float m_h = smoothstep(0.35, 0.65, fbm(p * 0.35 + 11.0));
+	vec3 c_herbe = mix(texture(herbe_couleur, uv_h).rgb, texture(herbe_couleur, uv_h2).rgb, m_h)
+		* mix(teinte_herbe, teinte_herbe_seche, seche);
 	vec3 c_terre = texture(terre_couleur, uv_t).rgb;
 	vec3 c_gravier = texture(gravier_couleur, uv_g).rgb;
 	vec3 c_boue = texture(boue_couleur, uv_b).rgb;

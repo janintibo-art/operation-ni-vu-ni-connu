@@ -125,3 +125,13 @@ func test_objectif_suit_les_indices() -> void:
 	assert_string_contains(Jeu.objectif(), "(0/3)")
 	Jeu.interagir_avec(_interactif("notice_assignment", "examiner", "CL_BED"))
 	assert_string_contains(Jeu.objectif(), "(1/3)")
+
+
+## Choix de Tibo (16/12, audit v18) : le guichet P01 est libre dès la mission lancée, même sans
+## aucun indice noté. Le formulaire signale les erreurs sans donner la solution.
+func test_p01_ouvert_sans_indice_une_fois_la_mission_lancee() -> void:
+	Jeu.etat.definir_drapeau("M01_lancee")
+	assert_eq(Jeu.etat.indices.size(), 0)
+	assert_true(QueteM01.peut_ouvrir_p01(Jeu.etat), "pas d'exploration obligatoire")
+	assert_true(Jeu.interagir_avec(_interactif("counter_form", "p01")), "le formulaire s'ouvre")
+	assert_true(Jeu.en_conversation())

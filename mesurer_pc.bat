@@ -1,0 +1,16 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+call "%~dp0_config.bat"
+if not exist "%GODOT%" goto manque
+echo Mesure des performances en mode PC : 6 zones de 35 s, environ 4 minutes.
+echo Ne touchez a rien. Le jeu se ferme tout seul a la fin.
+echo Pour comparer la foret en un seul bloc : mesurer_pc --foret=bloc
+"%GODOT%" --path "%PROJET%." -- --pc --mesure=30 %*
+start "" "%APPDATA%\Godot\app_userdata\Operation ni vu ni connu\diagnostic"
+exit /b 0
+
+:manque
+echo Godot n'est pas installe. Lancez d'abord installer.bat
+pause
+exit /b 1

@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Installer Godot ${{ env.GODOT_VERSION }}
         run: |
@@ -37,7 +37,7 @@ jobs:
 
       - name: Garder le rapport
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: resultats-tests
           path: results.xml
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Installer Godot et le modèle d'export Windows
         run: |
@@ -61,6 +61,9 @@ jobs:
           unzip -o -j -q "$RUNNER_TEMP/templates.tpz" templates/version.txt templates/windows_release_x86_64.exe -d "$DEST"
           rm godot.zip "$RUNNER_TEMP/templates.tpz"
 
+      - name: Noter le commit dans le jeu (mode diagnostic, F3)
+        run: echo "$GITHUB_SHA" > commit.txt
+
       - name: Importer le projet
         run: timeout 300 "$RUNNER_TEMP/godot" --headless --path . --import
 
@@ -71,7 +74,7 @@ jobs:
           test -s export/windows/operation_ni_vu_ni_connu.exe
 
       - name: Publier le jeu Windows
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: operation_ni_vu_ni_connu_windows
           path: export/windows/operation_ni_vu_ni_connu.exe

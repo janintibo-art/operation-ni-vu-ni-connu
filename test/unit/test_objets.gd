@@ -58,24 +58,52 @@ func test_chaque_objet_se_charge_avec_un_maillage() -> void:
 		o.free()
 
 
+## Boîte englobante du modèle dans le repère de sa racine (transformations des nœuds comprises).
+func _boite(o: Node) -> AABB:
+	var boite := AABB()
+	var premier := true
+	for mi in _maillages(o):
+		var t := Transform3D()
+		var n: Node = mi
+		while n != o and n is Node3D:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
+		var b: AABB = t * (mi as MeshInstance3D).mesh.get_aabb()
+		boite = b if premier else boite.merge(b)
+		premier = false
+	return boite
+
+
 func test_budget_de_triangles_et_taille() -> void:
 	for id in TAILLES:
 		var o: Node = load("res://assets/objets/%s.gltf" % id).instantiate()
-		var tris := 0
-		var boite := AABB()
-		for mi in _maillages(o):
-			var m: Mesh = (mi as MeshInstance3D).mesh
-			boite = m.get_aabb() if boite.size == Vector3.ZERO else boite.merge(m.get_aabb())
-			for s in m.get_surface_count():
-				var idx: PackedInt32Array = m.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
-				tris += idx.size() / 3
+		var tris := _triangles(o)
+		var boite := _boite(o)
 		assert_lt(tris, BUDGET_TRIANGLES, "%s : %d triangles" % [id, tris])
 		var attendu: Vector3 = TAILLES[id]
 		assert_almost_eq(boite.size.y, attendu.y, 0.03, id + " hauteur")
 		assert_almost_eq(boite.size.x, attendu.x, 0.03, id + " largeur")
+		assert_almost_eq(boite.size.z, attendu.z, 0.03, id + " profondeur")
 		if not id in PAS_AU_SOL:
 			assert_almost_eq(boite.position.y, 0.0, 0.01, id + " posé au sol")
 		o.free()
+
+
+## Tous les modèles du dossier, pas seulement ceux de TAILLES : chargés, maillés, dans leur budget.
+func test_tous_les_modeles_du_dossier() -> void:
+	var n := 0
+	for f in DirAccess.get_files_at("res://assets/objets"):
+		if not f.ends_with(".gltf"):
+			continue
+		var id := f.get_basename()
+		var o: Node = load("res://assets/objets/" + f).instantiate()
+		var budget := 30000 if id.begins_with("coque_") else (15000 if id == "relief_lointain" else BUDGET_TRIANGLES)
+		var tris := _triangles(o)
+		assert_gt(tris, 0, id + " a des triangles")
+		assert_lt(tris, budget, "%s : %d triangles" % [id, tris])
+		o.free()
+		n += 1
+	assert_gt(n, 60, "%d modèles" % n)
 
 
 func test_le_camp_utilise_les_objets() -> void:
@@ -118,12 +146,18 @@ func test_les_batiments_ont_leur_coque_et_gardent_leurs_collisions() -> void:
 	camp.free()
 
 
+## Triangles d'un modèle : par les index s'il y en a, sinon par les sommets (maillage non indexé).
 func _triangles(n: Node) -> int:
 	var tris := 0
 	for mi in _maillages(n):
 		var m: Mesh = (mi as MeshInstance3D).mesh
 		for s in m.get_surface_count():
-			tris += (m.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			var a := m.surface_get_arrays(s)
+			var idx: Variant = a[Mesh.ARRAY_INDEX]
+			if idx is PackedInt32Array and (idx as PackedInt32Array).size() > 0:
+				tris += (idx as PackedInt32Array).size() / 3
+			else:
+				tris += (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	return tris
 
 
@@ -161,3 +195,26 @@ func test_le_camp_a_son_relief_son_sol_et_ses_flaques() -> void:
 	var flaques := camp.find_children("Flaque_*", "", true, false)
 	assert_eq(flaques.size(), 10)
 	camp.free()
+
+
+func test_la_foret_est_decoupee_en_cellules_sans_perdre_d_arbre() -> void:
+	var f := Foret.new()
+	add_child_autofree(f)
+	var cellules := 0
+	var sapins := 0
+	for mmi in f.get_children():
+		if String(mmi.name).begins_with("Sapins_"):
+			cellules += 1
+			sapins += (mmi as MultiMeshInstance3D).multimesh.instance_count
+			var b := (mmi as MultiMeshInstance3D).get_aabb()
+			assert_lt(b.size.x, f.taille_cellule + 12.0, "%s : une cellule reste petite" % mmi.name)
+	assert_gt(cellules, 20, "plusieurs cellules par variante")
+	assert_eq(sapins, f.nombre)
+	var bloc := Foret.new()
+	bloc.par_cellules = false
+	add_child_autofree(bloc)
+	var n := 0
+	for mmi in bloc.get_children():
+		if String(mmi.name).begins_with("Sapins_"):
+			n += 1
+	assert_eq(n, bloc.modeles_sapins.size(), "mode bloc (comparaison A/B) : un MultiMesh par variante")

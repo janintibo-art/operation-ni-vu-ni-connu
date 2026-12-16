@@ -8,6 +8,7 @@ extends SceneTree
 ## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z),
 ## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
 ## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte),
+## "diagnostic" (montre le panneau F3 du mode diagnostic),
 ## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z).
 
 const SCENES := {
@@ -58,6 +59,7 @@ const VUES := {
 		{"nom": "40_flaques_ornieres", "vol": Vector3(1.2, 1.6, 31.5), "vol_rot": Vector3(-38, 170, 0)},
 		{"nom": "41_sol_cour", "vol": Vector3(2.5, 1.7, 8), "vol_rot": Vector3(-42, 35, 0)},
 		{"nom": "42_vallee_vue_haute", "vol": Vector3(30, 90, 230), "vol_rot": Vector3(-16, 8, 0)},
+		{"nom": "43_diagnostic", "pos": Vector3(2, 0, 14), "lacet": 20.0, "tangage": 0.0, "sans_aide": true, "diagnostic": true},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -145,6 +147,11 @@ func _lancer() -> void:
 			jeu.interactions.interagir("capture", "examiner", id, jeu.etat)
 		if vue.get("carnet", false):
 			scene.basculer_carnet()
+		var diag: CanvasLayer = root.get_node("Diagnostic")
+		diag.get_node("Panneau").visible = vue.get("diagnostic", false)
+		if vue.get("diagnostic", false):
+			for i in 5:
+				await process_frame
 		await _photo(vue.nom)
 	quit(0)
 

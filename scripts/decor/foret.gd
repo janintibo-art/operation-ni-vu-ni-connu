@@ -16,11 +16,20 @@ extends Node3D
 @export var modeles_sapins: Array[String] = ["sapin_a", "sapin_b", "sapin_c"]
 @export var nombre_rochers := 70
 @export var nombre_souches := 18
+## Découpe chaque variante en cellules carrées (un MultiMesh par cellule) : Godot écarte alors les
+## cellules hors du champ de vision au lieu de dessiner toute la forêt. « -- --foret=bloc » revient
+## à un seul MultiMesh par variante, pour comparer les mesures (mode diagnostic, F4).
+@export var par_cellules := true
+@export var taille_cellule := 64.0
+## Rochers et souches ne sont plus dessinés au-delà de cette distance (m) ; 0 = toujours.
+@export var distance_petits_objets := 90.0
 @export var couleur_aiguilles := Color(0.17, 0.27, 0.19)
 @export var couleur_tronc := Color(0.28, 0.2, 0.14)
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--foret=bloc"):
+		par_cellules = false
 	var positions := calculer_positions()
 	var mailles: Array[Mesh] = []
 	for id in modeles_sapins:
@@ -77,7 +86,7 @@ func _semer(ids: Array, n: int, g: int, s_min: float, s_max: float, nom: String)
 	for id in par_modele:
 		var m := maille_modele(id)
 		if m:
-			_ajouter(nom + "_" + id, m, null, par_modele[id], 0.0)
+			_ajouter(nom + "_" + id, m, null, par_modele[id], 0.0, distance_petits_objets)
 
 
 func _ancienne_foret(positions: Array[Transform3D]) -> void:
@@ -123,19 +132,32 @@ func _maille_couronne() -> Mesh:
 	return st.commit()
 
 
-func _ajouter(nom: String, mesh: Mesh, couleur: Variant, positions: Array[Transform3D], hauteur: float) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = positions.size()
-	for i in positions.size():
-		mm.set_instance_transform(i, positions[i].translated_local(Vector3(0, hauteur, 0)))
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = nom
-	mmi.multimesh = mm
+func _ajouter(nom: String, mesh: Mesh, couleur: Variant, positions: Array[Transform3D], hauteur: float, distance_max := 0.0) -> void:
+	var groupes := {}
+	for t in positions:
+		var cle := Vector2i(floori(t.origin.x / taille_cellule), floori(t.origin.z / taille_cellule)) if par_cellules else Vector2i.ZERO
+		if not groupes.has(cle):
+			var liste: Array[Transform3D] = []
+			groupes[cle] = liste
+		groupes[cle].append(t)
+	var mat: StandardMaterial3D = null
 	if couleur is Color:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = couleur
-		m.roughness = 0.95
-		mmi.material_override = m
-	add_child(mmi)
+		mat = StandardMaterial3D.new()
+		mat.albedo_color = couleur
+		mat.roughness = 0.95
+	for cle in groupes:
+		var liste: Array[Transform3D] = groupes[cle]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = liste.size()
+		for i in liste.size():
+			mm.set_instance_transform(i, liste[i].translated_local(Vector3(0, hauteur, 0)))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "%s_c%d_%d" % [nom, cle.x, cle.y] if par_cellules else nom
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		if distance_max > 0.0:
+			mmi.visibility_range_end = distance_max
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		add_child(mmi)

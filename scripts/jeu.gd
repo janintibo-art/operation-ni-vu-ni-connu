@@ -21,7 +21,8 @@ var formulaire := FormulaireP01.new()
 ## Réponse surlignée (manette, VR, molette).
 var choix_selectionne := 0
 var sauvegardes := ServiceSauvegarde.new()
-## Faux pendant les tests et captures (lancés avec -s) : pas d'écriture sur le disque du joueur.
+## Faux pendant les tests et captures (lancés avec -s) et les mesures (--mesure) : pas d'écriture
+## sur le disque du joueur.
 var sauvegarde_active := true
 
 
@@ -34,7 +35,7 @@ func _ready() -> void:
 	dialogues.termine.connect(_sur_dialogue_termine)
 	dialogues.checkpoint_demande.connect(checkpoint)
 	var args := OS.get_cmdline_args()
-	sauvegarde_active = not args.has("-s") and not args.has("--script")
+	sauvegarde_active = not args.has("-s") and not args.has("--script") and Diagnostic.duree_demandee(OS.get_cmdline_user_args()) <= 0.0
 	if sauvegarde_active and not OS.get_cmdline_user_args().has("--nouvelle-partie") and sauvegardes.existe(SLOT_AUTO):
 		var charge := sauvegardes.charger(SLOT_AUTO)
 		if charge != null:
