@@ -213,6 +213,55 @@ def verre(graine):
     return c, 0.05 + 0.25 * lisse(0.5, 0.9, traces), np.zeros((N, N)), traces * 0.02
 
 
+def aiguilles(graine):
+    """Rameaux de sapin : touffes d'aiguilles sombres, reflets plus clairs au bout des branches."""
+    fines = bruit(graine, 1.2, 4.0)
+    touffes = fbm(graine + 1, 12, 3)
+    pointes = lisse(0.6, 0.85, fbm(graine + 2, 30, 3))
+    t = np.clip(fines * 0.5 + touffes * 0.5, 0, 1)
+    c = melange([0.07, 0.13, 0.08], [0.17, 0.26, 0.15], t)
+    c = c * (1 - pointes[..., None] * 0.3) + np.array([0.28, 0.36, 0.18]) * pointes[..., None] * 0.3
+    return c, 0.85 + 0.1 * fines, np.zeros((N, N)), touffes * 0.7 + fines * 0.3
+
+
+def ecorce(graine):
+    """Écorce à sillons verticaux (le long de x, donc de la hauteur du tronc)."""
+    sillons = bruit(graine, 50, 4)
+    sillons = lisse(0.35, 0.65, sillons)
+    plaques = fbm(graine + 1, 10, 3)
+    c = melange([0.13, 0.09, 0.07], [0.36, 0.28, 0.21], np.clip(sillons * 0.7 + plaques * 0.3, 0, 1))
+    return c, 0.9 + 0.08 * plaques, np.zeros((N, N)), sillons * 0.8 + plaques * 0.2
+
+
+def roche(graine):
+    masse = fbm(graine, 60, 5)
+    fissures = lisse(0.48, 0.5, bruit(graine + 1, 25)) * (1 - lisse(0.5, 0.52, bruit(graine + 1, 25)))
+    lichen = lisse(0.62, 0.78, fbm(graine + 2, 30, 4))
+    c = np.array([0.42, 0.41, 0.39]) * (0.7 + 0.5 * masse)[..., None]
+    c = c * (1 - lichen[..., None] * 0.5) + np.array([0.5, 0.52, 0.32]) * lichen[..., None] * 0.5
+    c *= (1 - fissures * 0.2)[..., None]
+    return c, 0.8 + 0.15 * masse, np.zeros((N, N)), masse - fissures * 0.3
+
+
+def terre(graine):
+    mottes = fbm(graine, 8, 4)
+    cailloux = lisse(0.8, 0.85, bruit(graine + 1, 3))
+    humide = fbm(graine + 2, 80, 3)
+    c = np.array([0.2, 0.14, 0.09]) * (0.7 + 0.5 * mottes - 0.2 * humide)[..., None]
+    c = c * (1 - cailloux[..., None]) + np.array([0.45, 0.42, 0.38]) * cailloux[..., None]
+    return c, 0.95 - 0.15 * humide, np.zeros((N, N)), mottes + cailloux * 0.5
+
+
+def feuilles(graine):
+    """Feuillage de potager (chou, poireau) : vert tendre, nervures claires le long de x."""
+    y = np.arange(N)[:, None] / N * np.ones((1, N))
+    nervures = lisse(0.9, 1.0, np.abs(np.sin(2 * np.pi * (y * 10 + fbm(graine, 80, 2) * 0.8))))
+    nuance = fbm(graine + 1, 40, 3)
+    c = melange([0.22, 0.38, 0.2], [0.42, 0.55, 0.32], nuance)
+    c = c * (1 - nervures[..., None] * 0.4) + np.array([0.7, 0.78, 0.6]) * nervures[..., None] * 0.4
+    return c, 0.55 + 0.2 * nuance, np.zeros((N, N)), nervures * 0.5 + nuance * 0.3
+
+
 MATERIAUX = {
     "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
     "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
@@ -228,12 +277,17 @@ MATERIAUX = {
     "cuir": lambda: cuir(111),
     "bitume": lambda: bitume(121),
     "verre": lambda: verre(131),
+    "aiguilles": lambda: aiguilles(141),
+    "ecorce": lambda: ecorce(151),
+    "roche": lambda: roche(161),
+    "terre": lambda: terre(171),
+    "feuilles": lambda: feuilles(181),
 }
 
 FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
                  "laine": 3, "toile": 2, "papier": 1,
                  "pierre": 8, "tole": 2, "linge": 2, "cuir": 3,
-                 "bitume": 4, "verre": 1}
+                 "bitume": 4, "verre": 1, "aiguilles": 5, "ecorce": 8, "roche": 6, "terre": 5, "feuilles": 2}
 
 
 if __name__ == "__main__":

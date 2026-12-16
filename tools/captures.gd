@@ -50,6 +50,9 @@ const VUES := {
 		{"nom": "32_mirador_cloture", "pos": Vector3(-24, 0, -20), "lacet": 45.0, "tangage": 12.0, "sans_aide": true},
 		{"nom": "33_portail", "pos": Vector3(0.5, 0, 21.5), "lacet": 180.0, "tangage": 6.0, "sans_aide": true},
 		{"nom": "34_vue_aerienne_lot3", "vol": Vector3(-8, 16, 24), "vol_rot": Vector3(-35, -20, 0)},
+		{"nom": "35_foret_sapins", "vol": Vector3(36, 2.2, 6), "vol_rot": Vector3(4, -80, 0)},
+		{"nom": "36_potager", "pos": Vector3(-11.5, 0, 23.8), "lacet": 62.0, "tangage": -20.0, "sans_aide": true},
+		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
 		{"nom": "01_depart", "pos": Vector3(0, 0, 5), "lacet": 0.0, "tangage": 0.0},

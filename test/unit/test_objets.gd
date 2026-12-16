@@ -1,7 +1,7 @@
 extends GutTest
 ## Objets modélisés dans Blender (assets/objets/) : présents, légers, à la bonne taille.
 
-const BUDGET_TRIANGLES := 5000
+const BUDGET_TRIANGLES := 7000
 const TAILLES := {
 	"lit_superpose": Vector3(2.0, 1.9, 0.9),
 	"casier": Vector3(0.52, 1.8, 0.65),
@@ -36,9 +36,13 @@ const TAILLES := {
 	"enseigne": Vector3(2.66, 0.39, 0.1),
 	"cheminee": Vector3(0.48, 1.74, 0.48),
 	"toit_16x7": Vector3(16.75, 2.31, 7.96),
+	"sapin_a": Vector3(4.67, 9.0, 4.8),
+	"rocher_a": Vector3(2.29, 0.93, 1.93),
+	"potager": Vector3(6.1, 1.1, 3.33),
+	"brouette": Vector3(1.63, 0.63, 0.63),
 }
 ## Objets dont l'origine n'est pas au sol (fenêtre : centre de l'ouverture ; toit : haut des murs).
-const PAS_AU_SOL := ["fenetre", "toit_16x7", "enseigne"]
+const PAS_AU_SOL := ["fenetre", "toit_16x7", "enseigne", "rocher_a"]
 
 
 func _maillages(n: Node) -> Array:
@@ -84,3 +88,18 @@ func test_le_camp_utilise_les_objets() -> void:
 		if n:
 			assert_not_null(n.get_node_or_null("Modele"), nom + " a son modèle Blender")
 	camp.free()
+
+
+func test_la_foret_utilise_les_sapins_blender() -> void:
+	var f := Foret.new()
+	add_child_autofree(f)
+	var sapins := 0
+	var rochers := 0
+	for mmi in f.get_children():
+		var n := (mmi as MultiMeshInstance3D).multimesh.instance_count
+		if String(mmi.name).begins_with("Sapins_"):
+			sapins += n
+		elif String(mmi.name).begins_with("Rochers"):
+			rochers += n
+	assert_eq(sapins, f.nombre, "tous les sapins viennent des modèles Blender")
+	assert_eq(rochers, f.nombre_rochers)

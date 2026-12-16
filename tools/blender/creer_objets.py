@@ -30,7 +30,8 @@ def args():
 # --- Matériaux ---------------------------------------------------------------
 
 NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier",
-                  "pierre", "tole", "linge", "cuir", "bitume", "verre"]
+                  "pierre", "tole", "linge", "cuir", "bitume", "verre",
+                  "aiguilles", "ecorce", "roche", "terre", "feuilles"]
 MATERIAUX = {}
 
 
@@ -860,7 +861,163 @@ OBJETS_LOT3 = [fenetre, lambda: porte(True), lambda: porte(False), cheminee, ens
                mirador] + [(lambda l=l, p=p: toit(l, p, _nom_toit(l, p))) for l, p in TOITS]
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3
+# --- Lot 4 : nature et potager -----------------------------------------------
+
+def _etage_sapin(o, z_haut, rayon, hauteur, branches, graine):
+    """Un étage de branches : jupe étoilée qui retombe (dessus et dessous), légèrement irrégulière."""
+    r = random.Random(graine)
+    bm = bmesh.new()
+    sommet = bm.verts.new((0, 0, z_haut))
+    dessous = bm.verts.new((0, 0, z_haut - hauteur * 0.55))
+    bord = []
+    n = branches * 2
+    dec = r.random() * math.pi
+    for i in range(n):
+        a = dec + 2 * math.pi * i / n
+        pointe = i % 2 == 0
+        rr = rayon * (r.uniform(0.9, 1.1) if pointe else r.uniform(0.55, 0.7))
+        z = z_haut - hauteur * (r.uniform(0.95, 1.1) if pointe else 0.8)
+        bord.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), z)))
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((sommet, bord[i], bord[j]))
+        bm.faces.new((dessous, bord[j], bord[i]))
+    bm.normal_update()
+    o._uv_boite(bm, 2, 2.0)
+    o._fusion(bm, "aiguilles", Matrix.Identity(4))
+
+
+def sapin(nom, hauteur, largeur, etages, graine):
+    o = Objet(nom)
+    r = random.Random(graine)
+    o.cylindre((0, 0, hauteur * 0.45), 0.2 * largeur / 2.2, hauteur * 0.9, "ecorce", 8, rayon_haut=0.04)
+    base = hauteur * 0.22
+    for k in range(etages):
+        t = k / max(1, etages - 1)
+        z = base + (hauteur - base) * (t * 0.92) + hauteur * 0.12
+        ray = largeur * (1 - t) ** 1.1 * r.uniform(0.92, 1.05) + 0.25
+        _etage_sapin(o, min(z, hauteur), ray, hauteur * 0.2 * (1 - 0.4 * t) + 0.4, r.choice([7, 8, 9]), graine * 31 + k)
+    return o
+
+
+def sapin_a():
+    return sapin("sapin_a", 9.0, 2.4, 8, 1)
+
+
+def sapin_b():
+    return sapin("sapin_b", 11.0, 2.0, 9, 2)
+
+
+def sapin_c():
+    return sapin("sapin_c", 5.5, 1.8, 6, 3)
+
+
+def _rocher(nom, taille, graine):
+    o = Objet(nom)
+    r = random.Random(graine)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+    graines = [Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1))).normalized() for _ in range(6)]
+    for v in bm.verts:
+        d = v.co.normalized()
+        bosse = sum(max(0.0, d.dot(g)) ** 3 * r.uniform(-0.25, 0.3) for g in graines)
+        v.co = d * (1.0 + bosse + r.uniform(-0.04, 0.04))
+        v.co.x *= taille[0]
+        v.co.y *= taille[1]
+        v.co.z = v.co.z * taille[2] + taille[2] * 0.6
+        if v.co.z < 0:
+            v.co.z *= 0.2
+    bm.normal_update()
+    o._uv_boite(bm, 0)
+    o._fusion(bm, "roche", Matrix.Identity(4))
+    return o
+
+
+def rocher_a():
+    return _rocher("rocher_a", (1.0, 0.8, 0.55), 4)
+
+
+def rocher_b():
+    return _rocher("rocher_b", (0.5, 0.45, 0.4), 5)
+
+
+def souche():
+    o = Objet("souche")
+    o.cylindre((0, 0, 0.25), 0.32, 0.5, "ecorce", 12, rayon_haut=0.28)
+    o.cylindre((0, 0, 0.505), 0.27, 0.01, "bois_brut", 12)
+    for a in range(5):
+        ang = a * 2 * math.pi / 5 + 0.3
+        o.boite((0.38 * math.cos(ang), 0.38 * math.sin(ang), 0.06), (0.35, 0.1, 0.09), "ecorce", 0.03, 2,
+                rot=(0, math.radians(15), ang))
+    return o
+
+
+def _chou(o, x, y, s):
+    for k, (z, r_) in enumerate([(0.08, 0.14), (0.12, 0.11), (0.15, 0.08)]):
+        o.cylindre((x, y, z * s), r_ * s, 0.06 * s, "feuilles", 7, rayon_haut=r_ * s * 0.7)
+    for a in range(5):
+        ang = a * 2 * math.pi / 5 + x
+        o.boite((x + 0.13 * s * math.cos(ang), y + 0.13 * s * math.sin(ang), 0.06 * s), (0.2 * s, 0.12 * s, 0.012),
+                "feuilles", 0.0, rot=(0, math.radians(-25), ang))
+
+
+def potager():
+    """Quatre planches de culture (6 m) : choux, poireaux, tuteurs et ficelle ; bordures en planches."""
+    o = Objet("potager")
+    r = random.Random(9)
+    for i in range(4):
+        y = -1.35 + i * 0.9
+        o.boite((0, y, 0.06), (6.0, 0.55, 0.12), "terre", 0.05, 2)
+        for cote in (-1, 1):
+            o.boite((0, y + cote * 0.3, 0.08), (6.1, 0.025, 0.16), "bois_sombre", 0.004)
+        for j in range(12):
+            x = -2.75 + j * 0.5 + r.uniform(-0.05, 0.05)
+            if i % 2 == 0:
+                _chou(o, x, y + r.uniform(-0.04, 0.04), r.uniform(0.85, 1.2))
+            else:
+                for dy in (-0.1, 0.1):
+                    o.cylindre((x, y + dy, 0.24), 0.018, 0.24, "linge", 5)
+                    for a in range(3):
+                        o.boite((x, y + dy, 0.45), (0.025, 0.012, 0.3), "feuilles", 0.0,
+                                rot=(math.radians(r.uniform(-25, 25)), math.radians(r.uniform(-25, 25)), a))
+    for x in (-3.0, 3.0):
+        o.boite((x, -0.45, 0.55), (0.03, 0.03, 1.1), "bois_brut", 0.004)
+    o.cylindre((0, -0.45, 1.05), 0.004, 6.0, "linge", 4, axe="X")
+    return o
+
+
+def arrosoir():
+    o = Objet("arrosoir")
+    o.cylindre((0, 0, 0.16), 0.13, 0.32, "tole", 14)
+    o.anneau((0, 0, 0.32), 0.135, 0.12, 0.015, "tole", 14)
+    o.cylindre((0.2, 0, 0.22), 0.018, 0.32, "tole", 8, rayon_haut=0.012, axe="X")
+    o.cylindre((0.36, 0, 0.3), 0.04, 0.03, "tole", 10, axe="X")
+    o.boite((0, 0, 0.4), (0.24, 0.02, 0.02), "tole", 0.004)
+    for x in (-0.11, 0.11):
+        o.boite((x, 0, 0.36), (0.02, 0.02, 0.1), "tole", 0.004)
+    return o
+
+
+def brouette():
+    o = Objet("brouette")
+    o.boite((0.1, 0, 0.42), (0.75, 0.55, 0.02), "bois_brut", 0.004)
+    for cote in (-1, 1):
+        o.boite((0.1, cote * 0.29, 0.52), (0.8, 0.02, 0.2), "bois_brut", 0.004, rot=(cote * math.radians(10), 0, 0))
+    o.boite((0.5, 0, 0.53), (0.02, 0.6, 0.2), "bois_brut", 0.004)
+    o.boite((-0.27, 0, 0.53), (0.02, 0.6, 0.2), "bois_brut", 0.004)
+    for cote in (-1, 1):
+        o.boite((-0.1, cote * 0.24, 0.38), (1.5, 0.05, 0.05), "bois_sombre", 0.006, rot=(0, math.radians(-12), 0))
+        o.boite((-0.35, cote * 0.24, 0.17), (0.04, 0.04, 0.34), "bois_sombre", 0.004)
+    o.cylindre((0.62, 0, 0.18), 0.18, 0.06, "bois_sombre", 14, axe="Y")
+    o.cylindre((0.62, 0, 0.18), 0.015, 0.5, "fonte", 6, axe="Y")
+    o.boite((0.48, 0, 0.36), (0.25, 0.32, 0.06), "terre", 0.03, 2)
+    return o
+
+
+OBJETS_LOT4 = [sapin_a, sapin_b, sapin_c, rocher_a, rocher_b, souche, potager, arrosoir, brouette]
+
+
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4
 
 
 def main():

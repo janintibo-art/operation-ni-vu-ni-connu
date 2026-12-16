@@ -689,10 +689,11 @@ func _accessoires() -> void:
 	for i in 3:
 		_deco(g, "Avis_%d" % i, _pave(Vector3(0.5, 0.65, 0.005)), Vector3(-3.8 + i * 0.8, 1.5, -13.976), "papier")
 	# Potager derrière le baraquement 7.
-	for i in 4:
-		_deco(g, "Sillon_%d" % i, _pave(Vector3(6, 0.15, 0.4)), Vector3(-16, 0.07, 19.5 + i * 0.9), "chemin")
-		for j in 8:
-			var s := SphereMesh.new()
-			s.radius = 0.15
-			s.height = 0.25
-			_deco(g, "Plant_%d_%d" % [i, j], s, Vector3(-18.6 + j * 0.75, 0.2, 19.5 + i * 0.9), "sapin")
+	_objet(g, "Potager", "potager", Vector3(-16, 0, 20.85), 0.0)
+	_objet(g, "Arrosoir", "arrosoir", Vector3(-12.4, 0, 19.4), 35.0)
+	_objet(g, "Brouette", "brouette", Vector3(-20.2, 0, 18.6), 160.0, Vector3(1.6, 0.65, 0.65))
+	# Quelques rochers et une souche au pied de la clôture.
+	_objet(g, "Rocher_1", "rocher_a", Vector3(-29.5, 0, 26.5), 40.0, Vector3(2.0, 0.8, 1.7))
+	_objet(g, "Rocher_2", "rocher_b", Vector3(-27.8, 0, 27.6), 110.0)
+	_objet(g, "Rocher_3", "rocher_b", Vector3(28.6, 0, -24.0), 200.0)
+	_objet(g, "Souche_1", "souche", Vector3(26.5, 0, 26.0), 0.0, Vector3(0.6, 0.5, 0.6))
