@@ -1,0 +1,9 @@
+{
+	"_note": "Couleurs reprises des palettes du book personnages V1 (prompts_concept_art.md). Silhouettes provisoires en formes simples.",
+	"kranz": {"nom": "Sgt Kranz", "taille": 1.77, "corpulence": 0.9, "peau": "#dbad91", "cheveux": "#6e5d50", "haut": "#657061", "bas": "#4d5852", "veste": "#657061", "coiffe": "casquette", "coiffe_couleur": "#4d5852", "lunettes": true, "moustache": false},
+	"pappel": {"nom": "Cpl Pappel", "taille": 1.85, "corpulence": 1.25, "peau": "#dfb08e", "cheveux": "#987447", "haut": "#78806a", "bas": "#5c6457", "veste": "#78806a", "coiffe": "bonnet", "coiffe_couleur": "#5c6457", "lunettes": false, "moustache": false},
+	"enzo": {"nom": "Enzo", "taille": 1.80, "corpulence": 0.85, "peau": "#c9906b", "cheveux": "#302a28", "haut": "#b2a183", "bas": "#5f5e54", "veste": "#4e3b2c", "coiffe": "", "lunettes": false, "moustache": true, "foulard": "#974f43"},
+	"olek": {"nom": "Olek", "taille": 1.91, "corpulence": 0.8, "peau": "#d6ab8f", "cheveux": "#534b43", "haut": "#b4a07c", "bas": "#55534b", "veste": "#697567", "veste_longue": true, "coiffe": "", "lunettes": false, "moustache": false},
+	"ada": {"nom": "Ada", "taille": 1.68, "corpulence": 0.9, "peau": "#e0b294", "cheveux": "#644632", "haut": "#526a70", "bas": "#644632", "veste": "#756954", "coiffe": "", "lunettes": false, "moustache": false, "casque_radio": true},
+	"magasinier": {"nom": "Magasinier", "taille": 1.72, "corpulence": 1.1, "peau": "#d7a07a", "cheveux": "#4c5758", "haut": "#8b744e", "bas": "#4c5758", "veste": "#74513b", "coiffe": "beret", "coiffe_couleur": "#3e3430", "lunettes": false, "moustache": true}
+}
