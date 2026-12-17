@@ -18,7 +18,7 @@ Généré par `tools/inventaire_personnages.gd` le 2026-12-17, sur les fichiers 
 ## Défauts constatés (à reprendre avant validation G2/G3)
 
 - Aucun os de visage : pas de mâchoire pour la parole, pas d'yeux qui suivent, pas d'expressions (visage figé du modèle Meshy).
-- Walking et Running existent dans les fichiers mais le jeu ne joue que Idle (`AnimationRepos`) : les PNJ ne marchent pas encore. Pas d'animation d'arrêt ni de gestes de dialogue.
+- Mouvements (v24, `AnimationRepos` + `Gestes`) : Idle, Walking sur trajet, 17 gestes animés par script sur le squelette (data/gestes.json), regard vers le joueur. Running n'est pas joué. Gestes moins fins qu'une capture de mouvement.
 - Boulon : un seul doigt par main (chaîne « Middle », moufle) au lieu de 5 : ses mains ne peuvent ni pointer ni saisir. Rig à reprendre.
 - Une seule surface et un seul matériau par personnage (atlas 2K) : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre.
 - Validation artistique non automatique : comparer les captures 12 à 16 et 17-18 (Kranz en dialogue) aux références de face.

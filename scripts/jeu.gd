@@ -20,6 +20,8 @@ var donnees := DonneesJeu.charger()
 var interactions := ServiceInteraction.new()
 var dialogues := ServiceDialogue.charger()
 var formulaire := FormulaireP01.new()
+## PNJ à qui le joueur parle (id d'entité, ex. « npc_kranz »), vide hors conversation.
+var interlocuteur := ""
 ## Réponse surlignée (manette, VR, molette).
 var choix_selectionne := 0
 var sauvegardes := ServiceSauvegarde.new()
@@ -112,7 +114,13 @@ func parler(id_pnj: String) -> bool:
 	if en_conversation():
 		return false
 	var id := QueteM01.dialogue_pour(id_pnj, etat)
-	return id != "" and dialogues.demarrer(id, etat)
+	if id == "":
+		return false
+	interlocuteur = id_pnj
+	if dialogues.demarrer(id, etat):
+		return true
+	interlocuteur = ""
+	return false
 
 
 # --- Conversation (dialogue ou formulaire), mêmes commandes partout ---------
@@ -166,7 +174,10 @@ func conversation_interrompre() -> void:
 
 func _signaler_conversation() -> void:
 	choix_selectionne = 0
-	conversation_change.emit(ligne_courante())
+	var l := ligne_courante()
+	if l.is_empty():
+		interlocuteur = ""
+	conversation_change.emit(l)
 
 
 func _sur_formulaire_termine(resolu: bool) -> void:

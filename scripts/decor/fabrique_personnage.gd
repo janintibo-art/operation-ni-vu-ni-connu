@@ -29,6 +29,13 @@ static func construire(id_entite: String, profil: Dictionary) -> StaticBody3D:
 		corps.add_child(modele)
 		var anim := AnimationRepos.new()
 		anim.name = "AnimationRepos"
+		anim.gestes = PackedStringArray(profil.get("gestes", []))
+		anim.gestes_parole = PackedStringArray(profil.get("gestes_parole", []))
+		anim.nom_locuteur = String(profil.get("nom", ""))
+		var attente: Array = profil.get("attente_gestes", [6.0, 14.0])
+		anim.attente_gestes = Vector2(float(attente[0]), float(attente[1]))
+		anim.vitesse_walking = float(profil.get("vitesse_walking", 2.1))
+		anim.allure = float(profil.get("allure", 1.15))
 		corps.add_child(anim)
 		_finir(corps, profil, id_entite, echelle, large)
 		return corps

@@ -278,7 +278,9 @@ func _point(parent: Node, nom: String, pos: Vector3, lacet_deg := 0.0) -> void:
 var _profils := {}
 
 
-func _pnj(parent: Node, id: String, profil: String, pos: Vector3, lacet_deg := 0.0) -> void:
+## trajet : points de passage (repère du parent) que le PNJ parcourt en boucle, en partant
+## de pos ; caps : cap en degrés à prendre à chaque arrêt (NAN : celui de la marche).
+func _pnj(parent: Node, id: String, profil: String, pos: Vector3, lacet_deg := 0.0, trajet: Array = [], caps: Array = []) -> void:
 	if _profils.is_empty():
 		_profils = FabriquePersonnage.profils()
 	var donnees: Dictionary = _profils.get(profil, {"nom": profil})
@@ -286,6 +288,10 @@ func _pnj(parent: Node, id: String, profil: String, pos: Vector3, lacet_deg := 0
 	p.position = pos
 	p.rotation.y = deg_to_rad(lacet_deg)
 	parent.add_child(p)
+	var vie := p.get_node_or_null("AnimationRepos") as AnimationRepos
+	if vie and not trajet.is_empty():
+		vie.trajet = PackedVector3Array([pos] + trajet)
+		vie.caps_trajet = PackedFloat32Array([lacet_deg] + caps)
 	# Zone « Parler » : le joueur vise le personnage et appuie sur E / A / gâchette.
 	_interactif(p, id, "Parler à " + String(donnees.get("nom", profil)), Vector3(0, 1.0, 0), Vector3(0.9, 2.0, 0.9), "", "parler", "Parler")
 
@@ -620,7 +626,9 @@ func _arrivee() -> void:
 	for i in 6:
 		_deco(g, "Feuille_%d" % i, _pave(Vector3(0.22, 0.3, 0.005)), Vector3(3.45 + (i % 3) * 0.55, 1.55 - (i / 3) * 0.38, 19.024), "papier")
 	_interactif(g, "notice_assignment", "Lire le tableau d'affectation", Vector3(4, 1.6, 19.1), Vector3(1.7, 1.2, 0.4), "CL_BED")
-	_pnj(g, "npc_enzo", "enzo", Vector3(5.8, 0, 19.6), 60.0)
+	# Enzo fait les cent pas entre le tableau d'affectation et la cour.
+	_pnj(g, "npc_enzo", "enzo", Vector3(5.8, 0, 19.6), 60.0,
+		[Vector3(8.2, 0, 16.2), Vector3(6.0, 0, 12.6), Vector3(3.2, 0, 15.2)], [NAN, 150.0, NAN])
 	# Plan du camp (sans indice).
 	_objet(g, "PlanDuCamp", "plan_camp", Vector3(-2.5, 0, 24), 0.0, Vector3(1.5, 2.0, 0.2))
 	_deco(g, "CartePlan", _pave(Vector3(1.0, 0.7, 0.005)), Vector3(-2.5, 1.45, 24.024), "papier")
@@ -639,7 +647,9 @@ func _magasin() -> void:
 	_point(g, "spawn_store", Vector3(10.5, 0.1, 10), -90.0)
 	_objet(g, "Registre", "registre", Vector3(15.9, 1.0, 10.6), 0.0)
 	_interactif(g, "registry_equipment", "Consulter le registre du magasin", Vector3(15.9, 1.1, 10.6), Vector3(0.6, 0.3, 0.7), "CL_PACK")
-	_pnj(g, "npc_storekeeper", "magasinier", Vector3(17.2, 0, 10), 90.0)
+	# Le magasinier va et vient entre son comptoir et les rayonnages.
+	_pnj(g, "npc_storekeeper", "magasinier", Vector3(17.2, 0, 10), 90.0,
+		[Vector3(20.3, 0, 8.2), Vector3(17.3, 0, 11.4)], [-90.0, 90.0])
 	_objet(g, "Etagere", "etagere", Vector3(21.3, 0, 10), -90.0, Vector3(5.5, 2.2, 0.5))
 	for i in 4:
 		for j in 6:
