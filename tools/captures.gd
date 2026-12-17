@@ -5,7 +5,8 @@ extends SceneTree
 ## Chaque vue : position du joueur, lacet et tangage en degrés, options.
 ## Options : "sans_aide", "interagir" (examine l'objet visé), "indices" (liste à noter),
 ## "carnet" (ouvre le carnet), "vol" + "vol_rot" (caméra libre en hauteur, angles en degrés),
-## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z),
+## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z ;
+## "vitrine_ids" choisit d'autres personnages),
 ## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
 ## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte),
 ## "pause" (ouvre le menu de pause ; valeur « options » pour ses options),
@@ -63,6 +64,12 @@ const VUES := {
 		{"nom": "42_vallee_vue_haute", "vol": Vector3(30, 90, 230), "vol_rot": Vector3(-16, 8, 0)},
 		{"nom": "43_diagnostic", "pos": Vector3(2, 0, 14), "lacet": 20.0, "tangage": 0.0, "sans_aide": true, "diagnostic": true},
 		{"nom": "46_pause", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "pause": "menu"},
+		{"nom": "47_vitrine_enzo_magasinier", "vitrine": Vector3(0, 0, 31), "vitrine_ids": ["enzo", "magasinier"], "vol": Vector3(0, 1.05, 34.0), "vol_rot": Vector3(-3, 0, 0)},
+		{"nom": "48_vitrine_enzo_magasinier_trois_quarts", "vol": Vector3(1.8, 1.3, 33.4), "vol_rot": Vector3(-6, 38, 0)},
+		{"nom": "49_enzo_de_pres", "vol": Vector3(-0.55, 1.66, 32.25), "vol_rot": Vector3(-2, 0, 0)},
+		{"nom": "50_magasinier_de_pres", "vol": Vector3(0.55, 1.56, 32.25), "vol_rot": Vector3(-2, 0, 0)},
+		{"nom": "51_enzo_dans_le_camp", "pos": Vector3(4.0, 0, 20.5), "lacet": -66.0, "tangage": -3.0, "sans_aide": true},
+		{"nom": "52_magasinier_au_comptoir", "pos": Vector3(14.2, 0, 10.4), "lacet": -95.0, "tangage": -4.0, "sans_aide": true},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -105,7 +112,7 @@ func _lancer() -> void:
 		if not _vues.is_empty() and not Array(_vues).any(func(v: String) -> bool: return vue.nom.begins_with(v)):
 			continue
 		if vue.has("vitrine"):
-			_vitrine(scene, vue.vitrine)
+			_vitrine(scene, vue.vitrine, vue.get("vitrine_ids", ["julo", "boulon", "kranz"]))
 		if vue.has("objets"):
 			_objets(scene, vue.objets[0], vue.objets[1])
 		if vue.has("vol"):
@@ -176,11 +183,15 @@ func _menu_principal(scene: Node) -> void:
 	await _photo("45_menu_options")
 
 
-func _vitrine(scene: Node, pos: Vector3) -> void:
+func _vitrine(scene: Node, pos: Vector3, ids: Array) -> void:
 	var profils := FabriquePersonnage.profils()
-	var x := -1.1
-	for id in ["julo", "boulon", "kranz"]:
+	# Une seule vitrine à la fois : la précédente est retirée.
+	for ancien in scene.get_tree().get_nodes_in_group("vitrine"):
+		ancien.free()
+	var x := -0.55 * (ids.size() - 1)
+	for id in ids:
 		var p := FabriquePersonnage.construire("vitrine_" + id, profils[id])
+		p.add_to_group("vitrine")
 		scene.add_child(p)
 		p.global_position = pos + Vector3(x, 0, 0)
 		p.rotation.y = PI

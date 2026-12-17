@@ -1,19 +1,19 @@
 # Inventaire des personnages GLB
 
-Généré par `tools/inventaire_personnages.gd` le 2026-12-16, sur les fichiers importés par Godot. Chiffres lus, pas estimés. Ne dit rien de la qualité artistique (sculpture, déformations, expressions) : elle se juge sur captures et en casque.
+Généré par `tools/inventaire_personnages.gd` le 2026-12-17, sur les fichiers importés par Godot. Chiffres lus, pas estimés. Ne dit rien de la qualité artistique (sculpture, déformations, expressions) : elle se juge sur captures et en casque.
 
-| | julo | boulon | kranz |
-|---|---|---|---|
-| Fichier | 16.7 Mo | 15.0 Mo | 15.4 Mo |
-| Triangles | 45000 | 44998 | 45000 |
-| Surfaces | 1 | 1 | 1 |
-| Matériaux | 1 | 1 | 1 |
-| Textures | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 |
-| Os | 52 | 28 | 52 |
-| Os de doigts | 30 | 6 | 30 |
-| Os du visage (mâchoire, yeux…) | aucun | aucun | aucun |
-| Animations | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) |
-| LOD Godot | 2 niveaux (11250, 8114 tris) | 2 niveaux (11249, 7078 tris) | 2 niveaux (11250, 8304 tris) |
+| | julo | boulon | kranz | enzo | magasinier |
+|---|---|---|---|---|---|
+| Fichier | 16.7 Mo | 15.0 Mo | 15.4 Mo | 15.2 Mo | 17.8 Mo |
+| Triangles | 45000 | 44998 | 45000 | 30000 | 30000 |
+| Surfaces | 1 | 1 | 1 | 1 | 1 |
+| Matériaux | 1 | 1 | 1 | 1 | 1 |
+| Textures | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 |
+| Os | 52 | 28 | 52 | 52 | 52 |
+| Os de doigts | 30 | 6 | 30 | 30 | 30 |
+| Os du visage (mâchoire, yeux…) | aucun | aucun | aucun | aucun | aucun |
+| Animations | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) |
+| LOD Godot | 2 niveaux (11250, 8114 tris) | 2 niveaux (11249, 7078 tris) | 2 niveaux (11250, 8304 tris) | 3 niveaux (7499, 3552, 645 tris) | 2 niveaux (7499, 3706 tris) |
 
 ## Défauts constatés (à reprendre avant validation G2/G3)
 

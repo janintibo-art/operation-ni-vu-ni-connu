@@ -3,7 +3,7 @@ extends SceneTree
 ## Usage : godot --headless --path . -s tools/inventaire_personnages.gd -- [--sortie=docs/personnages/inventaire_glb.md]
 ## Tout est lu dans les fichiers : triangles, surfaces, matériaux, textures, os, doigts, visage, animations, LOD.
 
-const MODELES := ["julo", "boulon", "kranz"]
+const MODELES := ["julo", "boulon", "kranz", "enzo", "magasinier"]
 const DOIGTS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 const VISAGE := ["Jaw", "Eye", "Mouth", "Lip", "Brow", "Tongue"]
 

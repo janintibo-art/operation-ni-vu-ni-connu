@@ -3,6 +3,8 @@ setlocal
 cd /d "%~dp0"
 call "%~dp0_config.bat"
 if not exist "%GODOT%" goto manque
+echo Import des ressources (nouveaux modeles, scripts)...
+"%GODOT_CONSOLE%" --headless --path "%PROJET%." --import >nul 2>&1
 echo Mesure des performances en mode PC : 6 zones de 35 s, environ 4 minutes.
 echo Ne touchez a rien. Le jeu se ferme tout seul a la fin.
 echo Pour comparer la foret en un seul bloc : mesurer_pc --foret=bloc
