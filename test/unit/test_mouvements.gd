@@ -31,7 +31,7 @@ func test_catalogue_des_gestes() -> void:
 		for c in g.cles:
 			assert_between(float(c[0]), 0.0, float(g.duree), id + " : clé hors du geste")
 			for os in (c[1] as Dictionary).keys():
-				assert_true(squelette.find_bone(Gestes.PREFIXE_OS + String(os).trim_prefix("~")) >= 0, id + " : os inconnu " + os)
+				assert_true(squelette.find_bone(Gestes.PREFIXE_OS + String(os).trim_prefix("~").trim_prefix("^")) >= 0, id + " : os inconnu " + os)
 
 
 func test_chaque_personnage_a_des_gestes_connus() -> void:

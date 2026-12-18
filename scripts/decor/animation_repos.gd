@@ -13,6 +13,9 @@ extends Node
 ## - Trajet : s'il a des points de passage, il marche de l'un à l'autre (animation Walking,
 ##   cadence réglée sur sa vitesse pour que les pieds ne glissent pas) et s'y arrête un moment.
 ##   Il s'arrête aussi quand le joueur lui parle ou se met en travers de son chemin.
+## - Visage (modèles qui ont les formes de tools/blender/visage_meshy.py) : il cligne des yeux,
+##   remue la bouche le temps de ses répliques, et ses gestes ou ses questions changent son
+##   expression (« visage » des gestes dans data/gestes.json).
 
 const ANIMATION := "Idle"
 const MARCHE := "Walking"
@@ -66,6 +69,22 @@ var _ecoute := false
 var _regard_mod: LookAtModifier3D
 var _cible_regard: Marker3D
 var _poids_regard := 0.0
+# Visage : maillage à formes, index des formes, valeurs voulues et actuelles.
+var _visage: MeshInstance3D
+var _formes := {}
+var _expression := {}
+var _expression_ligne := {}
+var _valeurs := {}
+var _prochain_clin := 2.0
+var _clin := -1.0
+var _parole_reste := 0.0
+var _parole_t := 0.0
+var _phase := Vector3.ZERO
+
+## Formes de visage reconnues.
+const FORMES := ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces"]
+## Durée d'un clignement (s).
+const CLIN := 0.17
 
 
 func _ready() -> void:
@@ -101,6 +120,7 @@ func _ready() -> void:
 	_pause = hasard.randf_range(1.0, pause_trajet.x)
 	if regard:
 		_installer_regard()
+	_installer_visage()
 	var jeu := get_node_or_null("/root/Jeu")
 	if jeu and jeu.has_signal("conversation_change"):
 		jeu.conversation_change.connect(_sur_conversation)
@@ -111,6 +131,7 @@ func _process(delta: float) -> void:
 		return
 	var camera := get_viewport().get_camera_3d()
 	_mettre_a_jour_regard(camera, delta)
+	_mettre_a_jour_visage(delta)
 	if _ecoute and camera:
 		_tourner_vers(camera.global_position, delta)
 		if etat == Etat.MARCHE:
@@ -159,6 +180,7 @@ func jouer_geste(id: String) -> bool:
 	etat = Etat.GESTE
 	lecteur.speed_scale = 1.0
 	lecteur.play(nom, FONDU)
+	_expression = Gestes.catalogue().get(id, {}).get("visage", {})
 	return true
 
 
@@ -172,6 +194,7 @@ func _sur_fin_animation(nom: StringName) -> void:
 
 
 func _jouer_repos() -> void:
+	_expression = {}
 	etat = Etat.REPOS
 	lecteur.speed_scale = _vitesse_idle
 	lecteur.play(ANIMATION, FONDU + 0.15)
@@ -184,6 +207,8 @@ func _sur_conversation(ligne: Dictionary) -> void:
 	if ligne.is_empty():
 		_ecoute = false
 		_parle = false
+		_parole_reste = 0.0
+		_expression_ligne = {}
 		return
 	var locuteur := String(ligne.get("locuteur", ""))
 	var parle := not nom_locuteur.is_empty() and locuteur == nom_locuteur
@@ -191,6 +216,10 @@ func _sur_conversation(ligne: Dictionary) -> void:
 	_ecoute = parle or interlocuteur == String(_corps.name)
 	if parle:
 		_ponctuer(String(ligne.get("texte", "")))
+		parler_pendant(String(ligne.get("texte", "")))
+	else:
+		_parole_reste = 0.0
+		_expression_ligne = {}
 	_parle = parle
 
 
@@ -215,6 +244,85 @@ func _ponctuer(texte: String) -> void:
 		if etat == Etat.MARCHE:
 			_jouer_repos()
 		jouer_geste(id)
+
+
+# --- Visage --------------------------------------------------------------------
+
+func _installer_visage() -> void:
+	for mi in _corps.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh as ArrayMesh
+		if m == null:
+			continue
+		for i in m.get_blend_shape_count():
+			var nom := String(m.get_blend_shape_name(i))
+			if nom in FORMES:
+				_formes[nom] = i
+		if not _formes.is_empty():
+			_visage = mi
+			break
+	for f in _formes.keys():
+		_valeurs[f] = 0.0
+	_prochain_clin = hasard.randf_range(1.0, 4.0)
+	_phase = Vector3(hasard.randf() * TAU, hasard.randf() * TAU, hasard.randf() * TAU)
+
+
+## Vrai si le modèle a des formes de visage.
+func a_un_visage() -> bool:
+	return _visage != null
+
+
+## La bouche remue le temps de dire ce texte (environ 14 caractères par seconde).
+## Une question lève les sourcils ; une exclamation un peu aussi.
+func parler_pendant(texte: String) -> void:
+	_parole_reste = clampf(texte.length() / 14.0, 0.8, 7.0)
+	_parole_t = 0.0
+	var t := texte.strip_edges()
+	_expression_ligne = {}
+	if t.ends_with("?"):
+		_expression_ligne = {"sourcils_hauts": 0.6}
+	elif t.ends_with("!"):
+		_expression_ligne = {"sourcils_hauts": 0.35}
+
+
+## Valeur voulue de chaque forme à cet instant.
+func valeurs_voulues(delta: float) -> Dictionary:
+	var v := {}
+	for f in _formes.keys():
+		v[f] = 0.0
+	for f in _expression.keys():
+		v[f] = maxf(float(v.get(f, 0.0)), float(_expression[f]))
+	for f in _expression_ligne.keys():
+		v[f] = maxf(float(v.get(f, 0.0)), float(_expression_ligne[f]))
+	# Bouche : syllabes irrégulières (trois sinus de périodes différentes), fermée entre deux mots.
+	if _parole_reste > 0.0:
+		_parole_reste -= delta
+		_parole_t += delta
+		var s := sin(_parole_t * 17.0 + _phase.x) * 0.5 + sin(_parole_t * 9.3 + _phase.y) * 0.3 + sin(_parole_t * 4.1 + _phase.z) * 0.2
+		var fin := clampf(_parole_reste / 0.25, 0.0, 1.0)
+		v["parler"] = clampf(0.12 + s * 0.42, 0.0, 0.55) * fin
+	# Clignements, parfois doubles.
+	_prochain_clin -= delta
+	if _prochain_clin <= 0.0:
+		_clin = 0.0
+		_prochain_clin = hasard.randf_range(2.0, 6.0) if hasard.randf() > 0.15 else 0.3
+	if _clin >= 0.0:
+		_clin += delta
+		v["cligner"] = sin(clampf(_clin / CLIN, 0.0, 1.0) * PI)
+		if _clin >= CLIN:
+			_clin = -1.0
+	return v
+
+
+func _mettre_a_jour_visage(delta: float) -> void:
+	if _visage == null:
+		return
+	var voulu := valeurs_voulues(delta)
+	for f in _formes.keys():
+		var cible := float(voulu.get(f, 0.0))
+		# Clignement et bouche suivent tout de suite ; les expressions arrivent en douceur.
+		var vitesse := 60.0 if f == "cligner" or f == "parler" else 3.0
+		_valeurs[f] = move_toward(float(_valeurs[f]), cible, vitesse * delta)
+		_visage.set_blend_shape_value(_formes[f], _valeurs[f])
 
 
 # --- Trajet ----------------------------------------------------------------------

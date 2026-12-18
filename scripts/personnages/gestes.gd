@@ -11,6 +11,8 @@ extends RefCounted
 ## Au lieu d'angles, une clé peut donner {"vers": [x, y, z]} : l'os est tourné
 ## (au plus court) pour pointer dans cette direction du repère du personnage.
 ## C'est le plus simple pour placer bras et avant-bras.
+## Un nom de phalange précédé de « ^ » (ex. « ^RightHandMiddle1 ») donne un angle de pliage
+## vers la paume, quel que soit l'axe des os dans le fichier.
 ## Un nom d'os précédé de « ~ » (ex. « ~RightHandIndex1 ») prend la rotation dans
 ## les axes propres de l'os (utile pour plier les doigts).
 ## Une rotation s'applique après celles des os parents : lever le bras emporte
@@ -132,15 +134,19 @@ static func construire(geste: Dictionary, idle: Animation, squelette: Skeleton3D
 	var touches := {}
 	var touches_locaux := {}
 	var touches_vers := {}
+	var touches_plies := {}
 	for c in cles:
 		for nom in (c[1] as Dictionary).keys():
 			var local := String(nom).begins_with("~")
-			var nu := String(nom).trim_prefix("~")
+			var plie := String(nom).begins_with("^")
+			var nu := String(nom).trim_prefix("~").trim_prefix("^")
 			var os := squelette.find_bone(PREFIXE_OS + nu)
 			if os < 0:
 				continue
 			var valeur: Variant = (c[1] as Dictionary)[nom]
-			if valeur is Dictionary and (valeur as Dictionary).has("vers"):
+			if plie:
+				touches_plies[os] = nom
+			elif valeur is Dictionary and (valeur as Dictionary).has("vers"):
 				touches_vers[os] = nom
 			elif local:
 				touches_locaux[os] = nom
@@ -160,6 +166,11 @@ static func construire(geste: Dictionary, idle: Animation, squelette: Skeleton3D
 		os_animes[os] = true
 	for os in touches_vers.keys():
 		os_animes[os] = true
+	for os in touches_plies.keys():
+		os_animes[os] = true
+	var axes_plis := {}
+	for os in touches_plies.keys():
+		axes_plis[os] = _axe_pli(squelette, os)
 	# Direction de chaque os visé : vers son premier enfant, dans ses axes.
 	var axe_os := {}
 	for os in touches_vers.keys():
@@ -193,6 +204,7 @@ static func construire(geste: Dictionary, idle: Animation, squelette: Skeleton3D
 		var deltas := _deltas(cles, t, touches)
 		var deltas_locaux := _deltas(cles, t, touches_locaux)
 		var visees := _visees(cles, t, touches_vers)
+		var plis := _plis(cles, t, touches_plies)
 		# Rotations globales modifiées (les parents passent avant les enfants).
 		var globales: Array[Quaternion] = []
 		globales.resize(nb)
@@ -214,6 +226,8 @@ static func construire(geste: Dictionary, idle: Animation, squelette: Skeleton3D
 					var q := Quaternion(actuel, cible)
 					var qw := Quaternion.IDENTITY.slerp(q, float(visees[os][1]))
 					loc = (gp.inverse() * qw * gp * loc).normalized()
+			if plis.has(os):
+				loc = (loc * Quaternion(axes_plis[os], deg_to_rad(float(plis[os])))).normalized()
 			if deltas_locaux.has(os):
 				var dl: Vector3 = deltas_locaux[os]
 				loc = (loc * Basis.from_euler(dl * (PI / 180.0)).get_rotation_quaternion()).normalized()
@@ -241,6 +255,41 @@ static func _deltas(cles: Array, t: float, touches: Dictionary) -> Dictionary:
 			serie.append([float(c[0]), v if v != null else [0, 0, 0]])
 		res[os] = _interpoler_vecteur(serie, t)
 	return res
+
+
+## Angle de pliage (degrés) de chaque doigt touché à l'instant t (0 hors des clés).
+static func _plis(cles: Array, t: float, touches: Dictionary) -> Dictionary:
+	var res := {}
+	for os in touches.keys():
+		var nom: String = touches[os]
+		var serie: Array = []
+		for c in cles:
+			var v: Variant = (c[1] as Dictionary).get(nom, 0.0)
+			serie.append([float(c[0]), [float(v), 0, 0]])
+		res[os] = _interpoler_vecteur(serie, t).x
+	return res
+
+
+## Axe (dans les axes propres de l'os) autour duquel une phalange se plie vers la paume.
+## Calculé sur la pose de repos : direction du doigt, largeur de la main (index -> auriculaire)
+## et côté (la paume d'une main droite regarde à l'opposé de celle d'une main gauche).
+## Indépendant de l'orientation des os choisie par l'outil d'export.
+static func _axe_pli(squelette: Skeleton3D, os: int) -> Vector3:
+	var nom := squelette.get_bone_name(os)
+	var droite := nom.contains("Right")
+	var cote := "Right" if droite else "Left"
+	var g := squelette.get_bone_global_rest(os)
+	var enfants := squelette.get_bone_children(os)
+	var bout := squelette.get_bone_global_rest(enfants[0]).origin if enfants.size() > 0 else g.origin + g.basis.y
+	var f := (bout - g.origin).normalized()
+	var index := squelette.find_bone(PREFIXE_OS + cote + "HandIndex1")
+	var auriculaire := squelette.find_bone(PREFIXE_OS + cote + "HandPinky1")
+	if index < 0 or auriculaire < 0:
+		return Vector3.RIGHT
+	var largeur := squelette.get_bone_global_rest(index).origin - squelette.get_bone_global_rest(auriculaire).origin
+	var paume := f.cross(largeur).normalized() * (-1.0 if droite else 1.0)
+	var axe := f.cross(paume).normalized()
+	return (g.basis.orthonormalized().inverse() * axe).normalized()
 
 
 ## Visées « vers » : pour chaque os, [direction voulue (repère du personnage), poids 0-1].

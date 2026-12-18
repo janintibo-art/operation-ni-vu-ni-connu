@@ -64,6 +64,12 @@ func _initialize() -> void:
 					if nom.contains(v):
 						visage.append(nom)
 						break
+		var formes: PackedStringArray = []
+		for mi in scene.find_children("*", "MeshInstance3D", true, false):
+			var am := (mi as MeshInstance3D).mesh as ArrayMesh
+			if am:
+				for i in am.get_blend_shape_count():
+					formes.append(String(am.get_blend_shape_name(i)))
 		var anims: PackedStringArray = []
 		for ap in scene.find_children("*", "AnimationPlayer", true, false):
 			for n in (ap as AnimationPlayer).get_animation_list():
@@ -78,6 +84,7 @@ func _initialize() -> void:
 			"Os": str(os_),
 			"Os de doigts": str(doigts),
 			"Os du visage (mâchoire, yeux…)": ", ".join(visage) if not visage.is_empty() else "aucun",
+			"Formes du visage (blend shapes)": ", ".join(formes) if not formes.is_empty() else "aucune",
 			"Animations": ", ".join(anims) if not anims.is_empty() else "aucune",
 			"LOD Godot": "<br>".join(lods),
 		}
@@ -89,10 +96,10 @@ func _initialize() -> void:
 	for k in lignes:
 		t += "| %s | %s |\n" % [k, " | ".join(lignes[k])]
 	t += "\n## Défauts constatés (à reprendre avant validation G2/G3)\n\n"
-	t += "- Aucun os de visage : pas de mâchoire pour la parole, pas d'yeux qui suivent, pas d'expressions (visage figé du modèle Meshy).\n"
+	t += "- Aucun os de visage. Visages (v25, `tools/blender/visage_meshy.py`) : formes calculées (bouche qui s'ouvre, clignement, sourire, sérieux, sourcils) sur Julo seulement ; les autres gardent le visage figé du modèle Meshy. Les yeux ne suivent pas (iris peints).\n"
 	t += "- Mouvements (v24, `AnimationRepos` + `Gestes`) : Idle, Walking sur trajet, 17 gestes animés par script sur le squelette (data/gestes.json), regard vers le joueur. Running n'est pas joué. Gestes moins fins qu'une capture de mouvement.\n"
 	t += "- Boulon : un seul doigt par main (chaîne « Middle », moufle) au lieu de 5 : ses mains ne peuvent ni pointer ni saisir. Rig à reprendre.\n"
-	t += "- Une seule surface et un seul matériau par personnage (atlas 2K) : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre.\n"
+	t += "- Un seul matériau par personnage (atlas 2K), plus le fond de bouche sombre de Julo : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre (pas de dents visibles quand Julo parle).\n"
 	t += "- Validation artistique non automatique : comparer les captures 12 à 16 et 17-18 (Kranz en dialogue) aux références de face.\n"
 	var f := FileAccess.open(sortie, FileAccess.WRITE)
 	f.store_string(t)

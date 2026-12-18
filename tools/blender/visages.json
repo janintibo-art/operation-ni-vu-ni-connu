@@ -1,0 +1,12 @@
+{
+	"_note": "Repères du visage des modèles préparés (assets/personnages/*.glb), en mètres, repère Blender : X vers la gauche du personnage, Z vers le haut, le visage regarde -Y. Mesurés sur des rendus orthographiques de face (tools/blender/visage_meshy.py --repere). oeil : centre x, z, demi-largeur, demi-hauteur. sourcil : x intérieur, z intérieur, x extérieur, z extérieur. bouche : coin droit (x, z), milieu (x, z), coin gauche (x, z) du pli des lèvres. charniere : y et z de l'axe de la mâchoire. menton_z : bas du visage.",
+	"julo": {
+		"oeil_droit": [-0.0256, 1.6294, 0.0147, 0.0075],
+		"oeil_gauche": [0.0363, 1.6306, 0.0140, 0.0085],
+		"sourcil_droit": [-0.003, 1.643, -0.050, 1.648],
+		"sourcil_gauche": [0.015, 1.648, 0.058, 1.656],
+		"bouche": [[-0.0256, 1.5731], [0.0088, 1.5631], [0.0425, 1.5769]],
+		"charniere": [0.035, 1.600],
+		"menton_z": 1.505
+	}
+}

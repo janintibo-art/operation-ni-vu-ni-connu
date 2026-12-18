@@ -1,5 +1,5 @@
 {
-	"_note": "Gestes des PNJ (scripts/personnages/gestes.gd, planche : tools/planche_gestes.gd). Rotations en degrés dans le repère du personnage : X vers sa gauche (+X : tête qui baisse, bras qui part en arrière), Y vers le haut (+Y : tourne vers sa gauche), Z devant lui (+Z : penche vers sa droite). Un os précédé de ~ tourne dans ses propres axes (doigts). Clés : [instant en s, {os Mixamo sans préfixe: [x, y, z]}]. bassin : [[t, [x, y, z] en m]]. pic : fraction de la durée montrée sur la planche. parole : geste joué pendant un dialogue.",
+	"_note": "Gestes des PNJ (scripts/personnages/gestes.gd, planche : tools/planche_gestes.gd). Rotations en degrés dans le repère du personnage : X vers sa gauche (+X : tête qui baisse, bras qui part en arrière), Y vers le haut (+Y : tourne vers sa gauche), Z devant lui (+Z : penche vers sa droite). Un os précédé de ~ tourne dans ses propres axes ; ^Phalange : angle de pliage vers la paume. Clés : [instant en s, {os Mixamo sans préfixe: [x, y, z]}]. bassin : [[t, [x, y, z] en m]]. pic : fraction de la durée montrée sur la planche. parole : geste joué pendant un dialogue. visage : formes du visage tenues pendant le geste (modèles passés par tools/blender/visage_meshy.py).",
 	"regarder_autour": {
 		"duree": 6.0,
 		"pic": 0.3,
@@ -92,7 +92,10 @@
 				6.0,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"sourcils_hauts": 0.25
+		}
 	},
 	"changer_appui": {
 		"duree": 5.0,
@@ -320,7 +323,10 @@
 				8.0,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"serieux": 0.4
+		}
 	},
 	"mains_dans_le_dos": {
 		"duree": 8.0,
@@ -666,7 +672,11 @@
 				4.0,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"sourcils_hauts": 0.4,
+			"serieux": 0.3
+		}
 	},
 	"regarder_montre": {
 		"duree": 4.0,
@@ -748,7 +758,11 @@
 				4.0,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"sourcils_fronces": 0.4,
+			"serieux": 0.5
+		}
 	},
 	"etirer_nuque": {
 		"duree": 4.5,
@@ -921,7 +935,11 @@
 				3.5,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"serieux": 0.6,
+			"sourcils_fronces": 0.6
+		}
 	},
 	"soupirer": {
 		"duree": 3.5,
@@ -990,7 +1008,11 @@
 				3.5,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"serieux": 0.6,
+			"sourcils_hauts": 0.3
+		}
 	},
 	"se_frotter_mains": {
 		"duree": 4.0,
@@ -1308,7 +1330,10 @@
 				4.0,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"sourire": 0.5
+		}
 	},
 	"reflechir": {
 		"duree": 4.5,
@@ -1398,7 +1423,11 @@
 				4.5,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"sourcils_fronces": 0.5,
+			"serieux": 0.4
+		}
 	},
 	"hausser_epaules": {
 		"duree": 2.4,
@@ -1529,7 +1558,11 @@
 				2.4,
 				{}
 			]
-		]
+		],
+		"visage": {
+			"sourcils_hauts": 0.8,
+			"serieux": 0.3
+		}
 	},
 	"hocher_tete": {
 		"duree": 2.2,
@@ -1594,7 +1627,10 @@
 				{}
 			]
 		],
-		"parole": true
+		"parole": true,
+		"visage": {
+			"sourire": 0.6
+		}
 	},
 	"secouer_tete": {
 		"duree": 2.2,
@@ -1649,7 +1685,11 @@
 				{}
 			]
 		],
-		"parole": true
+		"parole": true,
+		"visage": {
+			"serieux": 0.7,
+			"sourcils_fronces": 0.6
+		}
 	},
 	"parler_main": {
 		"duree": 3.5,
@@ -1838,7 +1878,10 @@
 				{}
 			]
 		],
-		"parole": true
+		"parole": true,
+		"visage": {
+			"sourcils_hauts": 0.3
+		}
 	},
 	"parler_deux_mains": {
 		"duree": 3.5,
@@ -2045,7 +2088,10 @@
 				{}
 			]
 		],
-		"parole": true
+		"parole": true,
+		"visage": {
+			"sourcils_hauts": 0.45
+		}
 	},
 	"montrer_du_doigt": {
 		"duree": 3.2,
@@ -2082,61 +2128,17 @@
 						-6,
 						0
 					],
-					"~RightHandMiddle1": [
-						70,
-						0,
-						0
-					],
-					"~RightHandMiddle2": [
-						90,
-						0,
-						0
-					],
-					"~RightHandMiddle3": [
-						60,
-						0,
-						0
-					],
-					"~RightHandRing1": [
-						70,
-						0,
-						0
-					],
-					"~RightHandRing2": [
-						90,
-						0,
-						0
-					],
-					"~RightHandRing3": [
-						60,
-						0,
-						0
-					],
-					"~RightHandPinky1": [
-						70,
-						0,
-						0
-					],
-					"~RightHandPinky2": [
-						90,
-						0,
-						0
-					],
-					"~RightHandPinky3": [
-						60,
-						0,
-						0
-					],
-					"~RightHandThumb1": [
-						20,
-						0,
-						0
-					],
-					"~RightHandThumb2": [
-						30,
-						0,
-						0
-					]
+					"^RightHandMiddle1": 70,
+					"^RightHandMiddle2": 90,
+					"^RightHandMiddle3": 60,
+					"^RightHandRing1": 70,
+					"^RightHandRing2": 90,
+					"^RightHandRing3": 60,
+					"^RightHandPinky1": 70,
+					"^RightHandPinky2": 90,
+					"^RightHandPinky3": 60,
+					"^RightHandThumb2": 25,
+					"^RightHandThumb3": 30
 				}
 			],
 			[
@@ -2166,61 +2168,17 @@
 						-6,
 						0
 					],
-					"~RightHandMiddle1": [
-						70,
-						0,
-						0
-					],
-					"~RightHandMiddle2": [
-						90,
-						0,
-						0
-					],
-					"~RightHandMiddle3": [
-						60,
-						0,
-						0
-					],
-					"~RightHandRing1": [
-						70,
-						0,
-						0
-					],
-					"~RightHandRing2": [
-						90,
-						0,
-						0
-					],
-					"~RightHandRing3": [
-						60,
-						0,
-						0
-					],
-					"~RightHandPinky1": [
-						70,
-						0,
-						0
-					],
-					"~RightHandPinky2": [
-						90,
-						0,
-						0
-					],
-					"~RightHandPinky3": [
-						60,
-						0,
-						0
-					],
-					"~RightHandThumb1": [
-						20,
-						0,
-						0
-					],
-					"~RightHandThumb2": [
-						30,
-						0,
-						0
-					]
+					"^RightHandMiddle1": 70,
+					"^RightHandMiddle2": 90,
+					"^RightHandMiddle3": 60,
+					"^RightHandRing1": 70,
+					"^RightHandRing2": 90,
+					"^RightHandRing3": 60,
+					"^RightHandPinky1": 70,
+					"^RightHandPinky2": 90,
+					"^RightHandPinky3": 60,
+					"^RightHandThumb2": 25,
+					"^RightHandThumb3": 30
 				}
 			],
 			[
@@ -2228,6 +2186,9 @@
 				{}
 			]
 		],
-		"parole": true
+		"parole": true,
+		"visage": {
+			"sourcils_fronces": 0.3
+		}
 	}
 }

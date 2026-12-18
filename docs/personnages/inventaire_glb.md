@@ -1,24 +1,25 @@
 # Inventaire des personnages GLB
 
-Généré par `tools/inventaire_personnages.gd` le 2026-12-17, sur les fichiers importés par Godot. Chiffres lus, pas estimés. Ne dit rien de la qualité artistique (sculpture, déformations, expressions) : elle se juge sur captures et en casque.
+Généré par `tools/inventaire_personnages.gd` le 2026-12-18, sur les fichiers importés par Godot. Chiffres lus, pas estimés. Ne dit rien de la qualité artistique (sculpture, déformations, expressions) : elle se juge sur captures et en casque.
 
 | | julo | boulon | kranz | enzo | magasinier |
 |---|---|---|---|---|---|
-| Fichier | 16.7 Mo | 15.0 Mo | 15.4 Mo | 15.2 Mo | 17.8 Mo |
-| Triangles | 45000 | 44998 | 45000 | 30000 | 30000 |
-| Surfaces | 1 | 1 | 1 | 1 | 1 |
-| Matériaux | 1 | 1 | 1 | 1 | 1 |
+| Fichier | 19.1 Mo | 15.0 Mo | 15.4 Mo | 15.2 Mo | 17.8 Mo |
+| Triangles | 45230 | 44998 | 45000 | 30000 | 30000 |
+| Surfaces | 2 | 1 | 1 | 1 | 1 |
+| Matériaux | 2 | 1 | 1 | 1 | 1 |
 | Textures | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 |
 | Os | 52 | 28 | 52 | 52 | 52 |
 | Os de doigts | 30 | 6 | 30 | 30 | 30 |
 | Os du visage (mâchoire, yeux…) | aucun | aucun | aucun | aucun | aucun |
+| Formes du visage (blend shapes) | parler, cligner, sourire, serieux, sourcils_hauts, sourcils_fronces | aucune | aucune | aucune | aucune |
 | Animations | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) |
-| LOD Godot | 2 niveaux (11250, 8114 tris) | 2 niveaux (11249, 7078 tris) | 2 niveaux (11250, 8304 tris) | 3 niveaux (7499, 3552, 645 tris) | 2 niveaux (7499, 3706 tris) |
+| LOD Godot | 2 niveaux (11282, 8128 tris)<br>2 niveaux (25, 14 tris) | 2 niveaux (11249, 7078 tris) | 2 niveaux (11250, 8304 tris) | 3 niveaux (7499, 3552, 645 tris) | 2 niveaux (7499, 3706 tris) |
 
 ## Défauts constatés (à reprendre avant validation G2/G3)
 
-- Aucun os de visage : pas de mâchoire pour la parole, pas d'yeux qui suivent, pas d'expressions (visage figé du modèle Meshy).
+- Aucun os de visage. Visages (v25, `tools/blender/visage_meshy.py`) : formes calculées (bouche qui s'ouvre, clignement, sourire, sérieux, sourcils) sur Julo seulement ; les autres gardent le visage figé du modèle Meshy. Les yeux ne suivent pas (iris peints).
 - Mouvements (v24, `AnimationRepos` + `Gestes`) : Idle, Walking sur trajet, 17 gestes animés par script sur le squelette (data/gestes.json), regard vers le joueur. Running n'est pas joué. Gestes moins fins qu'une capture de mouvement.
 - Boulon : un seul doigt par main (chaîne « Middle », moufle) au lieu de 5 : ses mains ne peuvent ni pointer ni saisir. Rig à reprendre.
-- Une seule surface et un seul matériau par personnage (atlas 2K) : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre.
+- Un seul matériau par personnage (atlas 2K), plus le fond de bouche sombre de Julo : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre (pas de dents visibles quand Julo parle).
 - Validation artistique non automatique : comparer les captures 12 à 16 et 17-18 (Kranz en dialogue) aux références de face.
