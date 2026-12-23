@@ -9,6 +9,7 @@ dans un seul maillage. Ce script déplace les sommets autour de repères mesuré
   serieux         coins de la bouche abaissés (le sourire figé s'efface)
   sourcils_hauts  sourcils relevés (surprise, question)
   sourcils_fronces  sourcils rapprochés et baissés (souci, agacement)
+  mecontent       bouche en arc vers le bas, lèvre inférieure poussée, menton plissé (moue)
 Ce sont des déformations calculées, pas un travail d'animateur : à juger sur captures et en casque.
 
 Usage (Blender 4.x, numpy) :
@@ -25,7 +26,7 @@ import sys
 import bpy
 import numpy as np
 
-FORMES = ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces"]
+FORMES = ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces", "mecontent"]
 
 
 def args():
@@ -103,6 +104,26 @@ def formes(rep, co, normales, poids_tete, roles):
     res["sourire"] = d_s
     res["serieux"] = d_g
 
+    # Mécontent : moue. Coins nettement tirés vers le bas et un peu en dehors, milieu de la
+    # bouche qui remonte (arc inversé), lèvre inférieure poussée en avant, menton qui remonte.
+    d_m = np.zeros_like(co)
+    for (px, pz), sens in ((rep["bouche"][0], -1), (rep["bouche"][2], 1)):
+        g = np.exp(-((x - px) ** 2 / 0.018 ** 2 + (z - pz) ** 2 / 0.016 ** 2)) * devant
+        d_m[:, 2] -= 0.0140 * g
+        d_m[:, 0] += 0.0010 * sens * g
+        d_m[:, 1] += 0.0008 * g
+    zm = rep["bouche"][1][1]
+    gm2 = np.exp(-((x - cx) ** 2 / 0.020 ** 2 + (z - zm) ** 2 / 0.007 ** 2)) * devant
+    d_m[:, 2] += 0.0040 * gm2
+    bas = np.exp(-((x - cx) ** 2 / 0.018 ** 2 + (z - (zm - 0.010)) ** 2 / 0.008 ** 2)) * devant
+    d_m[:, 1] -= 0.0025 * bas
+    d_m[:, 2] += 0.0015 * bas
+    zmen = (zm + rep["menton_z"]) / 2
+    men = np.exp(-((x - cx) ** 2 / 0.020 ** 2 + (z - zmen) ** 2 / 0.012 ** 2)) * devant
+    d_m[:, 2] += 0.0020 * men
+    d_m = np.where((roles == ROLE_BOUCHE_BAS)[:, None] | (roles == ROLE_BOUCHE_HAUT)[:, None], 0.0, d_m)
+    res["mecontent"] = d_m
+
     # Sourcils.
     d_h = np.zeros_like(co)
     d_f = np.zeros_like(co)
@@ -125,6 +146,8 @@ ROLE_LEVRE_BAS = 1
 ROLE_PAUPIERE = 2
 ROLE_BOUCHE_BAS = 3
 ROLE_BOUCHE_HAUT = 4
+# Clarté (R+G+B, texture linéaire) sous laquelle une face est du poil et non de la peau.
+SEUIL_POIL = 1.0
 
 
 def geometrie(corps, rep):
@@ -157,6 +180,20 @@ def geometrie(corps, rep):
     def zb(x):
         return float(bouche_z(rep, x))
 
+    # Texture de base, pour choisir des couleurs dans le maillage lui-même.
+    bsdf = next(n for n in corps.active_material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    image = bsdf.inputs["Base Color"].links[0].from_node.image
+    largeur_i, hauteur_i = image.size
+    pixels = np.array(image.pixels[:]).reshape(hauteur_i, largeur_i, 4)
+
+    def clarte(uv):
+        px = pixels[min(int(uv.y * hauteur_i), hauteur_i - 1) % hauteur_i, min(int(uv.x * largeur_i), largeur_i - 1) % largeur_i]
+        return float(px[0] + px[1] + px[2])
+
+    def poil(f):
+        """Face peinte en poil (moustache, sourcils) : clarté moyenne de sa texture faible."""
+        return sum(clarte(l[uvl].uv) for l in f.loops) / len(f.loops) < SEUIL_POIL
+
     # --- Fente des lèvres : arêtes entre faces au-dessus et au-dessous du pli.
     def zone(p):
         return abs(p.x - cx) < demi - 0.0025 and abs(p.z - zb(p.x)) < 0.004 and p.y < rep["charniere"][0]
@@ -164,8 +201,12 @@ def geometrie(corps, rep):
     cote = {}
     for f in bm.faces:
         c = mw @ f.calc_center_median()
-        if zone(c) and devant(f):
+        # Une moustache qui tombe sur la bouche reste entière (elle ne doit pas être fendue).
+        if zone(c) and devant(f) and not poil(f):
             cote[f.index] = c.z < zb(c.x)
+    n_poil = sum(1 for f in bm.faces if devant(f) and zone(mw @ f.calc_center_median()) and poil(f))
+    if n_poil:
+        print(f"VISAGE {n_poil} faces de poil laissées entières au-dessus de la bouche")
     a_fendre = []
     for e in bm.edges:
         fs = [f for f in e.link_faces if f.index in cote]
@@ -205,16 +246,6 @@ def geometrie(corps, rep):
             if d < dmin:
                 dmin, meilleur = d, f
         return meilleur.loops[0][uvl].uv.copy(), meilleur.verts[0]
-
-    # Texture de base, pour choisir des couleurs dans le maillage lui-même.
-    bsdf = next(n for n in corps.active_material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    image = bsdf.inputs["Base Color"].links[0].from_node.image
-    largeur_i, hauteur_i = image.size
-    pixels = np.array(image.pixels[:]).reshape(hauteur_i, largeur_i, 4)
-
-    def clarte(uv):
-        px = pixels[min(int(uv.y * hauteur_i), hauteur_i - 1) % hauteur_i, min(int(uv.x * largeur_i), largeur_i - 1) % largeur_i]
-        return float(px[0] + px[1] + px[2])
 
     # Fond de bouche : le texel le plus sombre de l'œil (la pupille).
     od = rep["oeil_droit"]
@@ -279,7 +310,9 @@ def geometrie(corps, rep):
         sourcil = rep[cle_s]
         haut = oz + rz * 1.15
         # Peau prise juste sous l'œil (la paupière, plus claire, sort grise une fois étirée).
-        uv_peau, _ = uv_pres(Vector((ox, 0.0, oz - rz * 2.0)))
+        # (« peau_paupiere » dans visages.json : autre point (x, z) si le dessous de l'œil est ombré ou fardé.)
+        px_, pz_ = rep.get("peau_paupiere", (ox, oz - rz * 2.0))
+        uv_peau, _ = uv_pres(Vector((px_, 0.0, pz_)))
         faces = []
         for f in bm.faces:
             if not devant(f):
@@ -292,6 +325,11 @@ def geometrie(corps, rep):
                     break
             if ok:
                 faces.append(f)
+        # Lunettes : la monture passe devant l'œil, plusieurs millimètres en avant de la peau.
+        if faces:
+            ys = sorted((mw @ f.calc_center_median()).y for f in faces)
+            y_med = ys[len(ys) // 2]
+            faces = [f for f in faces if (mw @ f.calc_center_median()).y > y_med - 0.005]
         res = bmesh.ops.duplicate(bm, geom=faces)
         vs = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
         fs = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
@@ -301,7 +339,7 @@ def geometrie(corps, rep):
         for v in vs:
             p = mon(v)
             n = (rot @ v.normal).normalized()
-            plein = p + n * 0.0009
+            plein = p + n * rep.get("epaisseur_paupiere", 0.0012)
             # Bord bas de la paupière fermée : un peu sous le centre de l'œil.
             plein.z = max(plein.z, oz - rz * 0.9) if p.z < oz - rz * 0.9 else plein.z
             replie = Vector((p.x, p.y + 0.0025, haut))

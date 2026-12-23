@@ -4,7 +4,8 @@ extends SceneTree
 
 const VUES := [["repos", {}], ["parle", {"parler": 0.5}], ["cligne", {"cligner": 1.0}], ["sourit", {"sourire": 1.0}],
 	["serieux", {"serieux": 1.0, "sourcils_fronces": 0.5}], ["surpris", {"sourcils_hauts": 1.0, "parler": 0.25}],
-	["agace", {"sourcils_fronces": 1.0, "serieux": 0.7}], ["question", {"sourcils_hauts": 0.6, "parler": 0.4}]]
+	["agace", {"sourcils_fronces": 1.0, "serieux": 0.7}], ["mecontent", {"mecontent": 1.0, "sourcils_fronces": 1.0}],
+	["question", {"sourcils_hauts": 0.6, "parler": 0.4}]]
 
 var _sortie := "user://captures"
 var _perso := "julo"

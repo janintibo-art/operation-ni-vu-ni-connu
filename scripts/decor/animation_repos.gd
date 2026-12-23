@@ -82,7 +82,7 @@ var _parole_t := 0.0
 var _phase := Vector3.ZERO
 
 ## Formes de visage reconnues.
-const FORMES := ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces"]
+const FORMES := ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces", "mecontent"]
 ## Durée d'un clignement (s).
 const CLIN := 0.17
 

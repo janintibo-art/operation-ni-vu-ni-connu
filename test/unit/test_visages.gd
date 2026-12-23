@@ -1,7 +1,7 @@
 extends GutTest
-## Visages (v25) : formes ajoutées à Julo par tools/blender/visage_meshy.py et leur jeu en partie.
+## Visages (v25-v26) : formes ajoutées aux personnages par tools/blender/visage_meshy.py et leur jeu en partie.
 
-const FORMES := ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces"]
+const FORMES := ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces", "mecontent"]
 
 
 func _pnj(id: String) -> StaticBody3D:
@@ -10,27 +10,37 @@ func _pnj(id: String) -> StaticBody3D:
 	return p
 
 
-func test_julo_a_ses_formes_de_visage() -> void:
-	var scene: Node = load("res://assets/personnages/julo.glb").instantiate()
-	autofree(scene)
-	var mi: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false).filter(
-		func(m: MeshInstance3D) -> bool: return m.mesh.get_blend_shape_count() > 0)[0]
-	var noms := []
-	for i in mi.mesh.get_blend_shape_count():
-		noms.append(String(mi.mesh.get_blend_shape_name(i)))
-	for f in FORMES:
-		assert_has(noms, f)
-	# Peau + fond de bouche : 2 matériaux, dans le budget (2 à 4).
-	assert_eq(mi.mesh.get_surface_count(), 2)
-	var tris := 0
-	for s in mi.mesh.get_surface_count():
-		tris += mi.mesh.surface_get_array_index_len(s) / 3
-	assert_between(tris, 44000, 47000, "budget de triangles tenu (45 000 + fente, paupières, fond de bouche)")
+## Triangles avant visage (preparer_meshy.py) : 45 000 pour le trio, 30 000 pour les PNJ secondaires.
+const BUDGET := {"julo": 45000, "kranz": 45000, "boulon": 45000, "enzo": 30000, "magasinier": 30000}
 
 
-func test_seul_un_modele_avec_formes_a_un_visage() -> void:
-	assert_true((_pnj("julo").get_node("AnimationRepos") as AnimationRepos).a_un_visage())
-	assert_false((_pnj("kranz").get_node("AnimationRepos") as AnimationRepos).a_un_visage(), "Kranz n'a pas encore de formes")
+func test_chaque_personnage_a_ses_formes_de_visage() -> void:
+	for id in BUDGET:
+		var scene: Node = load("res://assets/personnages/%s.glb" % id).instantiate()
+		autofree(scene)
+		var mis := scene.find_children("*", "MeshInstance3D", true, false).filter(
+			func(m: MeshInstance3D) -> bool: return m.mesh.get_blend_shape_count() > 0)
+		assert_eq(mis.size(), 1, "%s : un maillage à formes" % id)
+		if mis.is_empty():
+			continue
+		var mi: MeshInstance3D = mis[0]
+		var noms := []
+		for i in mi.mesh.get_blend_shape_count():
+			noms.append(String(mi.mesh.get_blend_shape_name(i)))
+		for f in FORMES:
+			assert_has(noms, f, "%s : forme %s" % [id, f])
+		# Peau + fond de bouche : 2 matériaux, dans le budget (2 à 4).
+		assert_eq(mi.mesh.get_surface_count(), 2, "%s : 2 matériaux" % id)
+		var tris := 0
+		for s in mi.mesh.get_surface_count():
+			tris += mi.mesh.surface_get_array_index_len(s) / 3
+		# Fente, paupières et fond de bouche ajoutent quelques centaines de triangles.
+		assert_between(tris, int(BUDGET[id]) - 1000, int(BUDGET[id]) + 1500, "%s : budget de triangles tenu (%d)" % [id, tris])
+
+
+func test_tous_les_pnj_ont_un_visage() -> void:
+	for id in BUDGET:
+		assert_true((_pnj(id).get_node("AnimationRepos") as AnimationRepos).a_un_visage(), id)
 
 
 func test_la_bouche_remue_le_temps_de_la_replique() -> void:
@@ -73,10 +83,10 @@ func test_un_geste_change_l_expression() -> void:
 	vie.set_process(false)
 	assert_true(vie.jouer_geste("secouer_tete"))
 	var v := vie.valeurs_voulues(0.02)
-	assert_almost_eq(float(v.serieux), 0.7, 0.001)
-	assert_almost_eq(float(v.sourcils_fronces), 0.6, 0.001)
+	assert_almost_eq(float(v.mecontent), 0.8, 0.001)
+	assert_almost_eq(float(v.sourcils_fronces), 0.7, 0.001)
 	vie._jouer_repos()
-	assert_eq(float(vie.valeurs_voulues(0.02).serieux), 0.0, "visage neutre au repos")
+	assert_eq(float(vie.valeurs_voulues(0.02).mecontent), 0.0, "visage neutre au repos")
 
 
 func test_les_formes_sont_appliquees_au_maillage() -> void:

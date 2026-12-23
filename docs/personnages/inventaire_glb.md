@@ -4,22 +4,22 @@ Généré par `tools/inventaire_personnages.gd` le 2026-12-18, sur les fichiers 
 
 | | julo | boulon | kranz | enzo | magasinier |
 |---|---|---|---|---|---|
-| Fichier | 19.1 Mo | 15.0 Mo | 15.4 Mo | 15.2 Mo | 17.8 Mo |
-| Triangles | 45230 | 44998 | 45000 | 30000 | 30000 |
-| Surfaces | 2 | 1 | 1 | 1 | 1 |
-| Matériaux | 2 | 1 | 1 | 1 | 1 |
+| Fichier | 19.5 Mo | 17.7 Mo | 18.1 Mo | 17.1 Mo | 19.9 Mo |
+| Triangles | 45230 | 45229 | 45236 | 30257 | 30177 |
+| Surfaces | 2 | 2 | 2 | 2 | 2 |
+| Matériaux | 2 | 2 | 2 | 2 | 2 |
 | Textures | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 | albedo 2048x2048<br>normal 2048x2048<br>roughness 2048x2048<br>metallic 2048x2048 |
 | Os | 52 | 28 | 52 | 52 | 52 |
 | Os de doigts | 30 | 6 | 30 | 30 | 30 |
 | Os du visage (mâchoire, yeux…) | aucun | aucun | aucun | aucun | aucun |
-| Formes du visage (blend shapes) | parler, cligner, sourire, serieux, sourcils_hauts, sourcils_fronces | aucune | aucune | aucune | aucune |
+| Formes du visage (blend shapes) | parler, cligner, sourire, serieux, sourcils_hauts, sourcils_fronces, mecontent | parler, cligner, sourire, serieux, sourcils_hauts, sourcils_fronces, mecontent | parler, cligner, sourire, serieux, sourcils_hauts, sourcils_fronces, mecontent | parler, cligner, sourire, serieux, sourcils_hauts, sourcils_fronces, mecontent | parler, cligner, sourire, serieux, sourcils_hauts, sourcils_fronces, mecontent |
 | Animations | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) | Idle (8.0 s), Running (0.5 s), Walking (0.8 s) |
-| LOD Godot | 2 niveaux (11282, 8128 tris)<br>2 niveaux (25, 14 tris) | 2 niveaux (11249, 7078 tris) | 2 niveaux (11250, 8304 tris) | 3 niveaux (7499, 3552, 645 tris) | 2 niveaux (7499, 3706 tris) |
+| LOD Godot | 2 niveaux (11282, 8128 tris)<br>2 niveaux (25, 14 tris) | 2 niveaux (11282, 7117 tris)<br>2 niveaux (25, 14 tris) | 2 niveaux (11284, 8329 tris)<br>2 niveaux (25, 14 tris) | 3 niveaux (7539, 3555, 645 tris)<br>2 niveaux (25, 14 tris) | 2 niveaux (7519, 3407 tris)<br>2 niveaux (25, 14 tris) |
 
 ## Défauts constatés (à reprendre avant validation G2/G3)
 
-- Aucun os de visage. Visages (v25, `tools/blender/visage_meshy.py`) : formes calculées (bouche qui s'ouvre, clignement, sourire, sérieux, sourcils) sur Julo seulement ; les autres gardent le visage figé du modèle Meshy. Les yeux ne suivent pas (iris peints).
+- Aucun os de visage. Visages (v25 Julo, v26 les autres, `tools/blender/visage_meshy.py`) : formes calculées (bouche qui s'ouvre, clignement, sourire, sérieux, sourcils, mécontent) sur les 5 personnages, repères mesurés à la main dans tools/blender/visages.json. Les yeux ne suivent pas (iris peints).
 - Mouvements (v24, `AnimationRepos` + `Gestes`) : Idle, Walking sur trajet, 17 gestes animés par script sur le squelette (data/gestes.json), regard vers le joueur. Running n'est pas joué. Gestes moins fins qu'une capture de mouvement.
 - Boulon : un seul doigt par main (chaîne « Middle », moufle) au lieu de 5 : ses mains ne peuvent ni pointer ni saisir. Rig à reprendre.
-- Un seul matériau par personnage (atlas 2K), plus le fond de bouche sombre de Julo : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre (pas de dents visibles quand Julo parle).
+- Un seul matériau par personnage (atlas 2K), plus un fond de bouche sombre : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre (pas de dents visibles quand ils parlent).
 - Validation artistique non automatique : comparer les captures 12 à 16 et 17-18 (Kranz en dialogue) aux références de face.

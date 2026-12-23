@@ -325,7 +325,8 @@
 			]
 		],
 		"visage": {
-			"serieux": 0.4
+			"mecontent": 0.4,
+			"sourcils_fronces": 0.3
 		}
 	},
 	"mains_dans_le_dos": {
@@ -760,8 +761,8 @@
 			]
 		],
 		"visage": {
-			"sourcils_fronces": 0.4,
-			"serieux": 0.5
+			"sourcils_fronces": 0.5,
+			"mecontent": 0.5
 		}
 	},
 	"etirer_nuque": {
@@ -937,8 +938,8 @@
 			]
 		],
 		"visage": {
-			"serieux": 0.6,
-			"sourcils_fronces": 0.6
+			"mecontent": 0.9,
+			"sourcils_fronces": 0.8
 		}
 	},
 	"soupirer": {
@@ -1687,8 +1688,8 @@
 		],
 		"parole": true,
 		"visage": {
-			"serieux": 0.7,
-			"sourcils_fronces": 0.6
+			"mecontent": 0.8,
+			"sourcils_fronces": 0.7
 		}
 	},
 	"parler_main": {
