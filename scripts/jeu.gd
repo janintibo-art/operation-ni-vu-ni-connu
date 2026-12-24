@@ -5,13 +5,14 @@ extends Node
 ## cadran (P02 : tourner un cadran de l'étagère), etagere (l'examiner, puis la pousser),
 ## sortie (l'échelle de la base : l'examiner, puis monter), trappe (descendre par la trappe de
 ## surface, une fois la sortie de service connue), prendre et poser (les objets de l'inspection),
-## banc (M03, voie B : attendre le créneau public) et circulaire (la lire, une fois Pappel d'accord).
+## banc (M03, voie B : attendre le créneau public), circulaire (la lire, une fois Pappel d'accord) et
+## registre (le registre public : le lire, puis remplir sa fiche de comparaison, le puzzle P03).
 ## Les missions sont aiguillées par Missions (M01, M02, puis M03).
 
 signal indice_note(id_indice: String)
 signal message(texte: String)
 signal objectif_change(texte: String)
-## Ligne de conversation à afficher (dialogue ou formulaire P01), {} quand c'est fini.
+## Ligne de conversation à afficher (dialogue, formulaire P01 ou fiche P03), {} quand c'est fini.
 signal conversation_change(ligne: Dictionary)
 signal dialogue_termine(id: String)
 signal checkpoint_atteint(id: String)
@@ -36,6 +37,7 @@ var interactions := ServiceInteraction.new()
 var dialogues := ServiceDialogue.charger()
 var formulaire := FormulaireP01.new()
 var p02 := PuzzleP02Cadrans.new()
+var formulaire_p03 := FormulaireP03.new()
 ## PNJ à qui le joueur parle (id d'entité, ex. « npc_kranz »), vide hors conversation.
 var interlocuteur := ""
 ## Réponse surlignée (manette, VR, molette).
@@ -56,6 +58,7 @@ func _ready() -> void:
 	interactions.indice_note.connect(_sur_indice)
 	dialogues.ligne_affichee.connect(func(_l: Dictionary) -> void: _signaler_conversation())
 	formulaire.termine.connect(_sur_formulaire_termine)
+	formulaire_p03.termine.connect(_sur_formulaire_p03_termine)
 	p02.cadran_tourne.connect(_sur_cadran)
 	dialogues.termine.connect(_sur_dialogue_termine)
 	dialogues.checkpoint_demande.connect(checkpoint)
@@ -76,6 +79,9 @@ func nouvelle_partie() -> void:
 	formulaire.termine.connect(_sur_formulaire_termine)
 	p02 = PuzzleP02Cadrans.new()
 	p02.cadran_tourne.connect(_sur_cadran)
+	formulaire_p03.interrompre()
+	formulaire_p03 = FormulaireP03.new()
+	formulaire_p03.termine.connect(_sur_formulaire_p03_termine)
 	etat = EtatJeu.new()
 	en_main = ""
 	en_main_change.emit("")
@@ -143,6 +149,12 @@ func libelle(objet: Interactif) -> String:
 		"circulaire":
 			if QueteM03.circulaire_accessible(etat):
 				return "Lire la circulaire"
+		"registre":
+			if QueteM03.circulaire_accessible(etat):
+				if not etat.a_indice(objet.id_indice):
+					return "Consulter le registre public"
+				if QueteM03.peut_ouvrir_p03(etat):
+					return "Comparer la circulaire au registre (P03)"
 	return objet.libelle
 
 
@@ -201,6 +213,8 @@ func interagir_avec(objet: Interactif) -> bool:
 				message.emit(QueteM03.CIRCULAIRE_GARDEE)
 				return false
 			return interactions.interagir_avec(objet, etat)
+		"registre":
+			return consulter_registre(objet)
 	return interactions.interagir_avec(objet, etat)
 
 
@@ -260,6 +274,24 @@ func attendre_creneau() -> bool:
 	return true
 
 
+## M03 : le registre public, sur la table de Pappel. Gardé tant que la consultation n'est pas ouverte ;
+## ensuite, on le lit (CL_HN01_registry), puis sa fiche de comparaison ouvre P03.
+func consulter_registre(objet: Interactif) -> bool:
+	if not QueteM03.circulaire_accessible(etat):
+		message.emit(QueteM03.REGISTRE_GARDE)
+		return false
+	if objet.id_indice != "" and not etat.a_indice(objet.id_indice):
+		return interactions.interagir_avec(objet, etat)
+	if not QueteM03.peut_ouvrir_p03(etat):
+		message.emit(QueteM03.REGISTRE_TAMPONNE)
+		return false
+	if en_conversation():
+		return false
+	formulaire_p03.demarrer()
+	_signaler_conversation()
+	return true
+
+
 ## P02 : pousser l'étagère. Ouvre le passage si les cadrans sont justes (M02 lancée).
 func pousser_etagere() -> bool:
 	if etat.a_drapeau("base_open") and QueteM02.passage_ferme(etat):
@@ -291,12 +323,22 @@ func parler(id_pnj: String) -> bool:
 # --- Conversation (dialogue ou formulaire), mêmes commandes partout ---------
 
 func en_conversation() -> bool:
-	return dialogues.en_cours() or formulaire.en_cours()
+	return dialogues.en_cours() or _formulaire_ouvert() != null
+
+
+## Formulaire d'énigme en cours (P01 ou P03 : mêmes méthodes), ou null.
+func _formulaire_ouvert() -> RefCounted:
+	if formulaire.en_cours():
+		return formulaire
+	if formulaire_p03.en_cours():
+		return formulaire_p03
+	return null
 
 
 func ligne_courante() -> Dictionary:
-	if formulaire.en_cours():
-		return formulaire.ligne()
+	var f: Variant = _formulaire_ouvert()
+	if f != null:
+		return f.ligne()
 	return dialogues.ligne()
 
 
@@ -311,15 +353,17 @@ func conversation_valider() -> bool:
 
 
 func conversation_avancer() -> bool:
-	var ok := formulaire.avancer() if formulaire.en_cours() else dialogues.avancer(etat)
-	if ok and formulaire.en_cours():
+	var f: Variant = _formulaire_ouvert()
+	var ok: bool = f.avancer() if f != null else dialogues.avancer(etat)
+	if ok and f != null and f.en_cours():
 		_signaler_conversation()
 	return ok
 
 
 func conversation_choisir(i: int) -> bool:
-	var ok := formulaire.choisir(i) if formulaire.en_cours() else dialogues.choisir(i, etat)
-	if ok and formulaire.en_cours():
+	var f: Variant = _formulaire_ouvert()
+	var ok: bool = f.choisir(i) if f != null else dialogues.choisir(i, etat)
+	if ok and f != null and f.en_cours():
 		_signaler_conversation()
 	return ok
 
@@ -334,6 +378,7 @@ func conversation_deplacer(sens: int) -> void:
 
 func conversation_interrompre() -> void:
 	formulaire.interrompre()
+	formulaire_p03.interrompre()
 	dialogues.interrompre()
 
 
@@ -351,6 +396,18 @@ func _sur_formulaire_termine(resolu: bool) -> void:
 		dialogues.demarrer("p01_voie", etat)
 	else:
 		_signaler_conversation()
+
+
+## P03 réussi : Pappel tamponne la fiche (dialogue p03_tampon), preuve HN01 au carnet et CP03A.
+## Fiche rendue (abandon) : rien n'est perdu, elle se rouvre au registre avec les réponses déjà données.
+func _sur_formulaire_p03_termine(resolu: bool) -> void:
+	if not resolu or not QueteM03.valider_p03(etat, formulaire_p03.niveau_aide):
+		_signaler_conversation()
+		return
+	interlocuteur = "npc_pappel"
+	dialogues.demarrer("p03_tampon", etat)
+	checkpoint("CP03A", QueteM03.POINT_BANC)
+	_sur_indice(QueteM03.PREUVE)
 
 
 ## Entrée dans une zone (ex. "barracks_06").

@@ -2059,7 +2059,27 @@ def circulaire_hn01():
     return _affiche("circulaire_hn01", 1004, (0, 512, 362, 1024), 0.21, 0.297, False)
 
 
-OBJETS_LOT10 = [avis_atelier, avis_cuisine, avis_administration, circulaire_hn01]
+def registre_public():
+    """Le registre public des avis (public_registry), ouvert à plat sur la table de Pappel : couverture de
+    cuir, deux blocs de pages, la double page de la planche affiches_m03 (« semaine passée » barrée à gauche,
+    « ce jour » à droite avec HN-01) et un signet. Origine au milieu du dessous, le haut des pages vers +y."""
+    hasard.seed(1005)
+    o = Objet("registre_public")
+    L, P = 0.44, 0.34
+    o.boite((0, 0, 0.002), (L + 0.024, P + 0.018, 0.004), "cuir", 0.0015)
+    for cote in (-1, 1):
+        o.boite((cote * (L / 4 + 0.001), 0, 0.0095), (L / 2 - 0.004, P - 0.002, 0.011), "papier", 0.001)
+    x0, y0, x1, y1 = (362, 512, 1024, 1024)
+    u0, u1 = x0 / ATLAS_M03, x1 / ATLAS_M03
+    v0, v1 = 1 - y1 / ATLAS_M03, 1 - y0 / ATLAS_M03
+    z = 0.0152
+    o.plan([(-L / 2, -P / 2, z), (L / 2, -P / 2, z), (L / 2, P / 2, z), (-L / 2, P / 2, z)],
+           [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "affiches_m03")
+    o.boite((0.05, -P / 2 - 0.02, 0.0045), (0.01, 0.05, 0.0008), "linge", 0.0)
+    return o
+
+
+OBJETS_LOT10 = [avis_atelier, avis_cuisine, avis_administration, circulaire_hn01, registre_public]
 
 
 OBJETS_LOT7 = [cadran, montant_cadrans, ventilateur, cadre_photo, carte_poeme, reduit_taupiniere, escalier_taupiniere,

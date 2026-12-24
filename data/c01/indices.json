@@ -83,5 +83,16 @@
 		"titre": "Circulaire à l'encre noire",
 		"texte": "Aucune signature. En tête, une Étoile et un code : HN-01. Dans un coin, un pictogramme : un cadran tout noir. « À compter de ce jour, le service du camp est modifié : appel avancé, rondes renforcées. »",
 		"mission": "M03"
+	},
+	"CL_HN01_registry": {
+		"titre": "Registre public des avis",
+		"texte": "Page « ce jour » : LN-07, Lune, Atelier (fermeture à la nuit) ; SL-03, Soleil, Cuisine (soupe, cuillères) ; HN-01, Étoile, Administration (appel, rondes). Page « semaine passée », tout est barré : SL-02, LN-06, HN-00.",
+		"mission": "M03"
+	},
+	"HN01": {
+		"titre": "Preuve HN-01 : l'origine de la circulaire",
+		"texte": "La circulaire vient de l'administration : même Étoile que l'avis de l'administration, et le registre public l'inscrit ce jour sous HN-01. Pappel a tamponné la fiche. Reste le cadran noir : personne ne sait ce qu'il veut dire.",
+		"mission": "M03",
+		"type": "preuve"
 	}
 }

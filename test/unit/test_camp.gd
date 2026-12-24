@@ -36,7 +36,8 @@ func test_entites_stables_presentes() -> void:
 	for id in ["npc_kranz", "npc_enzo", "npc_storekeeper", "npc_olek", "npc_ada", "npc_pappel",
 			"notice_assignment", "registry_equipment", "crate_P3", "counter_form",
 			"bed_6_1", "bed_6_2", "bed_6_3", "locker_K12", "cabinet_pivot", "poem_enzo", "photo_canteen",
-			"bench_wait", "npc_boulon", "notice_workshop", "notice_kitchen", "notice_admin", "circular_HN01"]:
+			"bench_wait", "npc_boulon", "notice_workshop", "notice_kitchen", "notice_admin", "circular_HN01",
+			"public_registry", "npc_kessel"]:
 		assert_not_null(camp.find_child(id, true, false), id)
 
 
@@ -52,7 +53,7 @@ func test_les_indices_de_m01_a_m03_sont_dans_le_camp() -> void:
 			assert_true(Jeu.donnees.a_indice(o.id_indice), o.id_indice)
 			indices.append(o.id_indice)
 	indices.sort()
-	assert_eq(indices, ["CL_BED", "CL_BOARD", "CL_CHEST", "CL_EVIDENCE", "CL_EXIT", "CL_FAN", "CL_HN01_circular", "CL_LOCKER",
+	assert_eq(indices, ["CL_BED", "CL_BOARD", "CL_CHEST", "CL_EVIDENCE", "CL_EXIT", "CL_FAN", "CL_HN01_circular", "CL_HN01_registry", "CL_LOCKER",
 		"CL_MAP", "CL_NOTICE_ADMIN", "CL_NOTICE_KITCHEN", "CL_NOTICE_WORKSHOP", "CL_PACK", "CL_PHOTO", "CL_POEM", "CL_SHELF"])
 
 

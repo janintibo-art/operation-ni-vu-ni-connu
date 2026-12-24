@@ -55,6 +55,7 @@ const TAILLES := {
 	"avis_cuisine": Vector3(0.42, 0.6, 0.01),
 	"avis_administration": Vector3(0.42, 0.6, 0.01),
 	"circulaire_hn01": Vector3(0.21, 0.0, 0.3),
+	"registre_public": Vector3(0.46, 0.015, 0.39),
 }
 ## Objets dont l'origine n'est pas au sol (fenêtre : centre de l'ouverture ; toit : haut des murs ;
 ## tableaux, plan et avis punaisés : milieu du dos).
@@ -148,7 +149,7 @@ func test_le_camp_utilise_les_objets() -> void:
 			"Cloture_0_0", "PortailModele", "Toit", "PorteModele", "PlancheEnseigne", "TableauMissions",
 			"TableauPreuves", "PlanTaupiniere", "Coffre", "EchelleService", "TrappeService", "Pupitre",
 			"service_book", "cup", "blanket", "place_service_book", "place_cup", "place_blanket", "TablePappel", "Avis_1",
-			"Avis_2", "Avis_3", "Circulaire", "bench_wait", "BancCour"]:
+			"Avis_2", "Avis_3", "Circulaire", "bench_wait", "BancCour", "RegistrePublic"]:
 		var n := camp.find_child(nom, true, false)
 		assert_not_null(n, nom)
 		if n:

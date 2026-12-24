@@ -1174,8 +1174,9 @@ func _accessoires() -> void:
 
 ## Zone d'affichage (camp_notice_zone, M03) devant l'administration : le tableau des avis en trois secteurs
 ## (Atelier/Lune, Cuisine/Soleil, Administration/Étoile : notes du carnet), la table de Pappel (il s'y
-## poste avec M03, la circulaire y apparaît), le banc d'attente du créneau public (voie B) et la zone où
-## l'on entend Pappel annoncer la circulaire. Aucun tirage dans `hasard` (les suivants ne bougent pas).
+## poste avec M03, la circulaire et le registre public y apparaissent), le banc d'attente du créneau
+## public (voie B), la zone où l'on entend Pappel annoncer la circulaire, et le colonel von Kessel, qui ne
+## sort de l'administration qu'après P03. Aucun tirage dans `hasard` (les suivants ne bougent pas).
 func _zone_avis() -> void:
 	var g := _groupe("camp_notice_zone")
 	var c := Vector3(-3, 0, -14)
@@ -1195,11 +1196,11 @@ func _zone_avis() -> void:
 		t.outline_size = 0
 		t.double_sided = false
 		_interactif(g, String(s[0]), String(s[4]), Vector3(x, 1.45, c.z + 0.16), Vector3(0.62, 0.8, 0.3), String(s[3]))
-	# La table de Pappel, à l'est du tableau, tiroir de son côté ; un chevalet annonce le créneau public.
+	# La table de Pappel, à l'est du tableau, tiroir de son côté ; un chevalet, au fond, annonce le créneau public.
 	var table := Vector3(-0.6, 0, -13.35)
 	_objet(g, "TablePappel", "pupitre", table, 180.0, Vector3(1.1, 0.76, 0.55))
-	_deco(g, "Chevalet", _pave(Vector3(0.32, 0.15, 0.006)), table + Vector3(0.28, 0.84, 0.12), "papier")
-	var ch := _texte(g, "TexteChevalet", table + Vector3(0.28, 0.84, 0.124), "CONSULTATION\nPUBLIQUE : 16 h", 26, 0.0, Color(0.13, 0.11, 0.09))
+	_deco(g, "Chevalet", _pave(Vector3(0.32, 0.15, 0.006)), table + Vector3(0.3, 0.84, -0.2), "papier")
+	var ch := _texte(g, "TexteChevalet", table + Vector3(0.3, 0.84, -0.196), "CONSULTATION\nPUBLIQUE : 16 h", 26, 0.0, Color(0.13, 0.11, 0.09))
 	ch.pixel_size = 0.00085
 	ch.outline_size = 0
 	ch.double_sided = false
@@ -1214,6 +1215,17 @@ func _zone_avis() -> void:
 	# Zone large, jusqu'au bord de la table : on la vise aussi en regardant presque à ses pieds.
 	_interactif(circ, "circular_HN01", "Circulaire (sous la garde de Pappel)", Vector3(0, 0.08, 0.06), Vector3(0.4, 0.2, 0.54),
 		"CL_HN01_circular", "circulaire", "Lire")
+	# Le registre public (S13), ouvert à côté de la circulaire : même garde, même consultation. Une fois lu,
+	# sa fiche de comparaison ouvre P03.
+	var reg := Node3D.new()
+	reg.name = "public_registry"
+	reg.set_script(load("res://scripts/decor/visible_selon_etat.gd"))
+	reg.set("drapeau", "M03_lancee")
+	reg.position = table + Vector3(0.27, 0.761, 0.05)
+	g.add_child(reg)
+	_objet(reg, "RegistrePublic", "registre_public", Vector3.ZERO, 4.0)
+	_interactif(reg, "public_registry", "Registre public (sous la garde de Pappel)", Vector3(0, 0.07, 0.02), Vector3(0.5, 0.18, 0.46),
+		"CL_HN01_registry", "registre", "Consulter")
 	# Pappel quitte la cour pour sa table dès qu'Ada a lancé M03 (le joueur est alors à la Taupinière).
 	var poste := Marker3D.new()
 	poste.name = "poste_pappel_avis"
@@ -1224,6 +1236,21 @@ func _zone_avis() -> void:
 	poste.set("pnj", poste.get_path_to(racine.get_node("camp_cour/npc_pappel")))
 	poste.set("drapeau", "M03_lancee")
 	poste.set("couche", 1)
+	# Le colonel von Kessel ne sort de l'administration qu'après P03 (S13) : il passe près de la table de
+	# Pappel, se vante, Pappel lui répond, puis il se poste devant la porte de l'administration
+	# (PassagePnj ; caché avant, et le joueur garde la main pendant la scène).
+	var depart := Vector3(4.0, 0, -15.3)
+	_pnj(g, "npc_kessel", "kessel", depart, 0.0)
+	var passage := Node3D.new()
+	passage.name = "passage_kessel"
+	passage.set_script(load("res://scripts/decor/passage_pnj.gd"))
+	g.add_child(passage)
+	passage.set("pnj", passage.get_path_to(g.get_node("npc_kessel")))
+	passage.set("points", PackedVector3Array([depart, Vector3(0.9, 0, -12.9), Vector3(2.6, 0, -15.3)]))
+	passage.set("arret", 1)
+	passage.set("cap_arret", 115.0)
+	passage.set("cap_poste", 180.0)
+	passage.set("repliques", PackedStringArray([QueteM03.KESSEL_PASSE, QueteM03.PAPPEL_REPOND]))
 	# Le banc d'attente (voie B), face au tableau ; après l'attente, le joueur est debout à côté, face à Pappel.
 	var banc := _objet(g, "bench_wait", "banc", Vector3(-3.4, 0, -10.9), 0.0, Vector3(2.2, 0.46, 0.35))
 	_interactif(banc, "bench_wait", "Banc d'attente", Vector3(0, 0.5, 0), Vector3(2.2, 0.7, 0.7), "", "banc", "Attendre")

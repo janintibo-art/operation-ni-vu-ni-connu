@@ -196,7 +196,11 @@ func _maj_invite() -> void:
 
 
 func _sur_indice(id: String) -> void:
-	var quoi := "Noté au carnet" if Jeu.donnees.est_note(id) else "Indice noté au carnet"
+	var quoi := "Indice noté au carnet"
+	if Jeu.donnees.est_note(id):
+		quoi = "Noté au carnet"
+	elif Jeu.donnees.est_preuve(id):
+		quoi = "Preuve notée au carnet"
 	afficher_notification("%s : %s\n%s" % [quoi, Jeu.donnees.titre_indice(id), Jeu.donnees.texte_indice(id)])
 	_maj_carnet()
 	_maj_invite()

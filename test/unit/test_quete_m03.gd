@@ -218,7 +218,7 @@ func test_la_circulaire_reste_gardee_puis_se_lit() -> void:
 	assert_string_contains(Jeu.donnees.texte_indice(QueteM03.CIRCULAIRE), "HN-01")
 	assert_string_contains(Jeu.donnees.texte_indice(QueteM03.CIRCULAIRE), "cadran tout noir")
 	assert_eq(QueteM03.etape(Jeu.etat), "M03.30")
-	assert_eq(Jeu.objectif(), "Comparer la circulaire aux trois avis.")
+	assert_eq(Jeu.objectif(), "Comparer la circulaire aux trois avis et au registre public, sur la table de Pappel.")
 	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_m03_circulaire")
 
 

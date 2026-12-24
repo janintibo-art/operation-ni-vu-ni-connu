@@ -28,3 +28,13 @@ func test_la_mission_en_cours_d_abord() -> void:
 	seul.ajouter_indice("CL_BED")
 	assert_false(Carnet.texte(seul, DonneesJeu.charger()).contains("Autres pages"), "une seule mission : pas de séparation")
 
+
+func test_la_preuve_en_tete_des_pages_de_la_mission() -> void:
+	var e := EtatJeu.new()
+	for d in ["M01_done", "M02_done", "olek_tableau_M02", "M03_lancee"]:
+		e.definir_drapeau(d)
+	for i in ["CL_NOTICE_KITCHEN", "CL_HN01_circular", "HN01"]:
+		e.ajouter_indice(i)
+	var t := Carnet.texte(e, DonneesJeu.charger())
+	assert_lt(t.find("Preuve HN-01"), t.find("Avis de la cuisine"), "la preuve d'abord, puis les indices qui y ont mené")
+

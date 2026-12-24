@@ -8,8 +8,11 @@ extends SceneTree
 ## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z ;
 ## "vitrine_ids" choisit d'autres personnages),
 ## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
-## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte),
-## "puis_avancer" (lignes à passer après les réponses), "prendre" (objet de l'inspection en main),
+## "p01" (ouvre le formulaire du guichet), "p03" (ouvre la fiche de comparaison du registre public),
+## "repondre" (réponses à donner, par texte),
+## "puis_avancer" (lignes à passer après les réponses), "etapes" (suite de réponses par texte, « + »
+## pour passer une ligne sans choix), "prendre" (objet de l'inspection en main),
+## "passage" (secondes de la scène du passage de Kessel à faire défiler avant la photo),
 ## "devant" (id d'un PNJ : le joueur se place à 1,8 m devant lui, tourné vers lui, avant de lui parler ;
 ## utile pour un PNJ qui marche),
 ## "pause" (ouvre le menu de pause ; valeur « options » pour ses options),
@@ -33,6 +36,9 @@ const M02_FINIE := M02_INSPECTION + ["range_service_book", "range_cup", "range_b
 	"M02_retour_base", "parle_ada_M02_fin", "olek_tableau_M02"]
 const M03_LANCEE := M02_FINIE + ["M03_lancee", "circulaire_annoncee"]
 const AVIS_M03 := ["CL_NOTICE_WORKSHOP", "CL_NOTICE_KITCHEN", "CL_NOTICE_ADMIN"]
+## M03, partie 2 : consultation ouverte, avis et circulaire lus.
+const M03_CONSULTATION := M03_LANCEE + ["circulaire_accessible"]
+const LUS_M03 := NOTES_BASE + AVIS_M03 + ["CL_HN01_circular"]
 const VUES := {
 	"camp": [
 		{"nom": "01_arrivee", "pos": Vector3(0, 0, 26), "lacet": 0.0, "tangage": 0.0},
@@ -120,6 +126,15 @@ const VUES := {
 		{"nom": "94_m03_circulaire", "pos": Vector3(-0.78, 0, -12.6), "lacet": 0.0, "tangage": -55.0, "sans_aide": true, "drapeaux": M03_LANCEE + ["circulaire_accessible"], "indices": NOTES_BASE + AVIS_M03, "interagir": true},
 		{"nom": "95_m03_fiche_sur_le_poteau", "pos": Vector3(-18.9, -3.4, 8.6), "lacet": 18.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE, "indices": NOTES_BASE},
 		{"nom": "96_m03_carnet", "pos": Vector3(-0.4, 0, -9.3), "lacet": 16.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE + ["circulaire_accessible"], "indices": NOTES_BASE + AVIS_M03 + ["CL_HN01_circular"], "carnet": true},
+		{"nom": "97_m03_registre_public", "pos": Vector3(-0.33, 0, -12.75), "lacet": 0.0, "tangage": -62.0, "sans_aide": true, "drapeaux": M03_CONSULTATION, "indices": LUS_M03, "interagir": true},
+		{"nom": "98_m03_fiche_de_comparaison", "pos": Vector3(-0.33, 0, -12.6), "lacet": 0.0, "tangage": -50.0, "sans_aide": true, "drapeaux": M03_CONSULTATION, "indices": LUS_M03 + ["CL_HN01_registry"], "interagir": true},
+		{"nom": "99_m03_pappel_refuse", "pos": Vector3(-0.33, 0, -12.2), "lacet": -8.0, "tangage": -10.0, "sans_aide": true, "drapeaux": M03_CONSULTATION, "indices": LUS_M03 + ["CL_HN01_registry"], "p03": true, "etapes": ["Avis de la cuisine", "HN-01"]},
+		{"nom": "100_m03_aide_solution", "pos": Vector3(-0.33, 0, -12.2), "lacet": -8.0, "tangage": -10.0, "sans_aide": true, "drapeaux": M03_CONSULTATION, "indices": LUS_M03 + ["CL_HN01_registry"], "p03": true, "etapes": ["Demander de l'aide", "+", "Demander de l'aide", "+", "Demander de l'aide"]},
+		{"nom": "101_m03_tampon_de_pappel", "pos": Vector3(-0.33, 0, -12.2), "lacet": -8.0, "tangage": -10.0, "sans_aide": true, "drapeaux": M03_CONSULTATION, "indices": LUS_M03 + ["CL_HN01_registry"], "p03": true, "etapes": ["Avis de l'administration", "HN-01"]},
+		{"nom": "102_m03_kessel_se_vante", "pos": Vector3(-1.0, 0, -11.4), "lacet": -50.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "passage": 4.6},
+		{"nom": "103_m03_pappel_repond", "pos": Vector3(-1.0, 0, -11.4), "lacet": -50.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "passage": 8.2},
+		{"nom": "104_m03_kessel_initiative", "pos": Vector3(2.6, 0, -13.5), "lacet": 0.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01", "kessel_passe"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "devant": "npc_kessel", "parler": "npc_kessel", "repondre": ["Pourquoi l'appel est-il avancé ?"]},
+		{"nom": "105_m03_carnet_preuve", "pos": Vector3(-0.4, 0, -9.3), "lacet": 16.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01", "kessel_passe"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "carnet": true},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -187,9 +202,9 @@ func _lancer() -> void:
 		# Pas de notification laissée par la vue précédente.
 		scene.afficher_notification("")
 		joueur.mettre_a_jour_cible()
-		if jeu.en_conversation() and not (vue.has("parler") or vue.has("p01")):
+		if jeu.en_conversation() and not (vue.has("parler") or vue.has("p01") or vue.has("p03")):
 			jeu.conversation_interrompre()
-		if vue.has("drapeaux") or vue.has("parler") or vue.has("p01"):
+		if vue.has("drapeaux") or vue.has("parler") or vue.has("p01") or vue.has("p03"):
 			jeu.nouvelle_partie()
 			jeu.sauvegarde_active = false
 			for d in vue.get("drapeaux", []):
@@ -231,12 +246,31 @@ func _lancer() -> void:
 			f.id_action = "p01"
 			jeu.interagir_avec(f)
 			f.free()
+		if vue.get("p03", false):
+			var r := Interactif.new()
+			r.id_entite = "public_registry"
+			r.id_action = "registre"
+			r.id_indice = "CL_HN01_registry"
+			jeu.interagir_avec(r)
+			r.free()
 		for r in vue.get("repondre", []):
 			var l: Dictionary = jeu.ligne_courante()
 			if l.choix.has(r):
 				jeu.conversation_choisir(l.choix.find(r))
 		for i in vue.get("puis_avancer", 0):
 			jeu.conversation_avancer()
+		for e: String in vue.get("etapes", []):
+			if e == "+":
+				jeu.conversation_avancer()
+			else:
+				var l: Dictionary = jeu.ligne_courante()
+				if l.get("choix", []).has(e):
+					jeu.conversation_choisir(l.choix.find(e))
+		if vue.has("passage"):
+			# Sans nommer la classe PassagePnj : ce script est compilé avant les autoloads (Jeu).
+			var passage: Node = scene.find_child("passage_kessel", true, false)
+			for i in int(round(float(vue.passage) * 10.0)):
+				passage.call("avancer_temps", 0.1)
 		if vue.get("carnet", false):
 			scene.basculer_carnet()
 		var diag: CanvasLayer = root.get_node("Diagnostic")

@@ -43,6 +43,12 @@ func est_note(id: String) -> bool:
 	return String(indices.get(id, {}).get("type", "")) == "note"
 
 
+## Une preuve (« type » : « preuve ») est la conclusion d'une énigme (ex. HN01, gagnée avec P03) :
+## c'est elle qu'on classe ensuite sur la table des preuves de la Taupinière.
+func est_preuve(id: String) -> bool:
+	return String(indices.get(id, {}).get("type", "")) == "preuve"
+
+
 ## Vérifie que chaque indice a un titre et un texte non vides.
 func valider() -> Array[String]:
 	var e: Array[String] = []

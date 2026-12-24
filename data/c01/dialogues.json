@@ -1,5 +1,5 @@
 {
-	"_note": "Dialogues de M01, M02 et M03 (docs/conception/06_Chapitre_01_implementation.md, S01 à S12 pour l'instant). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix.",
+	"_note": "Dialogues de M01, M02 et M03 (docs/conception/06_Chapitre_01_implementation.md, S01 à S13 pour l'instant). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix.",
 	"kranz_accueil": {
 		"debut": "l1",
 		"lignes": {
@@ -408,7 +408,7 @@
 	"ada_m03_circulaire": {
 		"debut": "l1",
 		"lignes": {
-			"l1": {"locuteur": "Ada", "texte": "Une circulaire sans signature, avec une Étoile et un cadran noir ? Comparez-la aux trois avis. Celui qui lui ressemble, c'est celui qu'elle a déclenché."}
+			"l1": {"locuteur": "Ada", "texte": "Une circulaire sans signature, avec une Étoile et un cadran noir ? Comparez-la aux trois avis, et au registre de Pappel. Celui qui lui ressemble, c'est celui qu'elle a déclenché."}
 		}
 	},
 	"olek_m03": {
@@ -476,7 +476,47 @@
 	"pappel_consultation": {
 		"debut": "l1",
 		"lignes": {
-			"l1": {"locuteur": "Cpl Pappel", "texte": "Lisez, lisez. Sur place : la circulaire ne quitte pas la table. C'est le règlement. Je viens de l'écrire."}
+			"l1": {"locuteur": "Cpl Pappel", "texte": "Lisez, lisez. Sur place : la circulaire ne quitte pas la table. C'est le règlement. Je viens de l'écrire.", "suivant": "l2"},
+			"l2": {"locuteur": "Cpl Pappel", "texte": "Le registre public est à côté : tout ce qui s'affiche dans ce camp y est inscrit. Et sa fiche de comparaison est gratuite. Pour l'instant."}
+		}
+	},
+	"p03_tampon": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Cpl Pappel", "texte": "Avis de l'administration, ligne HN-01... Ça concorde ! Ça concorde de partout !", "suivant": "l2"},
+			"l2": {"locuteur": "", "texte": "Pappel tamponne la fiche. Puis le registre. Puis, dans l'élan, la table.", "suivant": "l3"},
+			"l3": {"locuteur": "Cpl Pappel", "texte": "Gardez la fiche, j'ai le double. J'ai toujours le double."}
+		}
+	},
+	"pappel_hn01": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Cpl Pappel", "texte": "HN-01, tamponné et classé. Une belle journée pour l'administration ! Remarquez, elles le sont toutes."}
+		}
+	},
+	"kessel_m03": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Col von Kessel", "texte": "Un prisonnier qui lit les avis ? Excellent. Le camp est mieux organisé depuis ce matin. Grâce à moi.", "choix": [
+				{"texte": "Pourquoi l'appel est-il avancé ?", "suivant": "l2a"},
+				{"texte": "Félicitations, mon colonel.", "suivant": "l2b"}
+			]},
+			"l2a": {"locuteur": "Col von Kessel", "texte": "Pourquoi ? Parce que c'est écrit. Et c'est écrit parce que... c'est une initiative de mon initiative !", "suivant": "l3"},
+			"l2b": {"locuteur": "Col von Kessel", "texte": "Merci. Je me félicite aussi, régulièrement. C'est très mérité.", "suivant": "l3"},
+			"l3": {"locuteur": "Col von Kessel", "texte": "Rompez. Et relisez les avis : c'est un ordre."}
+		}
+	},
+	"enzo_m03_fin": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "HN-01 ? On dirait le nom d'un cheval de course. Un cheval qui ne gagne jamais, mais qui arrive toujours à l'heure."}
+		}
+	},
+	"ada_m03_preuve": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "HN-01, l'administration. C'est donc de là que vient la circulaire.", "suivant": "l2"},
+			"l2": {"locuteur": "Ada", "texte": "Gardez cette page bien au chaud dans votre carnet. On va la classer comme il faut."}
 		}
 	},
 	"kranz_m03": {
