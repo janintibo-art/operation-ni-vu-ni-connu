@@ -1,14 +1,15 @@
 class_name PanneauConversation
 extends PanelContainer
 ## Affiche la conversation en cours (dialogue ou formulaire P01) en bas de l'écran.
-## Commandes : E / A / clic = suite ou réponse surlignée ; molette ou croix
-## haut/bas = changer de réponse ; touches 1 à 4 = réponse directe ;
+## Commandes : E / A / clic = suite ou réponse surlignée (ou la touche choisie dans les options) ;
+## molette ou croix haut/bas = changer de réponse ; touches 1 à 4 = réponse directe ;
 ## clic sur une réponse ; Échap / Start = interrompre.
 
 var locuteur: Label
 var texte: Label
 var liste_choix: VBoxContainer
 var suite: Label
+var _fond: StyleBoxFlat
 var _souris_capturee_avant := false
 
 
@@ -25,13 +26,13 @@ func _init() -> void:
 	offset_bottom = -170
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.1, 0.085, 0.06, 0.92)
-	fond.border_color = Color(0.74, 0.5, 0.33)
-	fond.border_width_top = 3
-	fond.set_corner_radius_all(6)
-	fond.set_content_margin_all(18)
-	add_theme_stylebox_override("panel", fond)
+	_fond = StyleBoxFlat.new()
+	_fond.bg_color = Color(0.1, 0.085, 0.06, 0.92)
+	_fond.border_color = Color(0.74, 0.5, 0.33)
+	_fond.border_width_top = 3
+	_fond.set_corner_radius_all(6)
+	_fond.set_content_margin_all(18)
+	add_theme_stylebox_override("panel", _fond)
 	var boite := VBoxContainer.new()
 	boite.add_theme_constant_override("separation", 8)
 	add_child(boite)
@@ -50,7 +51,7 @@ func _init() -> void:
 	boite.add_child(liste_choix)
 	suite = Label.new()
 	suite.name = "Suite"
-	suite.text = "[E] / [A]  continuer"
+	suite.text = ControlesJeu.invite(ControlesJeu.INTERAGIR) + "  continuer"
 	suite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	suite.add_theme_font_size_override("font_size", 18)
 	suite.modulate = Color(1, 1, 1, 0.7)
@@ -89,9 +90,16 @@ func afficher(l: Dictionary) -> void:
 		b.pressed.connect(func() -> void: Jeu.conversation_choisir(i))
 		liste_choix.add_child(b)
 	suite.visible = choix.is_empty()
+	suite.text = ControlesJeu.invite(ControlesJeu.INTERAGIR) + "  continuer"
 	# Souris libre pour cliquer une réponse.
 	if not choix.is_empty() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## « Textes sur fond sombre » : panneau opaque et rappel des touches moins pâle.
+func regler_contraste(contraste: bool) -> void:
+	_fond.bg_color.a = 1.0 if contraste else 0.92
+	suite.modulate = Color(1, 1, 1, 0.95 if contraste else 0.7)
 
 
 func _input(event: InputEvent) -> void:

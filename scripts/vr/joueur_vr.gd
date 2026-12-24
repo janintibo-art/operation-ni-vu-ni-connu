@@ -4,8 +4,9 @@ extends CharacterBody3D
 ## - main de déplacement (la gauche, ou la droite si l'on est gaucher) : marcher au stick dans la
 ##   direction du regard, ou viser une téléportation (pousser le stick vers l'avant, relâcher pour y
 ##   aller, le tirer en arrière pour annuler) ;
-## - main dominante : rayon de visée et gâchette, stick pour tourner par crans (30° par défaut) ou en
-##   continu, et pour choisir une réponse pendant une conversation.
+## - main dominante : rayon de visée et gâchette (ou poignée, au choix), stick pour tourner par crans
+##   (30° par défaut) ou en continu, et pour choisir une réponse pendant une conversation ;
+## - bouton du haut de la main de déplacement (Y à gauche, B à droite) : ouvrir ou fermer le carnet.
 ## Confort (doc 05, recette T03, T04, T35) : pas de roulis, aucun mouvement de caméra imposé, vignette
 ## pendant les déplacements au stick, vitesse réglable, jeu assis (hauteur des yeux recalée sur un adulte
 ## debout), rien ne bouge pendant une pause ni après, tant que les sticks ne sont pas revenus au repos,
@@ -13,6 +14,10 @@ extends CharacterBody3D
 
 ## Après chaque téléportation (le niveau fait un bref fondu au noir).
 signal teleporte(depuis: Vector3, vers: Vector3)
+## Bouton du carnet (le niveau l'ouvre ou le ferme).
+signal carnet_demande
+## L'objet visé par la main dominante change (null : plus rien).
+signal cible_changee(objet: Interactif)
 
 ## Hauteur des yeux visée en jeu assis (m) : celle d'un adulte debout.
 const HAUTEUR_YEUX := 1.6
@@ -44,6 +49,9 @@ enum Visee { REPOS, VISE, ANNULEE }
 ## Main dominante gauche : le rayon et la rotation passent à gauche, la marche à droite.
 @export var gaucher := false:
 	set = regler_gaucher
+## Bouton qui examine et fait avancer les conversations : « trigger_click » ou « grip_click »
+## (réglage « VR : bouton pour examiner », pour qui serre mieux la poignée que la gâchette).
+@export var bouton_action := "trigger_click"
 
 @onready var origine: XROrigin3D = $XROrigin3D
 @onready var camera: XRCamera3D = $XROrigin3D/XRCamera3D
@@ -137,8 +145,14 @@ func lire_stick(main: XRController3D) -> Vector2:
 
 
 func _sur_bouton(nom: String, main: XRController3D) -> void:
-	# En pause, la gâchette sert au menu ; et seule la main dominante interagit.
-	if nom != "trigger_click" or main != main_pointeur() or get_tree().paused:
+	# En pause, les boutons servent au menu.
+	if get_tree().paused:
+		return
+	if nom == "by_button" and main == main_deplacement():
+		carnet_demande.emit()
+		return
+	# Seule la main dominante interagit, avec le bouton choisi.
+	if nom != bouton_action or main != main_pointeur():
 		return
 	if Jeu.en_conversation():
 		Jeu.conversation_valider()
@@ -149,12 +163,15 @@ func _sur_bouton(nom: String, main: XRController3D) -> void:
 ## Rayon de la main dominante : l'objet visé est signalé par un point.
 func mettre_a_jour_cible() -> void:
 	rayon.force_raycast_update()
+	var avant := cible
 	cible = null
 	if rayon.is_colliding() and rayon.get_collider() is Interactif:
 		cible = rayon.get_collider()
 	pointeur.visible = cible != null
 	if cible != null:
 		pointeur.global_position = rayon.get_collision_point()
+	if cible != avant:
+		cible_changee.emit(cible)
 
 
 func _physics_process(delta: float) -> void:

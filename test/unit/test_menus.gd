@@ -44,19 +44,16 @@ func test_menu_principal_sans_partie_saute_continuer() -> void:
 
 func test_options_changent_les_reglages() -> void:
 	var r := Reglages.new()
-	var o := MenuListe.options(r, false)
+	var o := MenuListe.sous_menu("options_affichage", r, false)
 	var recu := [0]
 	o.reglage_change.connect(func() -> void: recu[0] += 1)
-	o.selection = 4
-	assert_eq(o.entrees[4].reglage, "noms_pnj")
+	o.selection = 2
+	assert_eq(o.entrees[2].reglage, "noms_pnj")
 	assert_eq(o.valider(), "", "un réglage avance d'un cran au lieu de valider")
 	assert_false(r.valeurs.noms_pnj)
 	assert_eq(recu[0], 1)
-	var ids := []
-	for e in MenuListe.options(r, true).entrees:
-		ids.append(e.id)
-	assert_has(ids, "reglage:vr_rotation")
-	assert_does_not_have(ids, "reglage:sensibilite", "pas de souris en VR")
+	assert_has(MenuListe.cles_options(true), "vr_rotation")
+	assert_does_not_have(MenuListe.cles_options(true), "sensibilite", "pas de souris en VR")
 
 
 func test_pause_dans_le_camp() -> void:
@@ -69,8 +66,9 @@ func test_pause_dans_le_camp() -> void:
 	assert_eq(camp.menu.liste.titre, "Pause")
 	camp._sur_choix_menu("options")
 	assert_eq(camp.menu.liste.titre, "Options")
-	camp._sur_retour_menu()
+	camp.menu.revenir()
 	assert_eq(camp.menu.liste.titre, "Pause", "Retour ramène à la pause")
+	assert_eq(camp.menu.liste.entrees[camp.menu.liste.selection].id, "options", "sur l'entrée Options")
 	camp._sur_choix_menu("reprendre")
 	assert_false(get_tree().paused)
 	assert_false(camp.menu.ouvert)

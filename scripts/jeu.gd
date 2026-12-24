@@ -83,11 +83,17 @@ func _ready() -> void:
 	dialogues.checkpoint_demande.connect(checkpoint)
 	var args := OS.get_cmdline_args()
 	sauvegarde_active = not args.has("-s") and not args.has("--script") and Diagnostic.duree_demandee(OS.get_cmdline_user_args()) <= 0.0
+	# Tests et captures : réglages d'origine, quoi que contienne options.cfg sur cette machine (touches
+	# changées, grands textes...), pour des résultats identiques partout.
+	if args.has("-s") or args.has("--script"):
+		reglages = Reglages.new()
 	if sauvegarde_active and not OS.get_cmdline_user_args().has("--nouvelle-partie") and sauvegardes.existe(SLOT_AUTO):
 		var charge := sauvegardes.charger(SLOT_AUTO)
 		if charge != null:
 			etat = charge
 	reglages.appliquer_systeme()
+	# La taille des textes dépend de celle de la fenêtre (plein écran, fenêtre redimensionnée).
+	get_tree().root.size_changed.connect(func() -> void: reglages.appliquer_echelle())
 
 
 ## Repart d'un état neuf (tests, nouvelle partie).

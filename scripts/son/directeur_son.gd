@@ -6,8 +6,13 @@ extends Node
 ## - le bruit des objets qu'il utilise (Jeu.interaction), de ce qu'il prend et pose, des passages ;
 ## - les conversations : petit son à chaque réplique et à chaque réponse surlignée, et le bruit qu'une
 ##   réplique demande (clé « son » des dialogues : tampon, punaise...) ;
-## - les indices notés (désactivable : réglage « son des notifications ») et les fins de mission.
+## - les indices notés (désactivable : réglage « son des notifications ») et les fins de mission ;
+## - les sous-titres des bruits qui apprennent quelque chose (BanqueSons.SOUS_TITRES) : le niveau les
+##   affiche si le réglage est activé (signal sous_titres_change).
 ## Rien n'est indispensable : tout ce que le son signale est aussi écrit à l'écran.
+
+## Texte des sous-titres à afficher (une ligne par bruit récent ; « » : plus rien).
+signal sous_titres_change(texte: String)
 
 ## Tous les combien (s) on regarde où est le joueur.
 const PERIODE_LIEU := 0.3
@@ -19,6 +24,11 @@ const VOIX_2D := 6
 const VOIX_3D := 6
 ## Sons joués récemment (tests et diagnostic), du plus ancien au plus récent.
 const TAILLE_HISTORIQUE := 24
+## Sous-titres : deux bruits à la fois au plus, chacun au moins DUREE_SOUS_TITRE secondes (ou la durée
+## du son et une seconde) ; rien pour un bruit trop loin pour être entendu.
+const SOUS_TITRES_MAX := 2
+const DUREE_SOUS_TITRE := 3.0
+const PORTEE_SOUS_TITRES := 15.0
 
 var joueur: Node3D
 ## Zone de la Taupinière (même zone que l'éclairage de la base).
@@ -41,6 +51,11 @@ var _ligne := ""
 var _ligne_avait_des_choix := false
 var _selection := 0
 var _en_main := ""
+## Sous-titres affichés : [{texte, reste}], du plus ancien au plus récent.
+var _sous_titres: Array[Dictionary] = []
+## Sources sous-titrées (nom -> nœud) et celles déjà annoncées pendant ce passage.
+var _sources := {}
+var _sources_annoncees := {}
 
 
 func _init() -> void:
@@ -50,6 +65,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_to_group(BanqueSons.GROUPE_SOUS_TITRES)
 	_hasard.seed = 47
 	for l: String in BanqueSons.AMBIANCE_DU_LIEU:
 		var a := AudioStreamPlayer.new()
@@ -83,6 +99,11 @@ func _ready() -> void:
 	Jeu.passage_demande.connect(_sur_passage)
 	Jeu.fin_annoncee.connect(_sur_fin)
 	_en_main = Jeu.en_main
+	if get_parent():
+		for nom in BanqueSons.SOUS_TITRES_SOURCES:
+			var source := get_parent().find_child(nom, true, false)
+			if source is AudioStreamPlayer3D:
+				_sources[nom] = source
 	changer_de_lieu(lieu_actuel(), true)
 	for l: String in _ambiances:
 		if _ambiances[l].stream != null:
@@ -96,6 +117,8 @@ func _process(delta: float) -> void:
 		var l := lieu_actuel()
 		if l != lieu:
 			changer_de_lieu(l)
+		_ecouter_sources()
+	_vieillir_sous_titres(delta)
 
 
 func _physics_process(_delta: float) -> void:
@@ -158,6 +181,7 @@ func jouer(id: String, volume_db := 0.0, hauteur := 1.0) -> void:
 	v.pitch_scale = hauteur
 	v.play()
 	_noter(id)
+	sous_titrer(id)
 
 
 ## Joue un son à un endroit du monde (objets du décor).
@@ -172,6 +196,63 @@ func jouer_a(id: String, position: Vector3) -> void:
 	v.pitch_scale = _hasard.randf_range(0.97, 1.03)
 	v.play()
 	_noter(id)
+	sous_titrer(id, position)
+
+
+## Sous-titre d'un bruit (s'il en a un), sauf s'il vient de trop loin pour être entendu. Appelé aussi
+## par les objets qui jouent eux-mêmes leur son (groupe BanqueSons.GROUPE_SOUS_TITRES).
+func sous_titrer(id: String, position: Variant = null) -> void:
+	var t := String(BanqueSons.SOUS_TITRES.get(id, ""))
+	if t == "":
+		return
+	if position is Vector3 and joueur and is_instance_valid(joueur) and joueur.is_inside_tree() \
+			and joueur.global_position.distance_to(position) > PORTEE_SOUS_TITRES:
+		return
+	var f := BanqueSons.flux(id)
+	ajouter_sous_titre(t, maxf(DUREE_SOUS_TITRE, (f.get_length() if f else 0.0) + 1.0))
+
+
+func ajouter_sous_titre(texte: String, duree: float) -> void:
+	_sous_titres = _sous_titres.filter(func(s: Dictionary) -> bool: return s.texte != texte)
+	_sous_titres.append({"texte": texte, "reste": duree})
+	while _sous_titres.size() > SOUS_TITRES_MAX:
+		_sous_titres.remove_at(0)
+	sous_titres_change.emit(texte_sous_titres())
+
+
+func texte_sous_titres() -> String:
+	var lignes := PackedStringArray()
+	for s in _sous_titres:
+		lignes.append(s.texte)
+	return "\n".join(lignes)
+
+
+func _vieillir_sous_titres(delta: float) -> void:
+	if _sous_titres.is_empty():
+		return
+	var avant := _sous_titres.size()
+	for s in _sous_titres:
+		s.reste -= delta
+	_sous_titres = _sous_titres.filter(func(s: Dictionary) -> bool: return s.reste > 0.0)
+	if _sous_titres.size() != avant:
+		sous_titres_change.emit(texte_sous_titres())
+
+
+## Sources du décor sous-titrées : une fois en s'approchant (sous un toit, à moins des trois quarts de
+## leur portée), à nouveau seulement après s'en être éloigné au-delà de leur portée.
+func _ecouter_sources() -> void:
+	if joueur == null or not is_instance_valid(joueur) or not joueur.is_inside_tree():
+		return
+	for nom: String in _sources:
+		var source: AudioStreamPlayer3D = _sources[nom]
+		if not is_instance_valid(source) or not source.is_inside_tree():
+			continue
+		var d := joueur.global_position.distance_to(source.global_position)
+		if d > source.max_distance:
+			_sources_annoncees.erase(nom)
+		elif d < source.max_distance * 0.75 and lieu == "dedans" and not _sources_annoncees.has(nom):
+			_sources_annoncees[nom] = true
+			ajouter_sous_titre(BanqueSons.SOUS_TITRES_SOURCES[nom], DUREE_SOUS_TITRE + 1.0)
 
 
 func _noter(id: String) -> void:

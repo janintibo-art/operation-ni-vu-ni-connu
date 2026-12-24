@@ -26,9 +26,12 @@ func _ready() -> void:
 	ambiance.autoplay = ambiance.stream != null
 	add_child(ambiance)
 	menu = VueMenu.new()
+	menu.reglages = Jeu.reglages
+	menu.enregistrer = Jeu.reglages_modifies
 	add_child(menu)
 	menu.choisi.connect(_sur_choix)
 	menu.retour.connect(func() -> void: menu.ouvrir(_principal()))
+	Jeu.reglages_changes.connect(_appliquer_reglages)
 	mode = ModeJeu.du_jeu()
 	if mode == ModeJeu.VR:
 		if ModeJeu.openxr_pret():
@@ -56,12 +59,24 @@ func _ready() -> void:
 		camera.make_current()
 		var version := Label.new()
 		version.text = "v%s  —  F3 : diagnostic" % ProjectSettings.get_setting("application/config/version", "?")
-		version.position = Vector2(16, 690)
+		version.anchor_top = 1.0
+		version.anchor_bottom = 1.0
+		version.offset_left = 16
+		version.offset_top = -36
+		version.offset_bottom = -10
 		version.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
 		var calque := CanvasLayer.new()
 		calque.add_child(version)
 		add_child(calque)
+	_appliquer_reglages()
 	menu.ouvrir(_principal())
+
+
+## Fond des menus (textes sur fond sombre) et taille des textes du panneau VR.
+func _appliquer_reglages() -> void:
+	menu.reglages = Jeu.reglages
+	menu.appliquer_reglages(Reglages.echelle_vr(Jeu.reglages.valeurs.get("taille_textes", 100)),
+		bool(Jeu.reglages.valeurs.get("contraste", false)))
 
 
 func _process(delta: float) -> void:
@@ -80,6 +95,10 @@ func _principal() -> MenuListe:
 
 
 func _sur_choix(id: String) -> void:
+	# Options, rubriques et touches : la vue du menu s'en occupe.
+	menu.reglages = Jeu.reglages
+	if menu.gerer(id):
+		return
 	match id:
 		"continuer":
 			_lancer()
@@ -94,10 +113,6 @@ func _sur_choix(id: String) -> void:
 			_lancer()
 		"non", "retour":
 			menu.ouvrir(_principal())
-		"options":
-			var o := MenuListe.options(Jeu.reglages, mode == ModeJeu.VR)
-			o.reglage_change.connect(Jeu.reglages_modifies)
-			menu.ouvrir(o)
 		"quitter":
 			get_tree().quit()
 

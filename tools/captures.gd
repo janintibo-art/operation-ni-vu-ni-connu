@@ -16,12 +16,17 @@ extends SceneTree
 ## "passage" (secondes de la scène du passage de Kessel à faire défiler avant la photo),
 ## "devant" (id d'un PNJ : le joueur se place à 1,8 m devant lui, tourné vers lui, avant de lui parler ;
 ## utile pour un PNJ qui marche),
-## "pause" (ouvre le menu de pause ; valeur « options » pour ses options),
+## "pause" (ouvre le menu de pause ; sinon une suite d'entrées à choisir, séparées par « / », ex.
+## « options/options_son »), "touche" ([action, code de touche] : nouvelle touche donnée dans l'écran
+## des touches), "reglages" (dictionnaire de réglages pour cette vue, remis à l'origine après),
+## "sons" (bruits joués juste avant la photo : leurs sous-titres),
 ## "diagnostic" (montre le panneau F3 du mode diagnostic),
 ## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z),
 ## "vr" (le joueur VR, sans casque, à cette position : dictionnaire avec "teleportation", "stick" de la
 ## main gauche, "main" [tangage, lacet] de la main gauche en degrés, "vignette" 0 à 2, "force_vignette",
-## "options" : le menu Options de la VR, flottant devant le regard).
+## "options" : le menu Options de la VR, flottant devant le regard, ou une suite d'entrées séparées par
+## « / » ; "textes" : les textes dans le casque, dictionnaire avec "notification", "invite",
+## "sous_titres" (bruits) et "carnet" (vrai : le carnet de la partie de la vue)).
 
 const SCENES := {
 	"camp": "res://scenes/camp/camp_c01.tscn",
@@ -160,7 +165,7 @@ const VUES := {
 		{"nom": "114_c01_chapitre_termine", "pos": Vector3(-20.5, -3.4, 11.9), "lacet": 180.0, "tangage": -12.0, "sans_aide": true, "drapeaux": M03_PREUVE + ["HN01_classee"], "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "parler": "npc_ada", "etapes": JUSQU_AU_BILAN + ["Fermer le bilan", "+", "+", "+"]},
 		{"nom": "115_c01_fiche_hn01", "pos": Vector3(-20.3, -3.4, 12.35), "lacet": 180.0, "tangage": -22.0, "sans_aide": true, "drapeaux": C01_FINI, "indices": LUS_PREUVE},
 		# V0.5, partie 1 (v33) : les réglages du son dans les options du menu de pause.
-		{"nom": "116_options_son", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "pause": "options"},
+		{"nom": "116_options_son", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "pause": "options/options_son"},
 		# V0.5, partie 2 (v34) : confort VR, vu par la caméra du casque (sans casque, image d'un seul œil).
 		{"nom": "117_vr_teleportation", "pos": Vector3(2, 0, 14), "lacet": 20.0, "tangage": -14.0,
 			"vr": {"teleportation": true, "stick": Vector2(0, 1), "main": [-12.0, 0.0]}},
@@ -169,6 +174,22 @@ const VUES := {
 		{"nom": "119_vr_vignette", "pos": Vector3(-0.5, 0, 10.5), "lacet": 30.0, "tangage": 0.0,
 			"vr": {"vignette": 2, "force_vignette": 1.0}},
 		{"nom": "120_vr_options", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": 0.0, "vr": {"options": true}},
+		# V0.5, partie 3 (v35) : accessibilité. Touches personnalisables (écran des touches après avoir
+		# donné F pour examiner), grands textes sur fond sombre avec un sous-titre de bruit, puis la VR :
+		# textes dans le casque, carnet, menu des commandes en grands textes.
+		{"nom": "121_touches", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true,
+			"pause": "options/options_commandes/touches", "touche": ["interagir", KEY_F]},
+		{"nom": "122_grands_textes_fond_sombre", "pos": Vector3(4, 0, 20.6), "lacet": 0.0, "tangage": -3.0, "sans_aide": true,
+			"interagir": true, "reglages": {"taille_textes": 150, "contraste": true, "sous_titres": true}, "sons": ["tampon"]},
+		{"nom": "123_conversation_sous_titres", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true,
+			"reglages": {"sous_titres": true}, "parler": "npc_kranz", "sons": ["tampon"]},
+		{"nom": "124_vr_textes", "pos": Vector3(4, 0, 21.4), "lacet": 0.0, "tangage": -3.0,
+			"vr": {"textes": {"notification": "Indice noté au carnet : Tableau d'affectation\nLit 6-2, baraquement 6.",
+				"invite": "[gâchette]  Lire le tableau d'affectation", "sous_titres": ["porte_fermee"]}}},
+		{"nom": "125_vr_carnet", "pos": Vector3(-16, 0, 2), "lacet": 0.0, "tangage": 0.0, "drapeaux": M02_TOUR, "indices": ["CL_BED", "CL_PACK", "CL_LOCKER"] + NOTES_BASE,
+			"vr": {"textes": {"carnet": true}}},
+		{"nom": "126_vr_commandes_grands_textes", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": 0.0,
+			"reglages": {"taille_textes": 125, "contraste": true}, "vr": {"options": "options/options_commandes"}},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -211,7 +232,10 @@ func _lancer() -> void:
 		if not _vues.is_empty() and not Array(_vues).any(func(v: String) -> bool: return vue.nom.begins_with(v)):
 			continue
 		if vue.has("vr"):
+			_poser_reglages(vue)
 			await _vue_vr(scene, vue)
+			if vue.has("reglages"):
+				_reglages_d_origine()
 			continue
 		if vue.has("vitrine"):
 			_vitrine(scene, vue.vitrine, vue.get("vitrine_ids", ["julo", "boulon", "kranz"]))
@@ -234,6 +258,7 @@ func _lancer() -> void:
 			tete.rotation.x = deg_to_rad(vue.tangage)
 			interface.visible = true
 			scene.get_node("Interface/Aide").visible = not vue.get("sans_aide", false)
+		_poser_reglages(vue)
 		for i in 3:
 			await physics_frame
 		# Pas de notification laissée par la vue précédente.
@@ -323,12 +348,44 @@ func _lancer() -> void:
 				await process_frame
 		if vue.has("pause"):
 			scene.ouvrir_pause()
-			if vue.pause == "options":
-				scene._sur_choix_menu("options")
+			if vue.pause != "menu":
+				for id in String(vue.pause).split("/"):
+					scene._sur_choix_menu(id)
+			if vue.has("touche"):
+				var ev := InputEventKey.new()
+				ev.physical_keycode = vue.touche[1]
+				ev.pressed = true
+				scene.menu.liste.selection = scene.menu.liste.indice("touche:" + vue.touche[0])
+				scene.menu.gerer("touche:" + vue.touche[0])
+				scene.menu.recevoir_touche(ev)
+		# Les sous-titres d'une vue précédente s'effacent (le temps ne passe pas entre deux vues).
+		scene.son.call("_vieillir_sous_titres", 1000.0)
+		for id in vue.get("sons", []):
+			scene.son.jouer(id)
+		scene.call("_maj_visibilite_textes")
 		await _photo(vue.nom)
 		if vue.has("pause"):
 			scene.reprendre()
+		if vue.has("reglages") or vue.has("touche"):
+			_reglages_d_origine()
 	quit(0)
+
+
+## Réglages d'une vue (« reglages ») : posés avant la photo, puis tout revient à l'origine.
+func _poser_reglages(vue: Dictionary) -> void:
+	if not vue.has("reglages"):
+		return
+	var jeu: Node = root.get_node("Jeu")
+	var r: RefCounted = jeu.get("reglages")
+	for k in vue.reglages:
+		r.call("definir", k, vue.reglages[k])
+	jeu.call("reglages_modifies")
+
+
+func _reglages_d_origine() -> void:
+	var jeu: Node = root.get_node("Jeu")
+	jeu.set("reglages", load("res://scripts/options/reglages.gd").new())
+	jeu.call("reglages_modifies")
 
 
 ## Joueur VR sans casque (sa caméra rend l'image comme une caméra ordinaire) : téléportation ou vignette.
@@ -336,10 +393,15 @@ func _lancer() -> void:
 func _vue_vr(scene: Node, vue: Dictionary) -> void:
 	var o: Dictionary = vue.vr
 	var interface: CanvasLayer = scene.get_node("Interface")
+	# Le joueur PC est resté là où la vue précédente l'a posé, souvent au même endroit :
+	# le joueur VR, posé dans sa capsule, serait poussé en l'air (jusque sous le toit).
+	var joueur_pc: Node3D = scene.get_node("JoueurPC")
+	var mode_pc := joueur_pc.process_mode
+	joueur_pc.process_mode = Node.PROCESS_MODE_DISABLED
 	var vr: Node3D = load("res://scenes/joueur_vr.tscn").instantiate()
-	scene.add_child(vr)
-	vr.global_position = vue.pos
+	vr.position = vue.pos
 	vr.rotation.y = deg_to_rad(vue.lacet)
+	scene.add_child(vr)
 	var cam: Camera3D = vr.get_node("XROrigin3D/XRCamera3D")
 	cam.rotation.x = deg_to_rad(vue.tangage)
 	cam.make_current()
@@ -366,16 +428,57 @@ func _vue_vr(scene: Node, vue: Dictionary) -> void:
 	if o.get("teleportation", false):
 		print(vue.nom, " : visée valide ", visee.get("valide"), " (", visee.get("raison"), ") en ", visee.get("point"))
 	var menu: Node = scene.get("menu")
-	if o.get("options", false):
+	var options: Variant = o.get("options", false)
+	if options is String or options == true:
 		menu.set("camera_vr", cam)
-		menu.call("ouvrir", load("res://scripts/ui/menu_liste.gd").options(root.get_node("Jeu").get("reglages"), true))
+		menu.set("reglages", root.get_node("Jeu").get("reglages"))
+		for id in (String(options) if options is String else "options").split("/"):
+			menu.call("gerer", id)
+	if o.has("textes"):
+		await _textes_vr(scene, cam, vue, o.textes)
 	await _photo(vue.nom)
-	if o.get("options", false):
+	if options is String or options == true:
 		menu.call("fermer")
 		menu.set("camera_vr", null)
 		menu.set("_panneau_vr", null)
 	vr.free()
+	joueur_pc.process_mode = mode_pc
 	interface.visible = true
+
+
+## Textes dans le casque (AffichageVR, comme le niveau les montre en VR) pour une vue VR.
+## Sans nommer les classes : ce script est compilé avant les autoloads (Jeu).
+func _textes_vr(scene: Node, cam: Camera3D, vue: Dictionary, t: Dictionary) -> void:
+	var jeu: Node = root.get_node("Jeu")
+	var r: RefCounted = jeu.get("reglages")
+	var a: Node3D = load("res://scripts/ui/affichage_vr.gd").new()
+	cam.add_child(a)
+	a.call("regler", float(r.get("valeurs").taille_textes) / 100.0, r.get("valeurs").contraste)
+	if t.has("notification"):
+		a.call("notifier", t.notification, 10.0)
+	if t.has("invite"):
+		a.call("montrer_invite", t.invite)
+	if t.has("sous_titres"):
+		var son: Node = scene.get("son")
+		var vieux: bool = r.get("valeurs").sous_titres
+		r.get("valeurs").sous_titres = true
+		son.call("_vieillir_sous_titres", 1000.0)
+		for id in t.sous_titres:
+			son.call("jouer", id)
+		a.call("montrer_sous_titres", son.call("texte_sous_titres"))
+		r.get("valeurs").sous_titres = vieux
+	if t.get("carnet", false):
+		if vue.has("drapeaux"):
+			jeu.call("nouvelle_partie")
+			jeu.set("sauvegarde_active", false)
+			for d in vue.drapeaux:
+				jeu.get("etat").call("definir_drapeau", d)
+		for id in vue.get("indices", []):
+			jeu.get("etat").call("ajouter_indice", id)
+		var texte: String = load("res://scripts/interaction/carnet.gd").texte(jeu.get("etat"), jeu.get("donnees"), jeu.call("objectif"))
+		a.call("ouvrir_carnet", texte, "Y : fermer le carnet")
+	for i in 3:
+		await process_frame
 
 
 ## Écran titre (--scene=menu) : menu principal, puis ses options.

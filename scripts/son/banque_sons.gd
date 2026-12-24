@@ -38,6 +38,34 @@ const SON_INDICE := {
 ## Fin de mission annoncée (Jeu.fin_annoncee) : petit air de fin, plus long pour le chapitre.
 const JINGLE := {"M01": "mission", "M02": "mission", "M03": "mission", "C01": "chapitre"}
 
+## Sous-titres des bruits (réglage « sous-titres des bruits » ; recette T36 : aides visuelles sans son).
+## Seulement les bruits qui apprennent quelque chose : ni les pas, ni l'ambiance, ni l'interface, ni le
+## papier qu'on lit (le texte est déjà à l'écran).
+const SOUS_TITRES := {
+	"tampon": "[Coup de tampon]",
+	"tampon_triple": "[Trois coups de tampon]",
+	"refus": "[Deux coups de tampon appuyés]",
+	"cliquetis": "[Quelque chose cliquette, puis « ding »]",
+	"punaise": "[Une punaise s'enfonce dans le liège]",
+	"cadran": "[Clic du cadran]",
+	"meuble": "[L'étagère pivote en grondant]",
+	"meuble_fin": "[Choc sourd : l'étagère s'arrête]",
+	"passage_service": "[Gond de la trappe, barreaux de l'échelle]",
+	"banc": "[Tic-tac d'horloge : le temps passe]",
+	"porte_fermee": "[La poignée cliquette : c'est fermé]",
+	"lit_grince": "[Le lit grince]",
+	"casier": "[Le casier métallique grince]",
+	"coffre": "[Le couvercle du coffre grince et retombe]",
+	"mission": "[Petit air de fin de mission]",
+	"chapitre": "[Air de fin de chapitre]",
+}
+## Sources du décor (nœuds AudioStreamPlayer3D posés par construire_camp.gd) sous-titrées quand on
+## s'en approche sous un toit : l'établi de Boulon s'entend depuis la chambrée du dessus.
+const SOUS_TITRES_SOURCES := {"SonAtelier": "[Petits coups et cliquetis, sous le plancher]"}
+## Groupe du nœud qui affiche les sous-titres (DirecteurSon) : les objets qui jouent leurs propres
+## sons (meuble pivotant, cadrans) l'appellent par call_group, sans dépendre de lui.
+const GROUPE_SOUS_TITRES := &"sous_titres"
+
 
 static func chemin(id: String) -> String:
 	return DOSSIER + id + ".ogg"

@@ -135,3 +135,4 @@ func _jouer(id: String) -> void:
 	if _son and _son.is_inside_tree():
 		_son.stream = BanqueSons.flux(id)
 		_son.play()
+		get_tree().call_group(BanqueSons.GROUPE_SOUS_TITRES, "sous_titrer", id, global_position)

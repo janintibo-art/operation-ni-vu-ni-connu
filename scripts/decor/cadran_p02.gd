@@ -59,5 +59,6 @@ func _sur_cadran(i: int, symbole: String) -> void:
 		return
 	if _son.stream != null and _son.is_inside_tree():
 		_son.play()
+		get_tree().call_group(BanqueSons.GROUPE_SOUS_TITRES, "sous_titrer", "cadran", global_position)
 	_tween = create_tween()
 	_tween.tween_property(self, "rotation:z", rotation.z - ecart, duree).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

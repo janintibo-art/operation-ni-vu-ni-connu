@@ -343,17 +343,17 @@ func test_reglages_vr() -> void:
 	assert_eq(r.valeurs.vr_vignette, "legere")
 	assert_eq(r.valeurs.vr_position, "debout")
 	assert_eq(r.valeurs.vr_main, "droite")
-	assert_eq(r.texte("vr_deplacement"), "VR : déplacement : au stick")
-	assert_eq(r.texte("vr_vitesse"), "VR : vitesse de marche : 2,5 m/s")
-	assert_eq(r.texte("vr_vignette"), "VR : vignette en mouvement : légère")
-	assert_eq(r.texte("vr_position"), "VR : mode de jeu : debout")
-	assert_eq(r.texte("vr_main"), "VR : main dominante : droite")
+	assert_eq(r.texte("vr_deplacement"), "Déplacement : au stick")
+	assert_eq(r.texte("vr_vitesse"), "Vitesse de marche : 2,5 m/s")
+	assert_eq(r.texte("vr_vignette"), "Vignette en mouvement : légère")
+	assert_eq(r.texte("vr_position"), "Mode de jeu : debout")
+	assert_eq(r.texte("vr_main"), "Main dominante : droite")
 	r.faire_defiler("vr_deplacement", 1)
-	assert_eq(r.texte("vr_deplacement"), "VR : déplacement : téléportation")
+	assert_eq(r.texte("vr_deplacement"), "Déplacement : téléportation")
 	r.faire_defiler("vr_vitesse", -1)
 	assert_eq(r.valeurs.vr_vitesse, 2.0)
 	r.faire_defiler("vr_vignette", -1)
-	assert_eq(r.texte("vr_vignette"), "VR : vignette en mouvement : non")
+	assert_eq(r.texte("vr_vignette"), "Vignette en mouvement : non")
 	r.faire_defiler("vr_position", 1)
 	r.faire_defiler("vr_main", 1)
 	assert_eq(r.sauver(FICHIER_OPTIONS), OK)
@@ -365,13 +365,11 @@ func test_reglages_vr() -> void:
 
 
 func test_options_vr_seulement_en_vr() -> void:
-	var vr := MenuListe.options(Reglages.new(), true)
-	var pc := MenuListe.options(Reglages.new(), false)
-	var ids_vr := vr.entrees.map(func(e: Dictionary) -> String: return e.id)
-	var ids_pc := pc.entrees.map(func(e: Dictionary) -> String: return e.id)
-	for cle in ["vr_deplacement", "vr_vitesse", "vr_rotation", "vr_vignette", "vr_position", "vr_main"]:
-		assert_has(ids_vr, "reglage:" + cle)
-		assert_does_not_have(ids_pc, "reglage:" + cle)
+	for cle in ["vr_deplacement", "vr_vitesse", "vr_rotation", "vr_vignette", "vr_position", "vr_main", "vr_bouton"]:
+		assert_has(MenuListe.cles_options(true), cle)
+		assert_does_not_have(MenuListe.cles_options(false), cle)
+	var ids_pc := MenuListe.options(Reglages.new(), false).entrees.map(func(e: Dictionary) -> String: return e.id)
+	assert_does_not_have(ids_pc, "options_vr", "pas de rubrique VR sur PC")
 
 
 # --- Le camp en mode VR, sans casque -----------------------------------------------------------

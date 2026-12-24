@@ -141,10 +141,8 @@ func test_reglages_du_son() -> void:
 	var relu := Reglages.charger(chemin)
 	assert_eq(relu.valeurs.volume_ambiance, 50, "préférences gardées")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(chemin))
-	var ids := []
 	for vr in [false, true]:
-		for e in MenuListe.options(Reglages.new(), vr).entrees:
-			ids.append(e.id)
+		var ids := MenuListe.sous_menu("options_son", Reglages.new(), vr).entrees.map(func(e: Dictionary) -> String: return e.id)
 		for cle in ["volume", "volume_ambiance", "volume_effets", "son_notifications"]:
 			assert_has(ids, "reglage:" + cle, "%s (VR : %s)" % [cle, vr])
 
