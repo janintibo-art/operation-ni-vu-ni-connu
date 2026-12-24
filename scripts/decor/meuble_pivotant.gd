@@ -1,8 +1,10 @@
 class_name MeublePivotant
 extends Node3D
 ## L'étagère du baraquement 6 (P02, entité « cabinet_pivot ») : ce nœud est sa charnière.
-## Fermée ou ouverte selon « base_open » au chargement (sans animation) ; elle pivote d'un quart
-## de tour, lentement, quand Jeu.base_ouverte arrive (une seule fois par partie).
+## Fermée ou ouverte selon la partie au chargement (sans animation, QueteM02.passage_ferme) : fermée
+## avant P02, ouverte ensuite, refermée pendant l'inspection de Kranz (passage_referme) puis rouverte
+## après la visite. Chaque changement se fait par un quart de tour lent (Jeu.base_ouverte, puis à
+## chaque progrès de la partie).
 ## Pendant le mouvement sa collision est coupée : elle ne pousse jamais le joueur. Si le joueur se
 ## tient dans sa course, elle attend qu'il s'écarte (au plus ATTENTE_MAX secondes).
 
@@ -25,9 +27,15 @@ func _ready() -> void:
 	for f in find_children("*", "CollisionShape3D", true, false):
 		if f.get_parent() is StaticBody3D:
 			_formes.append(f)
-	Jeu.base_ouverte.connect(_sur_ouverture)
+	Jeu.base_ouverte.connect(_sur_changement)
+	Jeu.objectif_change.connect(func(_t: String) -> void: _sur_changement())
 	Jeu.etat_remplace.connect(appliquer_etat)
 	appliquer_etat()
+
+
+## Angle voulu pour l'état de la partie.
+func angle_voulu() -> float:
+	return angle_ferme if QueteM02.passage_ferme(Jeu.etat) else angle_ouvert
 
 
 ## Pose fermée ou ouverte selon l'état de la partie, tout de suite.
@@ -36,7 +44,7 @@ func appliquer_etat() -> void:
 		_tween.kill()
 	_attente = -1.0
 	set_process(false)
-	rotation_degrees.y = angle_ouvert if Jeu.etat.a_drapeau("base_open") else angle_ferme
+	rotation_degrees.y = angle_voulu()
 	_collision(true)
 
 
@@ -44,12 +52,18 @@ func est_ouvert() -> bool:
 	return is_equal_approx(rotation_degrees.y, angle_ouvert)
 
 
+func est_ferme() -> bool:
+	return is_equal_approx(rotation_degrees.y, angle_ferme)
+
+
 func en_mouvement() -> bool:
 	return _attente >= 0.0 or (_tween != null and _tween.is_running())
 
 
-func _sur_ouverture() -> void:
-	if est_ouvert() or en_mouvement():
+## La partie a avancé : si l'étagère n'est pas comme elle devrait, elle pivote (après avoir attendu
+## que le joueur sorte de sa course).
+func _sur_changement() -> void:
+	if en_mouvement() or is_equal_approx(rotation_degrees.y, angle_voulu()):
 		return
 	_attente = 0.0
 	set_process(true)
@@ -61,14 +75,23 @@ func _process(delta: float) -> void:
 		return
 	_attente = -1.0
 	set_process(false)
-	pivoter()
+	pivoter(angle_voulu())
 
 
-func pivoter() -> void:
+## Quart de tour lent vers cible (par défaut : ouverte).
+func pivoter(cible: float = NAN) -> void:
+	if is_nan(cible):
+		cible = angle_ouvert
 	_collision(false)
 	_tween = create_tween()
-	_tween.tween_property(self, "rotation_degrees:y", angle_ouvert, duree).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_callback(_collision.bind(true))
+	_tween.tween_property(self, "rotation_degrees:y", cible, duree).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_callback(_fin_pivot)
+
+
+func _fin_pivot() -> void:
+	_collision(true)
+	# La partie a pu changer pendant le mouvement (ex. visite finie juste après la fermeture).
+	_sur_changement()
 
 
 ## Le joueur (PC ou VR) se tient-il là où l'étagère va passer ?

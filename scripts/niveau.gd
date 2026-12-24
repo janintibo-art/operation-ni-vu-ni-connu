@@ -9,6 +9,10 @@ const SCENE_VR := preload("res://scenes/joueur_vr.tscn")
 const SCENE_INTERFACE := preload("res://scenes/ui/interface.tscn")
 const DUREE_NOTIFICATION := 3.0
 const SCENE_MENU := "res://scenes/menu_principal.tscn"
+## Où l'objet tenu (inspection de Kranz) se tient : devant la caméra, en bas à droite (PC) ;
+## dans la main droite (VR, taille réelle).
+const POSE_MAIN_PC := Vector3(0.22, -0.2, -0.45)
+const POSE_MAIN_VR := Vector3(0.0, 0.03, -0.09)
 
 ## Nom du Marker3D utilisé quand le point sûr de la sauvegarde est absent.
 @export var point_depart_defaut := "PointDepart"
@@ -29,6 +33,8 @@ var conversation: PanneauConversation
 var menu: VueMenu
 ## Noir bref pendant les déplacements imposés (sortie de service, retour au point sûr).
 var voile: VoileFondu
+## Porte l'objet de l'inspection que le joueur tient (Jeu.en_main).
+var objet_en_main: Node3D
 var _temps_notification := 0.0
 ## Objet visé (PC), pour remettre l'invite à jour quand son action change.
 var _cible: Interactif = null
@@ -84,6 +90,14 @@ func _ready() -> void:
 	voile.name = "VoileFondu"
 	add_child(voile)
 	voile.installer(interface, joueur.get_node("XROrigin3D/XRCamera3D") if mode == ModeJeu.VR else null)
+	objet_en_main = Node3D.new()
+	objet_en_main.name = "ObjetEnMain"
+	if mode == ModeJeu.VR:
+		joueur.get_node("XROrigin3D/MainDroite").add_child(objet_en_main)
+		objet_en_main.position = POSE_MAIN_VR
+	else:
+		joueur.get_node("Tete/Camera3D").add_child(objet_en_main)
+		objet_en_main.position = POSE_MAIN_PC
 	menu = VueMenu.new()
 	add_child(menu)
 	menu.choisi.connect(_sur_choix_menu)
@@ -105,6 +119,8 @@ func _ready() -> void:
 	Jeu.checkpoint_atteint.connect(func(_id: String) -> void: _maj_carnet())
 	Jeu.base_ouverte.connect(_maj_invite)
 	Jeu.passage_demande.connect(traverser)
+	Jeu.en_main_change.connect(_sur_en_main)
+	_sur_en_main(Jeu.en_main)
 	_maj_objectif(Jeu.objectif())
 	Input.joy_connection_changed.connect(_sur_manette)
 	_maj_manette()
@@ -190,6 +206,34 @@ func _maj_objectif(texte: String) -> void:
 	objectif.text = "Objectif : " + texte
 	if carnet.visible:
 		_maj_carnet()
+	_maj_invite()
+
+
+## Le joueur prend ou pose un objet de l'inspection : on montre l'objet tenu (sans ombre, même
+## couche de rendu que le joueur pour être éclairé aussi dans la base).
+func _sur_en_main(id: String) -> void:
+	for c in objet_en_main.get_children():
+		objet_en_main.remove_child(c)
+		c.queue_free()
+	var o: Dictionary = QueteM02.OBJETS_INSPECTION.get(id, {})
+	if not o.is_empty():
+		var m: Node3D = load(String(o.modele)).instantiate()
+		m.name = "Modele"
+		if mode != ModeJeu.VR:
+			m.scale = Vector3.ONE * float(o.get("echelle_main", 0.8))
+		m.rotation_degrees = o.get("rot_main", Vector3(20, -25, 0))
+		objet_en_main.add_child(m)
+		var couches := 1 | (EclairageBase.COUCHE if _joueur_dans_la_base() else 0)
+		for v: GeometryInstance3D in m.find_children("*", "GeometryInstance3D", true, false):
+			v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			v.layers = couches
+	_maj_carnet()
+	_maj_invite()
+
+
+func _joueur_dans_la_base() -> bool:
+	var zone := find_child("zone_eclairage_base", true, false) as Area3D
+	return zone != null and zone.overlaps_body(joueur)
 
 
 func afficher_notification(texte: String) -> void:
@@ -199,7 +243,7 @@ func afficher_notification(texte: String) -> void:
 
 
 func _maj_carnet() -> void:
-	texte_carnet.text = Carnet.texte(Jeu.etat, Jeu.donnees, Jeu.objectif()) + "\n[i]Tab / Back pour fermer[/i]"
+	texte_carnet.text = Carnet.texte(Jeu.etat, Jeu.donnees, Jeu.objectif(), QueteM02.rappels(Jeu.etat, Jeu.en_main)) + "\n[i]Tab / Back pour fermer[/i]"
 
 
 func _sur_manette(_appareil: int, _connectee: bool) -> void:

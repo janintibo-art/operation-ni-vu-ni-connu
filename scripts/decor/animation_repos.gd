@@ -64,6 +64,8 @@ var _dernier_geste := ""
 var _cap_repos := 0.0
 var _point := 0
 var _pause := 0.0
+## Trajet mis de côté pendant que le personnage est à un autre poste (suspendre_trajet).
+var _trajet_garde := PackedVector3Array()
 var _parle := false
 var _ecoute := false
 var _regard_mod: LookAtModifier3D
@@ -164,6 +166,29 @@ func _process(delta: float) -> void:
 func recaler_repos() -> void:
 	if _corps:
 		_cap_repos = _corps.rotation.y
+
+
+## Au poste (PostePnj), le personnage ne suit plus son trajet ; de retour à sa place d'origine (le
+## premier point du trajet), il le reprend depuis le début. Sans trajet : rien à faire.
+func suspendre_trajet(oui: bool) -> void:
+	if oui:
+		if trajet.is_empty():
+			return
+		_trajet_garde = trajet
+		trajet = PackedVector3Array()
+	elif not _trajet_garde.is_empty():
+		trajet = _trajet_garde
+		_trajet_garde = PackedVector3Array()
+		_pause = hasard.randf_range(1.0, pause_trajet.x)
+	else:
+		return
+	_point = 0
+	if etat == Etat.MARCHE:
+		_jouer_repos()
+
+
+func trajet_suspendu() -> bool:
+	return not _trajet_garde.is_empty()
 
 
 ## Joue un geste d'attente tiré au hasard (jamais deux fois le même de suite).

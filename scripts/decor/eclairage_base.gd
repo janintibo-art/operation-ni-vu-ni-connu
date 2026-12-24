@@ -1,3 +1,4 @@
+class_name EclairageBase
 extends Node3D
 ## La Taupinière, sous le baraquement 6. Ses lampes n'éclairent que la couche COUCHE : tout ce qui
 ## est sous ce nœud y est mis (et seulement là, pour que le soleil, dont le masque l'exclut, ne

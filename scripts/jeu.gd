@@ -3,8 +3,8 @@ extends Node
 ## Les interactions passent toutes par interagir_avec() : examiner (indices),
 ## parler (dialogues), p01 (formulaire d'affectation), ranger (paquetage),
 ## cadran (P02 : tourner un cadran de l'étagère), etagere (l'examiner, puis la pousser),
-## sortie (l'échelle de la base : l'examiner, puis monter) et trappe (descendre par la trappe de
-## surface, une fois la sortie de service connue).
+## sortie (l'échelle de la base : l'examiner, puis monter), trappe (descendre par la trappe de
+## surface, une fois la sortie de service connue), prendre et poser (les objets de l'inspection).
 ## Les missions sont aiguillées par Missions (M01, puis M02).
 
 signal indice_note(id_indice: String)
@@ -24,6 +24,8 @@ signal base_ouverte
 signal etat_remplace
 ## Le joueur emprunte un passage (sortie de service) : le niveau le conduit au point nommé.
 signal passage_demande(point: String)
+## Objet de l'inspection tenu en main (id de QueteM02.OBJETS_INSPECTION, « » : mains libres).
+signal en_main_change(id: String)
 
 const SLOT_AUTO := "auto"
 
@@ -37,6 +39,9 @@ var p02 := PuzzleP02Cadrans.new()
 var interlocuteur := ""
 ## Réponse surlignée (manette, VR, molette).
 var choix_selectionne := 0
+## Objet de l'inspection que le joueur tient (« » : aucun). Pas sauvegardé : au rechargement, l'objet
+## est de nouveau là où il traînait.
+var en_main := ""
 var sauvegardes := ServiceSauvegarde.new()
 var reglages := Reglages.charger()
 ## Faux pendant les tests et captures (lancés avec -s) et les mesures (--mesure) : pas d'écriture
@@ -71,6 +76,8 @@ func nouvelle_partie() -> void:
 	p02 = PuzzleP02Cadrans.new()
 	p02.cadran_tourne.connect(_sur_cadran)
 	etat = EtatJeu.new()
+	en_main = ""
+	en_main_change.emit("")
 	etat_remplace.emit()
 	objectif_change.emit(objectif())
 
@@ -110,10 +117,19 @@ func objectif() -> String:
 func libelle(objet: Interactif) -> String:
 	match objet.id_action:
 		"etagere":
-			if etat.a_drapeau("base_open"):
+			if etat.a_drapeau("base_open") and not QueteM02.passage_ferme(etat):
 				return "Passage ouvert"
 			if etat.a_indice(objet.id_indice):
 				return "Pousser l'étagère"
+		"prendre":
+			var o: Dictionary = QueteM02.OBJETS_INSPECTION.get(objet.id_entite, {})
+			if not o.is_empty() and QueteM02.inspection_en_cours(etat):
+				return "Prendre " + String(o.nom)
+		"poser":
+			var id := objet.id_entite.trim_prefix("place_")
+			var o: Dictionary = QueteM02.OBJETS_INSPECTION.get(id, {})
+			if not o.is_empty():
+				return ("Poser %s ici" % o.nom) if en_main == id else "Place : " + String(o.titre).to_lower()
 		"sortie":
 			if etat.a_indice(objet.id_indice):
 				return "Monter par la sortie de service"
@@ -142,6 +158,9 @@ func interagir_avec(objet: Interactif) -> bool:
 			_apres_progres()
 			return etat.a_drapeau("paquetage_range")
 		"cadran":
+			if QueteM02.passage_ferme(etat) and etat.a_drapeau("base_open"):
+				message.emit("Les cadrans ne tournent plus : Ada a bloqué le passage d'en bas, le temps de l'inspection.")
+				return false
 			if etat.a_drapeau("base_open"):
 				message.emit("Le passage est déjà ouvert.")
 				return false
@@ -164,11 +183,62 @@ func interagir_avec(objet: Interactif) -> bool:
 				return false
 			passage_demande.emit(QueteM02.POINT_SERVICE_BASE)
 			return true
+		"prendre":
+			return prendre(objet.id_entite)
+		"poser":
+			return poser(objet.id_entite.trim_prefix("place_"))
 	return interactions.interagir_avec(objet, etat)
+
+
+## Inspection (M02.40) : prendre un des trois objets. Une chose à la fois : celle qu'on tenait
+## retourne là où elle traînait. Hors inspection, l'objet se regarde seulement.
+func prendre(id: String) -> bool:
+	var o: Dictionary = QueteM02.OBJETS_INSPECTION.get(id, {})
+	if o.is_empty():
+		return false
+	if not QueteM02.inspection_en_cours(etat):
+		message.emit(o.examiner)
+		return false
+	if QueteM02.est_range(etat, id) or en_main == id:
+		return false
+	var texte := "Vous prenez %s. Sa place : %s." % [o.nom, o.place]
+	if en_main != "":
+		texte = String(QueteM02.OBJETS_INSPECTION[en_main].retour) + " " + texte
+	en_main = id
+	en_main_change.emit(id)
+	message.emit(texte)
+	return true
+
+
+## Poser l'objet tenu sur la place de l'objet id (zone place_<id> : étiquette et silhouette).
+func poser(id: String) -> bool:
+	var o: Dictionary = QueteM02.OBJETS_INSPECTION.get(id, {})
+	if o.is_empty() or not QueteM02.inspection_en_cours(etat) or QueteM02.est_range(etat, id):
+		return false
+	if en_main == "":
+		message.emit("L'étiquette dit : « %s ». %s" % [o.titre, o.chercher])
+		return false
+	if en_main != id:
+		message.emit("Pas ici : l'étiquette dit « %s »." % o.titre)
+		return false
+	etat.definir_drapeau("range_" + id)
+	en_main = ""
+	en_main_change.emit("")
+	var n := QueteM02.objets_ranges(etat)
+	var total := QueteM02.OBJETS_INSPECTION.size()
+	var texte := "%s (%d/%d)." % [o.range, n, total]
+	if n >= total:
+		texte += " Tout est en ordre : prévenez le sergent Kranz, à la porte."
+	message.emit(texte)
+	_apres_progres()
+	return true
 
 
 ## P02 : pousser l'étagère. Ouvre le passage si les cadrans sont justes (M02 lancée).
 func pousser_etagere() -> bool:
+	if etat.a_drapeau("base_open") and QueteM02.passage_ferme(etat):
+		message.emit(QueteM02.ETAGERE_BLOQUEE)
+		return false
 	var avant := etat.a_drapeau("base_open")
 	message.emit(QueteM02.pousser(etat, p02))
 	if etat.a_drapeau("base_open") and not avant:
@@ -259,6 +329,19 @@ func _sur_formulaire_termine(resolu: bool) -> void:
 
 ## Entrée dans une zone (ex. "barracks_06").
 func entrer_zone(id_zone: String) -> void:
+	match id_zone:
+		"chambree_06":
+			# Inspection : dès que le joueur est remonté dans la chambrée, Ada referme l'étagère.
+			if QueteM02.inspection_en_cours(etat) and not etat.a_drapeau("passage_referme"):
+				etat.definir_drapeau("passage_referme")
+				message.emit(QueteM02.PASSAGE_REFERME)
+				_apres_progres()
+			return
+		"escalier_base", "base_common":
+			# Après la visite, le retour à la Taupinière (escalier, ou trappe derrière un fondu au noir).
+			if etat.a_drapeau("M02_done") and not etat.a_drapeau("M02_retour_base"):
+				etat.definir_drapeau("M02_retour_base")
+				_apres_progres()
 	var drapeau: String = {"barracks_06": "entree_B6", "base_common": "entree_base"}.get(id_zone, "")
 	if drapeau != "" and not etat.a_drapeau(drapeau):
 		etat.definir_drapeau(drapeau)
@@ -288,6 +371,8 @@ func _sur_cadran(i: int, symbole: String) -> void:
 func _sur_dialogue_termine(id: String) -> void:
 	_signaler_conversation()
 	dialogue_termine.emit(id)
+	if id == "olek_tableau" and QueteM02.terminee(etat):
+		message.emit(QueteM02.FIN_MISSION)
 	_apres_progres()
 
 

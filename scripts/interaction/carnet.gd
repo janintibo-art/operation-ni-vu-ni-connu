@@ -11,10 +11,16 @@ static func entrees(etat: EtatJeu, donnees: DonneesJeu) -> Array[Dictionary]:
 	return liste
 
 
-static func texte(etat: EtatJeu, donnees: DonneesJeu, objectif := "") -> String:
+## rappels : lignes « À ranger avant l'inspection » (QueteM02.rappels), sous l'objectif.
+static func texte(etat: EtatJeu, donnees: DonneesJeu, objectif := "", rappels: Array[String] = []) -> String:
 	var lignes: Array[String] = ["[b]Carnet[/b]", ""]
 	if objectif != "":
 		lignes.append_array(["[i]Objectif : " + objectif + "[/i]", ""])
+	if not rappels.is_empty():
+		lignes.append("[b]À ranger avant l'inspection[/b]")
+		for r in rappels:
+			lignes.append("- " + r)
+		lignes.append("")
 	var liste := entrees(etat, donnees)
 	if liste.is_empty():
 		lignes.append("Aucun indice pour l'instant.")

@@ -86,6 +86,7 @@ func test_l_etagere_attend_que_le_joueur_s_ecarte() -> void:
 	joueur.global_position = pivot.global_position + Vector3(0.6, 0.1, 0.6)
 	await wait_physics_frames(2)
 	assert_true(pivot.joueur_dans_la_course())
+	Jeu.etat.definir_drapeau("base_open")
 	Jeu.base_ouverte.emit()
 	await wait_seconds(0.5)
 	assert_almost_eq(pivot.rotation_degrees.y, 90.0, 0.01, "pas de collision sur le joueur")

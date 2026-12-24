@@ -36,7 +36,7 @@
 	},
 	"CL_BOARD": {
 		"titre": "Tableau des missions",
-		"texte": "Une fiche punaisée par affaire. La plus ancienne, « Affectation du nouveau », est déjà marquée RÉGLÉE. La dernière fiche est encore blanche.",
+		"texte": "Une fiche punaisée par affaire, son état écrit en rouge dessous. La plus ancienne, « Affectation du nouveau », est déjà marquée RÉGLÉE.",
 		"type": "note",
 		"mission": "M02"
 	},

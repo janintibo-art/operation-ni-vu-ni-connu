@@ -15,9 +15,15 @@ const COUCHE := 2
 ## Indice noté au carnet, ou vide.
 @export var id_indice := ""
 
+## Faux : l'objet ne se vise plus (ex. une place de l'inspection déjà occupée, un objet rangé).
+var actif := true:
+	set(v):
+		actif = v
+		collision_layer = COUCHE if v else 0
+
 
 func _ready() -> void:
-	collision_layer = COUCHE
+	collision_layer = COUCHE if actif else 0
 	collision_mask = 0
 	monitoring = false
 	monitorable = true

@@ -45,6 +45,12 @@ const TAILLES := {
 	"coffre": Vector3(0.97, 0.52, 0.57),
 	"echelle_service": Vector3(0.85, 3.34, 0.85),
 	"trappe_service": Vector3(1.14, 1.1, 1.0),
+	"carnet_service": Vector3(0.21, 0.03, 0.34),
+	"tasse": Vector3(0.13, 0.09, 0.09),
+	"couverture_pliee": Vector3(0.51, 0.1, 0.37),
+	"couverture_froissee": Vector3(0.72, 0.32, 0.54),
+	"pupitre": Vector3(1.1, 0.76, 0.56),
+	"lit_superpose_defait": Vector3(2.0, 1.9, 0.9),
 }
 ## Objets dont l'origine n'est pas au sol (fenêtre : centre de l'ouverture ; toit : haut des murs ;
 ## tableaux et plan punaisés : milieu du dos).
@@ -135,7 +141,8 @@ func test_le_camp_utilise_les_objets() -> void:
 	for nom in ["bed_6_2", "Casier_K-12", "Table", "Poele", "Comptoir", "crate_P3", "BureauKranz",
 			"TableauAffectation", "Puits", "Mat", "cabinet_pivot", "CordeLinge", "PanneauAvis",
 			"Cloture_0_0", "PortailModele", "Toit", "PorteModele", "PlancheEnseigne", "TableauMissions",
-			"TableauPreuves", "PlanTaupiniere", "Coffre", "EchelleService", "TrappeService"]:
+			"TableauPreuves", "PlanTaupiniere", "Coffre", "EchelleService", "TrappeService", "Pupitre",
+			"service_book", "cup", "blanket", "place_service_book", "place_cup", "place_blanket"]:
 		var n := camp.find_child(nom, true, false)
 		assert_not_null(n, nom)
 		if n:

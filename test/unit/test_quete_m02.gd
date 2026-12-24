@@ -2,6 +2,7 @@ extends GutTest
 ## M02, parties 1 et 2, par le service de jeu (sans scène) : Olek lance la mission, P02 (trois
 ## cadrans, 64 combinaisons), l'étagère ne s'ouvre qu'une fois, aides d'Olek, Boulon et Ada (S08),
 ## tour de la Taupinière, sortie de service dans les deux sens, checkpoints et rechargement.
+## La partie 3 (inspection de Kranz, S10) est dans test_quete_m02_inspection.gd.
 
 const DOSSIER := "user://tests_m02"
 const M01_FINIE := ["M01_lancee", "assignment_valid", "entree_B6", "paquetage_range", "parle_olek_M01", "parle_ada_M01", "M01_done"]
@@ -267,7 +268,7 @@ func test_ada_et_olek_une_fois_la_base_ouverte() -> void:
 	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_base_visite")
 	for i in QueteM02.LIEUX_BASE:
 		Jeu.etat.ajouter_indice(i)
-	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_base_apres")
+	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_inspection", "le tour fait, Ada annonce l'inspection")
 	assert_eq(Missions.dialogue_pour("npc_olek", Jeu.etat), "olek_m02_sortie")
 
 
@@ -291,7 +292,7 @@ func test_tableau_des_missions_suit_la_partie() -> void:
 	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "EN COURS", ""])
 	for i in QueteM02.LIEUX_BASE:
 		Jeu.etat.ajouter_indice(i)
-	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", ""])
+	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", ""], "troisième fiche blanche avant l'annonce d'Ada")
 
 
 func test_une_didascalie_s_affiche_sans_nom_en_vr() -> void:
@@ -338,7 +339,7 @@ func test_dialogues_et_indices_de_m02_existent() -> void:
 	assert_eq(Jeu.dialogues.erreurs, [])
 	for id in ["olek_m02", "olek_aide_1", "olek_aide_2", "olek_aide_3", "olek_m02_ouverte", "enzo_poeme",
 			"ada_m02", "ada_m02_ouverte", "boulon_m02", "boulon_apres", "ada_base_boulon", "ada_base_visite",
-			"ada_base_apres", "olek_m02_base", "olek_m02_sortie"]:
+			"olek_m02_base", "olek_m02_sortie"]:
 		assert_true(Jeu.dialogues.dialogues.has(id), id)
 	for id in ["CL_SHELF", "CL_POEM", "CL_FAN", "CL_PHOTO", "CL_BOARD", "CL_CHEST", "CL_MAP", "CL_EXIT", "CL_EVIDENCE"]:
 		assert_true(Jeu.donnees.a_indice(id), id)

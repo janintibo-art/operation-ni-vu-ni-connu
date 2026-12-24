@@ -217,8 +217,8 @@ class Objet:
 
 # --- Objets ------------------------------------------------------------------
 
-def lit_superpose():
-    o = Objet("lit_superpose")
+def lit_superpose(nom="lit_superpose", couverture_basse=True):
+    o = Objet(nom)
     for x in (-0.96, 0.96):
         for y in (-0.41, 0.41):
             o.boite((x, y, 0.95), (0.08, 0.08, 1.9), "bois_brut", 0.008)
@@ -233,7 +233,8 @@ def lit_superpose():
         o.boite((-0.72, 0, z0 + 0.16), (0.34, 0.62, 0.1), "toile", 0.04, 3, rot=(0, 0.06, 0))
         o.boite((-0.96, 0, z0 + 0.26), (0.03, 0.74, 0.14), "bois_brut", 0.005)
     # Couverture pliée en bas, couverture étalée en haut.
-    o.boite((0.62, 0, 0.42 + 0.16), (0.5, 0.78, 0.08), "laine", 0.025, 2)
+    if couverture_basse:
+        o.boite((0.62, 0, 0.42 + 0.16), (0.5, 0.78, 0.08), "laine", 0.025, 2)
     o.boite((0.18, 0, 1.5 + 0.135), (1.42, 0.84, 0.03), "laine", 0.012, 2)
     # Échelle au pied du lit.
     for z in (0.75, 1.0, 1.25):
@@ -1919,11 +1920,98 @@ def trappe_service():
 OBJETS_LOT8 = [tableau_missions, plan_taupiniere, coffre, echelle_service, trappe_service]
 
 
+# --- Lot 9 (v29) : l'inspection du baraquement 6 ---------------------------------
+
+def carnet_service():
+    """Le carnet de service (service_book) : registre relié cuir, fermé, étiquette sur la couverture et
+    signet. Origine au milieu du dessous."""
+    hasard.seed(901)
+    o = Objet("carnet_service")
+    L, P = 0.21, 0.3
+    o.boite((0, 0, 0.0025), (L, P, 0.005), "cuir", 0.0015)
+    o.boite((0.004, 0, 0.0165), (L - 0.012, P - 0.01, 0.023), "papier", 0.001)
+    o.boite((0, 0, 0.0305), (L, P, 0.005), "cuir", 0.0015)
+    o.boite((-L / 2 + 0.004, 0, 0.0165), (0.01, P, 0.033), "cuir", 0.003)
+    o.boite((0.015, 0.03, 0.0335), (0.11, 0.06, 0.001), "papier", 0.0)
+    o.boite((0.06, -P / 2 - 0.02, 0.018), (0.008, 0.05, 0.0008), "linge", 0.0, rot=(0.5, 0, 0))
+    return o
+
+
+def tasse():
+    """Une tasse en fer-blanc (cup) avec son anse. Origine au milieu du dessous."""
+    hasard.seed(902)
+    o = Objet("tasse")
+    o.cylindre((0, 0, 0.045), 0.04, 0.09, "tole", 20, rayon_haut=0.043)
+    o.anneau((0, 0, 0.088), 0.045, 0.039, 0.006, "fonte", 20)
+    o.cylindre((0, 0, 0.003), 0.036, 0.006, "fonte", 20)
+    o.anneau((0.058, 0, 0.05), 0.026, 0.019, 0.008, "tole", 14, axe="Y")
+    return o
+
+
+def couverture_pliee():
+    """La couverture pliée au carré, à sa place sur le lit (blanket rangée). Origine au milieu du dessous."""
+    hasard.seed(903)
+    o = Objet("couverture_pliee")
+    z = 0.0
+    for i in range(4):
+        h = 0.026
+        o.boite((hasard.uniform(-0.006, 0.006), hasard.uniform(-0.006, 0.006), z + h / 2), (0.5, 0.36, h), "laine", 0.011, 2)
+        z += h - 0.002
+    o.boite((0.247, 0, z / 2), (0.012, 0.35, z - 0.006), "laine", 0.005, 2)
+    return o
+
+
+def couverture_froissee():
+    """La couverture roulée en boule par terre (blanket avant l'inspection). Origine au milieu du dessous."""
+    hasard.seed(904)
+    o = Objet("couverture_froissee")
+    # Plis tournés dans tous les sens ; relevés de 3,1 cm pour que le plus bas touche le sol (z = 0).
+    for x, y, z, l, p, h, rx, ry, rz in [(0, 0, 0.06, 0.6, 0.42, 0.12, 0.05, -0.04, 0.2), (-0.12, 0.05, 0.15, 0.36, 0.3, 0.1, 0.3, 0.2, -0.4),
+                                          (0.14, -0.06, 0.14, 0.3, 0.28, 0.09, -0.25, 0.3, 0.6), (0.02, 0.1, 0.2, 0.24, 0.2, 0.07, 0.5, -0.3, 1.1),
+                                          (0.25, 0.12, 0.04, 0.22, 0.3, 0.06, 0.1, 0.4, -0.2)]:
+        o.boite((x, y, z + 0.031), (l, p, h), "laine", 0.03, 2, rot=(rx, ry, rz))
+    return o
+
+
+def lit_superpose_defait():
+    """Le lit 6-2 (celui du joueur) : la couchette du bas n'a pas sa couverture pliée. Elle traîne par terre
+    (objet blanket) jusqu'à l'inspection de Kranz, puis revient pliée au pied du lit. Graine à lui : il
+    se refait seul (--seulement) à l'identique."""
+    hasard.seed(906)
+    return lit_superpose("lit_superpose_defait", False)
+
+
+def pupitre():
+    """Le pupitre du baraquement 6 (bureau du chef de chambrée) : plateau, tiroir, pieds et entretoise.
+    Origine au sol, au milieu ; face avant (tiroir) vers -y."""
+    hasard.seed(905)
+    o = Objet("pupitre")
+    L, P, H = 1.1, 0.55, 0.76
+    for i in range(3):
+        o.boite((0, -P / 2 + (i + 0.5) * P / 3, H - 0.015), (L, P / 3 - 0.003, 0.03), "bois_cire", 0.004)
+    for x in (-L / 2 + 0.04, L / 2 - 0.04):
+        for y in (-P / 2 + 0.04, P / 2 - 0.04):
+            o.boite((x, y, (H - 0.03) / 2), (0.045, 0.045, H - 0.03), "bois_sombre", 0.005)
+    for y in (-P / 2 + 0.03, P / 2 - 0.03):
+        o.boite((0, y, H - 0.075), (L - 0.12, 0.02, 0.09), "bois_sombre", 0.004)
+    for x in (-L / 2 + 0.03, L / 2 - 0.03):
+        o.boite((x, 0, H - 0.075), (0.02, P - 0.12, 0.09), "bois_sombre", 0.004)
+    o.boite((0.2, -P / 2 + 0.018, H - 0.075), (0.42, 0.014, 0.075), "bois_cire", 0.004)
+    o.cylindre((0.2, -P / 2 + 0.002, H - 0.075), 0.011, 0.02, "fonte", 8, axe="Y")
+    o.boite((0, 0, 0.12), (L - 0.12, 0.03, 0.03), "bois_sombre", 0.004)
+    for x in (-L / 2 + 0.04, L / 2 - 0.04):
+        o.boite((x, 0, 0.12), (0.03, P - 0.1, 0.03), "bois_sombre", 0.004)
+    return o
+
+
+OBJETS_LOT9 = [carnet_service, tasse, couverture_pliee, couverture_froissee, pupitre, lit_superpose_defait]
+
+
 OBJETS_LOT7 = [cadran, montant_cadrans, ventilateur, cadre_photo, carte_poeme, reduit_taupiniere, escalier_taupiniere,
                salle_taupiniere, etabli]
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6 + OBJETS_LOT7 + OBJETS_LOT8
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6 + OBJETS_LOT7 + OBJETS_LOT8 + OBJETS_LOT9
 
 
 def main():
@@ -1935,7 +2023,7 @@ def main():
     coll = bpy.context.scene.collection
     bilan = []
     x = 0.0
-    # --seulement cadran,ventilateur : ne refait que ces objets (fonctions nommées : lots 1, 2, 4, 6, 7 et 8).
+    # --seulement cadran,ventilateur : ne refait que ces objets (fonctions nommées : lots 1, 2, 4, 6, 7, 8 et 9).
     seulement = [n for n in (a("--seulement") or "").split(",") if n]
     for f in OBJETS:
         if seulement and f.__name__ not in seulement:

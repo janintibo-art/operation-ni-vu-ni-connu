@@ -2,12 +2,14 @@ class_name Missions
 extends RefCounted
 ## Aiguillage des missions du chapitre 1 : quelle mission parle, quel objectif afficher.
 ## M02 ne démarre qu'après M01_done (cahier C01) ; un PNJ sans réplique de M02 garde celles de M01.
+## M02_done tombe à la fin de l'inspection (M02.40) ; M02 reste active pendant son épilogue (S10 :
+## retour à la base, Ada, le tableau d'Olek), puis plus aucune mission n'est en cours.
 
 
 static func active(etat: EtatJeu) -> String:
 	if not etat.a_drapeau("M01_done"):
 		return "M01"
-	if not etat.a_drapeau("M02_done"):
+	if not QueteM02.terminee(etat):
 		return "M02"
 	return ""
 
@@ -18,7 +20,7 @@ static func objectif(etat: EtatJeu) -> String:
 			return QueteM01.objectif(etat)
 		"M02":
 			return QueteM02.objectif(etat)
-	return "Explorer librement le camp."
+	return "Explorer librement le camp et la Taupinière."
 
 
 static func dialogue_pour(id_pnj: String, etat: EtatJeu) -> String:

@@ -90,6 +90,12 @@ func _materiaux() -> void:
 	ampoule.emission = Color(1.0, 0.75, 0.4)
 	ampoule.emission_energy_multiplier = 3.0
 	mats["ampoule"] = ampoule
+	# Silhouettes des places de l'inspection (M02.40) : l'objet en fantôme, sans lumière ni ombre.
+	var fantome := StandardMaterial3D.new()
+	fantome.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fantome.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fantome.albedo_color = Color(0.8, 0.9, 1.0, 0.22)
+	mats["fantome"] = fantome
 	mats["planches"] = _shader("res://shaders/planches.gdshader", {"couleur": Color(0.43, 0.34, 0.25)})
 	mats["planches_sombres"] = _shader("res://shaders/planches.gdshader", {"couleur": Color(0.33, 0.27, 0.21)})
 	mats["planches_admin"] = _shader("res://shaders/planches.gdshader", {"couleur": Color(0.47, 0.44, 0.36), "usure": 0.2})
@@ -715,7 +721,9 @@ func _baraquement_06() -> void:
 	for lit in lits:
 		var z: float = lit[2] * 2.6
 		var p: Vector3 = c + Vector3(lit[1], 0, z)
-		var ng := _objet(g, lit[0], "lit_superpose", p, 0.0, Vector3(2.0, 1.9, 0.9))
+		# Le lit 6-2 (celui du joueur) n'a pas sa couverture pliée : elle traîne par terre (inspection).
+		var modele := "lit_superpose_defait" if lit[0] == "bed_6_2" else "lit_superpose"
+		var ng := _objet(g, lit[0], modele, p, 0.0, Vector3(2.0, 1.9, 0.9))
 		var face: float = -lit[2] * 0.47
 		_deco(ng, "SupportPlaque", _pave(Vector3(0.26, 0.14, 0.02)), Vector3(0.95, 1.05, face - lit[2] * 0.005), "papier")
 		_texte(ng, "Plaque", Vector3(0.95, 1.05, face - lit[2] * 0.02), String(lit[0]).trim_prefix("bed_").replace("_", "-"), 36, 0.0 if lit[2] < 0 else 180.0, Color(0.15, 0.12, 0.1))
@@ -765,6 +773,71 @@ func _baraquement_06() -> void:
 	cz.shape = bz
 	zone.add_child(cz)
 	g.add_child(zone)
+	_inspection_b6(g, c)
+
+
+## L'inspection de Kranz (M02.40, S09) : le bureau du baraquement, les trois objets qui traînent et
+## leurs places (étiquette, silhouette, large zone de pose), la zone de la chambrée (Ada referme
+## l'étagère quand le joueur y entre) et les postes de Kranz et d'Enzo à la porte.
+## Pas de tirage dans « hasard » ici : le reste du camp garde ses tirages.
+func _inspection_b6(g: Node3D, c: Vector3) -> void:
+	_objet(g, "Pupitre", "pupitre", c + Vector3(2.7, 0, -2.945), 0.0, Vector3(1.1, 0.76, 0.55))
+	_objet(g, "TamponB6", "tampon", c + Vector3(3.08, 0.76, -3.0), 80.0)
+	var r := _groupe("inspection_b6", g)
+	r.set_script(load("res://scripts/decor/rangement_inspection.gd"))
+	# [id, modèle qui traîne, où, lacet ; modèle rangé, place, lacet ; étiquette ; zone de pose (centre, taille) ;
+	#  zone pour prendre (centre, taille)]
+	var objets := [
+		["service_book", "carnet_service", c + Vector3(4.0, 0.46, 0.9), 98.0, "carnet_service", c + Vector3(2.55, 0.76, -2.93), -6.0,
+			"CARNET DE SERVICE", Vector3(0.15, 0.15, 0.0), Vector3(0.95, 0.4, 0.55), Vector3(0, 0.08, 0), Vector3(0.45, 0.22, 0.4)],
+		["cup", "tasse", c + Vector3(1.97, 0.8, 0.09), 30.0, "tasse", c + Vector3(5.45, 0.78, 0.3), -20.0,
+			"TASSE", Vector3(0, 0.14, 0.02), Vector3(0.46, 0.34, 0.44), Vector3(0, 0.06, 0), Vector3(0.24, 0.2, 0.24)],
+		["blanket", "couverture_froissee", c + Vector3(-1.85, 0, -1.5), 25.0, "couverture_pliee", c + Vector3(-1.88, 0.54, -2.6), 0.0,
+			"COUVERTURE PLIÉE", Vector3(-0.62, 0.2, 0.0), Vector3(2.1, 0.66, 1.06), Vector3(0, 0.16, 0), Vector3(0.8, 0.4, 0.65)],
+	]
+	for o in objets:
+		var id: String = o[0]
+		var infos: Dictionary = QueteM02.OBJETS_INSPECTION[id]
+		var objet := _objet(r, id, o[1], o[2], o[3])
+		_interactif(objet, id, "Regarder " + String(infos.nom), o[10], o[11], "", "prendre", "Prendre")
+		var place := _groupe("place_" + id, r)
+		place.position = o[5]
+		_objet(place, "Range", o[4], Vector3.ZERO, o[6])
+		var silhouette := _objet(place, "Silhouette", o[4], Vector3.ZERO, o[6])
+		_surcharger(silhouette, mats["fantome"], false)
+		# Étiquette écrite, couchée devant la place (lisible en se penchant au-dessus).
+		var devant := Vector3(0, 0, 0.2) if id != "cup" else Vector3(0, 0, 0.13)
+		if id == "blanket":
+			devant = Vector3(0, 0, 0.29)
+		var largeur := 0.06 + String(o[7]).length() * 0.0125
+		_deco(place, "Carte", _pave(Vector3(largeur, 0.002, 0.045)), devant + Vector3(0, 0.001, 0), "papier")
+		var e := _texte(place, "Etiquette", devant + Vector3(0, 0.0025, 0), o[7], 20, 0.0, Color(0.14, 0.11, 0.09))
+		e.rotation_degrees.x = -90.0
+		e.pixel_size = 0.001
+		e.outline_size = 0
+		e.double_sided = false
+		_interactif(place, "place_" + id, "Place : " + String(infos.titre).to_lower(), o[8], o[9], "", "poser", "Poser")
+	# La chambrée, à l'est de la course de l'étagère : y entrer pendant l'inspection la fait refermer.
+	var zone := Area3D.new()
+	zone.name = "zone_chambree_06"
+	zone.set_script(load("res://scripts/interaction/zone_jeu.gd"))
+	zone.set("id_zone", "chambree_06")
+	_forme(zone, "Zone", c + Vector3(2.3, 1.2, 0), Vector3(11.4, 2.4, 6.9))
+	g.add_child(zone)
+	# Kranz et Enzo attendent dehors, devant la porte, tournés vers elle (inspection, puis jusqu'au retour
+	# du joueur à la Taupinière).
+	for p in [["poste_kranz_porte", "camp_arrival/npc_kranz", Vector3(-6.9, 0, 2.3), 75.0],
+			["poste_enzo_porte", "camp_arrival/npc_enzo", Vector3(-6.75, 0, 1.3), 115.0]]:
+		var poste := Marker3D.new()
+		poste.name = p[0]
+		poste.set_script(load("res://scripts/decor/poste_pnj.gd"))
+		poste.position = p[2]
+		poste.rotation.y = deg_to_rad(p[3])
+		g.add_child(poste)
+		poste.set("pnj", poste.get_path_to(racine.get_node(p[1])))
+		poste.set("drapeau", "inspection_proposee")
+		poste.set("drapeau_fin", "M02_retour_base")
+		poste.set("couche", 1)
 
 
 ## Réduit du coin sud-ouest (cloisons Blender) : il cache la trémie de l'escalier de la Taupinière.
@@ -955,6 +1028,17 @@ func _taupiniere() -> void:
 	poste.set("pnj", poste.get_path_to(racine.get_node("barracks_06/npc_ada")))
 	poste.set("drapeau", "entree_base")
 	poste.set("couche", COUCHE_BASE)
+	# Après l'inspection, Olek descend montrer le tableau (S10) : à l'ouest du tableau, tourné vers la salle.
+	# Il y est posé quand le joueur s'engage dans l'escalier (ou derrière le fondu de la trappe).
+	var poste_olek := Marker3D.new()
+	poste_olek.name = "poste_olek_base"
+	poste_olek.set_script(load("res://scripts/decor/poste_pnj.gd"))
+	poste_olek.position = Vector3(-21.55, y, 7.55)
+	poste_olek.rotation.y = deg_to_rad(-150.0)
+	g.add_child(poste_olek)
+	poste_olek.set("pnj", poste_olek.get_path_to(racine.get_node("barracks_06/npc_olek")))
+	poste_olek.set("drapeau", "M02_retour_base")
+	poste_olek.set("couche", COUCHE_BASE)
 	# Entrer dans la salle (M02.25), et lumière des lampes de la base sur le joueur dès l'escalier.
 	var zone := Area3D.new()
 	zone.name = "zone_base_common"
@@ -962,6 +1046,13 @@ func _taupiniere() -> void:
 	zone.set("id_zone", "base_common")
 	_forme(zone, "Zone", Vector3(-18.65, -2.25, 9.86), Vector3(9.9, 2.3, 5.9))
 	g.add_child(zone)
+	# L'escalier : après l'inspection, s'y engager suffit pour « retourner à la Taupinière ».
+	var escalier := Area3D.new()
+	escalier.name = "zone_escalier_base"
+	escalier.set_script(load("res://scripts/interaction/zone_jeu.gd"))
+	escalier.set("id_zone", "escalier_base")
+	_forme(escalier, "Zone", Vector3(-23.0, -1.7, 4.9), Vector3(1.3, 3.4, 3.9))
+	g.add_child(escalier)
 	var eclairage := Area3D.new()
 	eclairage.name = "zone_eclairage_base"
 	_forme(eclairage, "Zone", Vector3(-18.65, -1.875, 7.9), Vector3(10.2, 3.15, 10.0))

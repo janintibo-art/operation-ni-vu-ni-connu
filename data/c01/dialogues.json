@@ -1,5 +1,5 @@
 {
-	"_note": "Dialogues de M01 et M02 (docs/conception/06_Chapitre_01_implementation.md, S01 à S08). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Fin du dialogue : pas de suivant ni de choix.",
+	"_note": "Dialogues de M01 et M02 (docs/conception/06_Chapitre_01_implementation.md, S01 à S10). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix.",
 	"kranz_accueil": {
 		"debut": "l1",
 		"lignes": {
@@ -222,10 +222,25 @@
 			"fin": {"locuteur": "Ada", "texte": "Le plan au mur vous aidera. C'est Olek qui l'a dessiné : il est presque juste."}
 		}
 	},
-	"ada_base_apres": {
+	"ada_inspection": {
 		"debut": "l1",
 		"lignes": {
-			"l1": {"locuteur": "Ada", "texte": "Vous avez tout vu. Enfin, tout ce qu'on montre aux nouveaux."}
+			"l1": {"locuteur": "Ada", "texte": "Vous avez tout vu. Enfin, tout ce qu'on montre aux nouveaux.", "suivant": "l2"},
+			"l2": {"locuteur": "Ada", "texte": "Le colonel prépare une inspection. Le secret le plus difficile à cacher ici, c'est le désordre.", "choix": [
+				{"texte": "Le désordre ? Dans un baraquement ?", "suivant": "l3a"},
+				{"texte": "Pourquoi me le dire à moi ?", "suivant": "l3b"}
+			]},
+			"l3a": {"locuteur": "Ada", "texte": "Justement. Un baraquement bien rangé, personne ne le regarde deux fois.", "suivant": "l4"},
+			"l3b": {"locuteur": "Ada", "texte": "Parce que c'est votre baraquement, maintenant. Et que Kranz ne vous soupçonne pas encore.", "suivant": "l4"},
+			"l4": {"locuteur": "Ada", "texte": "Là-haut, trois choses traînent : le carnet de service sur un banc, une tasse sur le poêle et votre couverture par terre. Carnet sur le bureau, tasse sur la table, couverture pliée sur votre lit.", "suivant": "l5"},
+			"l5": {"locuteur": "Ada", "texte": "Je referme l'étagère derrière vous : ce qui ne se voit pas ne s'inspecte pas. Kranz frappera à la porte et attendra que vous soyez prêt. C'est un homme de règlement.",
+				"effets": {"drapeaux": ["inspection_proposee"]}}
+		}
+	},
+	"ada_inspection_rappel": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Kranz attend à la porte du baraquement. Carnet sur le bureau, tasse sur la table, couverture pliée sur votre lit. Le reste, laissez-le vivre sa vie."}
 		}
 	},
 	"olek_m02_base": {
@@ -244,6 +259,130 @@
 		"debut": "l1",
 		"lignes": {
 			"l1": {"locuteur": "Boulon", "texte": "Si vous entendez un cliquetis, ce n'est rien. Si vous n'entendez plus rien, là, c'est grave."}
+		}
+	},
+	"boulon_inspection": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Boulon", "texte": "Une inspection, là-haut ? Je ne fais aucun bruit. Enfin, pas plus que d'habitude."}
+		}
+	},
+	"olek_inspection": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Kranz à la porte, et vous qui rangez. Moi, je n'ai rien vu : je dors.", "suivant": "l2"},
+			"l2": {"locuteur": "Olek", "texte": "Si vous devez redescendre, l'étagère restera bloquée jusqu'à la fin de la visite. Prenez la sortie de service : la trappe sous la corde à linge, derrière le baraquement."}
+		}
+	},
+	"enzo_inspection": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "Le sergent inspecte, moi je l'accompagne : il faut bien quelqu'un pour compter les lits.", "suivant": "l2"},
+			"l2": {"locuteur": "Enzo", "texte": "Si vous avez besoin de temps, demandez-moi de lui parler de la soupe. J'ai trois heures de matière."}
+		}
+	},
+	"kranz_attente_inspection": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Inspection du baraquement 6, sur ordre du colonel. Prévenez-moi quand tout sera en ordre.", "choix": [
+				{"texte": "J'en ai pour une minute.", "suivant": "l2"},
+				{"texte": "Enzo, parlez-lui de la soupe.", "suivant": "s1"}
+			]},
+			"l2": {"locuteur": "Sgt Kranz", "texte": "J'ai le temps : je suis sergent."},
+			"s1": {"locuteur": "Enzo", "texte": "Sergent, la soupe de ce matin avait un goût de lundi. Or nous sommes mardi.", "suivant": "s2"},
+			"s2": {"locuteur": "Sgt Kranz", "texte": "Je note. Goût de lundi.", "suivant": "s3"},
+			"s3": {"locuteur": "Enzo", "texte": "Et celle d'hier avait un goût de jeudi, ce qui est encore plus inquiétant.", "suivant": "s4"},
+			"s4": {"locuteur": "", "texte": "(Kranz sort son carnet. Dans son dos, Enzo vous fait signe : vous avez tout votre temps.)"}
+		}
+	},
+	"kranz_inspection": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Inspection du baraquement 6, sur ordre du colonel. Vous êtes prêt ?", "choix": [
+				{"texte": "Je suis prêt.", "suivant": "v1"},
+				{"texte": "Enzo, parlez-lui de la soupe.", "suivant": "s1"},
+				{"texte": "Un instant.", "suivant": "l2"}
+			]},
+			"l2": {"locuteur": "Sgt Kranz", "texte": "J'attends. Le règlement, lui, ne s'impatiente jamais."},
+			"s1": {"locuteur": "Enzo", "texte": "Sergent, la soupe de ce matin avait un goût de lundi. Or nous sommes mardi.", "suivant": "s2"},
+			"s2": {"locuteur": "Sgt Kranz", "texte": "Je note. Goût de lundi. Bien. Vous êtes prêt ?", "choix": [
+				{"texte": "Je suis prêt.", "suivant": "v1"},
+				{"texte": "Un instant.", "suivant": "l2"}
+			]},
+			"v1": {"locuteur": "", "texte": "(Depuis le seuil, Kranz passe la chambrée en revue. Il compte les lits. Deux fois.)", "suivant": "v2"},
+			"v2": {"locuteur": "Sgt Kranz", "texte": "Carnet de service : sur le bureau. Tasse : sur la table. Couverture : pliée, au pied du lit 6-2.", "suivant": "v3"},
+			"v3": {"locuteur": "Sgt Kranz", "texte": "Une étagère numérotée ?", "suivant": "v4"},
+			"v4": {"locuteur": "Enzo", "texte": "C'est pour ne pas se perdre, sergent.", "suivant": "v5"},
+			"v5": {"locuteur": "Sgt Kranz", "texte": "Logique.", "suivant": "v6"},
+			"v6": {"locuteur": "Sgt Kranz", "texte": "Je note : ordre satisfaisant.",
+				"effets": {"drapeaux": ["inspection_c01_done", "M02_done"], "checkpoint": ["CP02B", "spawn_barracks_06"]}, "suivant": "v7"},
+			"v7": {"locuteur": "Enzo", "texte": "Ce sera affiché dans la cuisine."}
+		}
+	},
+	"kranz_apres_inspection": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Ordre satisfaisant. C'est écrit, donc c'est vrai. Ne me faites pas mentir."}
+		}
+	},
+	"enzo_apres_inspection": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "Je le ferai afficher dans la cuisine, entre le menu et la photo. « Ordre satisfaisant » : le menu n'a jamais eu cette mention."}
+		}
+	},
+	"olek_apres_visite": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Ordre satisfaisant ! Kranz a failli sourire. Descendez voir Ada : je vous rejoins en bas."}
+		}
+	},
+	"olek_m02_attente": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Ada voulait vous dire un mot. Moi, je garde le tableau : il ne bouge pas, mais on ne sait jamais."}
+		}
+	},
+	"ada_m02_fin": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "« Ordre satisfaisant. » Kranz va le répéter toute la semaine. Bien joué.", "suivant": "l2"},
+			"l2": {"locuteur": "Ada", "texte": "Maintenant, vous savez ce qu'on fait ici. Nous récoltons des renseignements. Notre priorité, c'est d'aider les gens, pas de jouer les héros.", "choix": [
+				{"texte": "Aider les gens, ça me va.", "suivant": "l3a"},
+				{"texte": "Et si un jour il faut jouer les héros ?", "suivant": "l3b"},
+				{"texte": "Des renseignements sur quoi ?", "suivant": "l3c"}
+			]},
+			"l3a": {"locuteur": "Ada", "texte": "Bien. Les héros, ici, on les remarque vite. Les gens utiles, personne ne les voit passer.", "suivant": "l4"},
+			"l3b": {"locuteur": "Ada", "texte": "Ce jour-là, on en reparlera. Et on vérifiera deux fois.", "suivant": "l4"},
+			"l3c": {"locuteur": "Ada", "texte": "Sur tout ce qui ne colle pas. Dans ce camp, il y a plus de secrets que de couvertures.", "suivant": "l4"},
+			"l4": {"locuteur": "Ada", "texte": "Olek vous attend devant le tableau. Il adore montrer le tableau.",
+				"effets": {"drapeaux": ["parle_ada_M02_fin"]}}
+		}
+	},
+	"ada_m02_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Soufflez un peu. Ici, c'est rare : profitez-en."}
+		}
+	},
+	"olek_tableau": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Regardez le tableau. Trois fiches, trois affaires.", "suivant": "l2"},
+			"l2": {"locuteur": "Olek", "texte": "Votre affectation : réglée. La visite de la cave : réglée. L'inspection du colonel : réglée, et par vous.", "choix": [
+				{"texte": "Qui tient le tableau ?", "suivant": "l3a"},
+				{"texte": "Et maintenant ?", "suivant": "l3b"}
+			]},
+			"l3a": {"locuteur": "Olek", "texte": "Moi. Les fiches, les punaises et la patience.", "suivant": "l4"},
+			"l3b": {"locuteur": "Olek", "texte": "Maintenant ? Vous dormez. Un baraquement en ordre, ça se respecte.", "suivant": "l4"},
+			"l4": {"locuteur": "Olek", "texte": "Bienvenue à la Taupinière. Pour de bon, cette fois.",
+				"effets": {"drapeaux": ["olek_tableau_M02"], "valeurs": {"mission_active": ""}}}
+		}
+	},
+	"olek_apres_m02": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Trois affaires réglées. Le tableau n'a jamais été aussi propre. Ne le dites pas à Kranz."}
 		}
 	}
 }

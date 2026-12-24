@@ -9,6 +9,7 @@ extends SceneTree
 ## "vitrine_ids" choisit d'autres personnages),
 ## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
 ## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte),
+## "puis_avancer" (lignes à passer après les réponses), "prendre" (objet de l'inspection en main),
 ## "pause" (ouvre le menu de pause ; valeur « options » pour ses options),
 ## "diagnostic" (montre le panneau F3 du mode diagnostic),
 ## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z).
@@ -21,6 +22,10 @@ const SCENES := {
 
 ## Drapeaux d'une partie où M01 est terminée (vues de M02).
 const M01_FINIE := ["M01_lancee", "assignment_valid", "entree_B6", "paquetage_range", "parle_olek_M01", "parle_ada_M01", "M01_done"]
+const M02_TOUR := M01_FINIE + ["M02_lancee", "base_open", "entree_base", "parle_boulon_M02"]
+## Inspection annoncée, joueur remonté dans la chambrée (étagère refermée).
+const M02_INSPECTION := M02_TOUR + ["inspection_proposee", "passage_referme"]
+const NOTES_BASE := ["CL_BOARD", "CL_CHEST", "CL_MAP", "CL_EXIT"]
 const VUES := {
 	"camp": [
 		{"nom": "01_arrivee", "pos": Vector3(0, 0, 26), "lacet": 0.0, "tangage": 0.0},
@@ -89,6 +94,15 @@ const VUES := {
 		{"nom": "75_m02_coffre_et_preuves", "pos": Vector3(-18.6, -3.4, 9.4), "lacet": 180.0, "tangage": -8.0, "sans_aide": true},
 		{"nom": "76_m02_sortie_de_service", "pos": Vector3(-17.1, -3.4, 8.3), "lacet": 0.0, "tangage": 22.0, "sans_aide": true, "interagir": true},
 		{"nom": "77_m02_trappe_surface", "pos": Vector3(-15.55, 0, 7.3), "lacet": 90.0, "tangage": -24.0, "sans_aide": true},
+		{"nom": "78_m02_ada_annonce_inspection", "pos": Vector3(-18.2, -3.4, 9.3), "lacet": 46.0, "tangage": -12.0, "sans_aide": true, "drapeaux": M02_TOUR, "indices": NOTES_BASE, "parler": "npc_ada", "avancer": 1},
+		{"nom": "79_m02_desordre_b6", "pos": Vector3(-9.6, 0, 4.2), "lacet": 58.0, "tangage": -14.0, "sans_aide": true, "drapeaux": M02_INSPECTION, "indices": NOTES_BASE},
+		{"nom": "80_m02_place_du_carnet", "pos": Vector3(-13.4, 0, 0.05), "lacet": 0.0, "tangage": -40.0, "sans_aide": true, "drapeaux": M02_INSPECTION, "indices": NOTES_BASE},
+		{"nom": "81_m02_couverture_en_main", "pos": Vector3(-17.9, 0, 0.75), "lacet": 0.0, "tangage": -32.0, "sans_aide": true, "drapeaux": M02_INSPECTION, "indices": NOTES_BASE, "prendre": "blanket"},
+		{"nom": "82_m02_kranz_et_enzo_a_la_porte", "pos": Vector3(-9.3, 0, 2.0), "lacet": -90.0, "tangage": -10.0, "sans_aide": true, "drapeaux": M02_INSPECTION + ["range_service_book", "range_cup", "range_blanket"], "indices": NOTES_BASE, "parler": "npc_kranz"},
+		{"nom": "83_m02_ordre_satisfaisant", "pos": Vector3(-9.3, 0, 2.0), "lacet": -90.0, "tangage": -10.0, "sans_aide": true, "drapeaux": M02_INSPECTION + ["range_service_book", "range_cup", "range_blanket"], "indices": NOTES_BASE, "parler": "npc_kranz", "repondre": ["Je suis prêt."], "puis_avancer": 5},
+		{"nom": "84_m02_olek_et_le_tableau", "pos": Vector3(-21.0, -3.4, 9.6), "lacet": 2.0, "tangage": -14.0, "sans_aide": true, "drapeaux": M02_INSPECTION + ["range_service_book", "range_cup", "range_blanket", "inspection_c01_done", "M02_done", "M02_retour_base", "parle_ada_M02_fin"], "indices": NOTES_BASE, "parler": "npc_olek", "avancer": 1},
+		{"nom": "86_m02_tasse_sur_le_poele", "pos": Vector3(-13.3, 0, 2.9), "lacet": 50.0, "tangage": -38.0, "sans_aide": true, "drapeaux": M02_INSPECTION, "indices": NOTES_BASE},
+		{"nom": "85_m02_carnet_inspection", "pos": Vector3(-12.0, 0, 3.4), "lacet": 60.0, "tangage": -5.0, "sans_aide": true, "drapeaux": M02_INSPECTION + ["range_cup"], "indices": NOTES_BASE, "prendre": "service_book", "carnet": true},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -166,9 +180,17 @@ func _lancer() -> void:
 			# Le décor qui dépend de l'état (étagère pivotante, cadrans) se remet à jour.
 			jeu.etat_remplace.emit()
 			jeu.objectif_change.emit(jeu.objectif())
+		# Indices notés avant les dialogues (le tour de la base choisit la réplique d'Ada), sans laisser
+		# leur notification sur l'image.
+		for id in vue.get("indices", []):
+			jeu.interactions.interagir("capture", "examiner", id, jeu.etat)
+		if vue.has("indices"):
+			scene.afficher_notification("")
 		# Après les drapeaux : ce qu'on examine reste noté dans l'état de la vue.
 		if vue.get("interagir", false) and joueur.cible != null:
 			jeu.interagir_avec(joueur.cible)
+		if vue.has("prendre"):
+			jeu.prendre(vue.prendre)
 		if vue.has("parler"):
 			jeu.parler(vue.parler)
 			for i in vue.get("avancer", 0):
@@ -183,8 +205,8 @@ func _lancer() -> void:
 			var l: Dictionary = jeu.ligne_courante()
 			if l.choix.has(r):
 				jeu.conversation_choisir(l.choix.find(r))
-		for id in vue.get("indices", []):
-			jeu.interactions.interagir("capture", "examiner", id, jeu.etat)
+		for i in vue.get("puis_avancer", 0):
+			jeu.conversation_avancer()
 		if vue.get("carnet", false):
 			scene.basculer_carnet()
 		var diag: CanvasLayer = root.get_node("Diagnostic")
