@@ -123,9 +123,11 @@ func _ouvrir_vr() -> void:
 		_panneau_vr.font_size = 44
 		_panneau_vr.pixel_size = 0.0012
 		_panneau_vr.outline_size = 12
-		_panneau_vr.width = 900
+		_panneau_vr.width = 1100
 		_panneau_vr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_panneau_vr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Aligné à gauche, le texte partirait du centre du regard : on recentre le bloc (en pixels).
+		_panneau_vr.offset = Vector2(-550, 0)
 		_panneau_vr.no_depth_test = true
 		_panneau_vr.render_priority = 10
 		camera_vr.add_child(_panneau_vr)
@@ -139,7 +141,9 @@ func _rafraichir() -> void:
 	if liste == null:
 		return
 	if _panneau_vr and _panneau_vr.visible:
-		_panneau_vr.text = liste.en_texte() + "\n\n(stick : choisir et régler, gâchette : valider, B : retour)"
+		# Le bouton du haut s'appelle B à droite et Y à gauche (main dominante gauche).
+		var retour_vr := "Y" if manette_vr and manette_vr.tracker == &"left_hand" else "B"
+		_panneau_vr.text = liste.en_texte() + "\n\n(stick : choisir et régler,\ngâchette : valider, %s : retour)" % retour_vr
 	for i in _boutons.size():
 		_boutons[i].text = liste.texte(i)
 

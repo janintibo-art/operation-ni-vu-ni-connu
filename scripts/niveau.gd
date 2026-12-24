@@ -10,9 +10,12 @@ const SCENE_INTERFACE := preload("res://scenes/ui/interface.tscn")
 const DUREE_NOTIFICATION := 3.0
 const SCENE_MENU := "res://scenes/menu_principal.tscn"
 ## Où l'objet tenu (inspection de Kranz) se tient : devant la caméra, en bas à droite (PC) ;
-## dans la main droite (VR, taille réelle).
+## dans la main dominante (VR, taille réelle).
 const POSE_MAIN_PC := Vector3(0.22, -0.2, -0.45)
 const POSE_MAIN_VR := Vector3(0.0, 0.03, -0.09)
+## Retour de l'image après une téléportation VR (noir d'un coup, puis l'image revient) (s).
+const FONDU_TELEPORTATION := 0.2
+const NIVEAUX_VIGNETTE := {"non": 0, "legere": 1, "forte": 2}
 
 ## Nom du Marker3D utilisé quand le point sûr de la sauvegarde est absent.
 @export var point_depart_defaut := "PointDepart"
@@ -37,6 +40,10 @@ var voile: VoileFondu
 var objet_en_main: Node3D
 ## Ambiance, pas, bruits des objets et de l'interface (DirecteurSon).
 var son: DirecteurSon
+## VR : écoute la session OpenXR (casque retiré, fin de session, recentrage).
+var casque: SurveillanceCasque
+## Fin de session VR : sauvegarde puis sortie (les tests la remplacent).
+var quitter_le_jeu := func() -> void: get_tree().quit()
 var _temps_notification := 0.0
 ## Objet visé (PC), pour remettre l'invite à jour quand son action change.
 var _cible: Interactif = null
@@ -75,10 +82,11 @@ func _ready() -> void:
 	conversation = PanneauConversation.new()
 	interface.add_child(conversation)
 
-	mode = ModeJeu.choisir(ModeJeu.openxr_pret(), OS.get_cmdline_user_args())
+	mode = ModeJeu.du_jeu()
 	if mode == ModeJeu.VR:
-		get_viewport().use_xr = true
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		if ModeJeu.openxr_pret():
+			get_viewport().use_xr = true
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		joueur = SCENE_VR.instantiate()
 		etiquette_mode.text = "Mode : VR (regardez dans le casque)"
 	else:
@@ -117,6 +125,15 @@ func _ready() -> void:
 		joueur.get_node("XROrigin3D/MainGauche").button_pressed.connect(func(nom: String) -> void:
 			if nom == "menu_button":
 				basculer_pause())
+		joueur.teleporte.connect(func(_depuis: Vector3, _vers: Vector3) -> void: voile.cligner(FONDU_TELEPORTATION))
+		casque = SurveillanceCasque.new()
+		casque.name = "SurveillanceCasque"
+		add_child(casque)
+		casque.casque_quitte.connect(_sur_casque_quitte)
+		casque.fin_de_session.connect(_sur_fin_de_session)
+		casque.recentrage.connect(joueur.calibrer_hauteur)
+		if ModeJeu.openxr_pret():
+			casque.surveiller(XRServer.find_interface("OpenXR"))
 	Jeu.reglages_changes.connect(_appliquer_reglages)
 	_appliquer_reglages()
 	Jeu.indice_note.connect(_sur_indice)
@@ -274,6 +291,18 @@ func _sur_pause() -> void:
 	ouvrir_pause()
 
 
+## Casque retiré ou menu du système (recette T35) : pause ; le casque remis, on reprend soi-même.
+func _sur_casque_quitte() -> void:
+	if not menu.ouvert:
+		ouvrir_pause()
+
+
+## La session VR s'arrête (on quitte depuis le système, liaison perdue) : sauvegarde, puis sortie propre.
+func _sur_fin_de_session() -> void:
+	Jeu.sauver_partie()
+	quitter_le_jeu.call()
+
+
 func basculer_pause() -> void:
 	if menu.ouvert:
 		reprendre()
@@ -329,15 +358,26 @@ func _sur_choix_menu(id: String) -> void:
 			get_tree().quit()
 
 
-## Réglages du menu Options : souris, axe vertical, rotation VR, noms au-dessus des PNJ.
+## Réglages du menu Options : souris et axe vertical sur PC ; en VR, déplacement, vitesse, rotation,
+## vignette, jeu assis et main dominante ; noms au-dessus des PNJ.
 func _appliquer_reglages() -> void:
 	var r := Jeu.reglages
 	if joueur is JoueurPC:
 		joueur.sensibilite_souris = r.sensibilite_souris()
 		joueur.inverser_axe_vertical = r.valeurs.inverser_y
 	elif joueur is JoueurVR:
-		joueur.rotation_continue = r.valeurs.vr_rotation == 0
+		var vr := joueur as JoueurVR
+		vr.rotation_continue = r.valeurs.vr_rotation == 0
 		if r.valeurs.vr_rotation > 0:
-			joueur.angle_cran_degres = float(r.valeurs.vr_rotation)
+			vr.angle_cran_degres = float(r.valeurs.vr_rotation)
+		vr.teleportation = r.valeurs.vr_deplacement == "teleportation"
+		vr.vitesse_marche = float(r.valeurs.vr_vitesse)
+		vr.niveau_vignette = NIVEAUX_VIGNETTE.get(r.valeurs.vr_vignette, 1)
+		vr.assis = r.valeurs.vr_position == "assis"
+		vr.gaucher = r.valeurs.vr_main == "gauche"
+		# L'objet tenu et la navigation dans le menu suivent la main dominante.
+		if objet_en_main.get_parent() != vr.main_pointeur():
+			objet_en_main.reparent(vr.main_pointeur(), false)
+		menu.manette_vr = vr.main_pointeur()
 	for n in find_children("Nom", "Label3D", true, false):
 		(n as Label3D).visible = r.valeurs.noms_pnj

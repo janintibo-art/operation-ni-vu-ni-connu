@@ -14,14 +14,27 @@ const VALEURS := {
 	"plein_ecran": [false, true],
 	"noms_pnj": [true, false],
 	"vr_rotation": [30, 45, 60, 0],
+	"vr_deplacement": ["stick", "teleportation"],
+	"vr_vitesse": [1.5, 2.0, 2.5, 3.0],
+	"vr_vignette": ["legere", "forte", "non"],
+	"vr_position": ["debout", "assis"],
+	"vr_main": ["droite", "gauche"],
 }
 const DEFAUTS := {
 	"volume": 80, "volume_ambiance": 70, "volume_effets": 80, "son_notifications": true, "sensibilite": 5, "inverser_y": false, "plein_ecran": false, "noms_pnj": true, "vr_rotation": 30,
+	"vr_deplacement": "stick", "vr_vitesse": 2.5, "vr_vignette": "legere", "vr_position": "debout", "vr_main": "droite",
 }
 const LIBELLES := {
 	"volume": "Volume général", "volume_ambiance": "Ambiance", "volume_effets": "Bruitages",
 	"son_notifications": "Son des indices notés", "sensibilite": "Sensibilité de la souris", "inverser_y": "Inverser l'axe vertical",
 	"plein_ecran": "Plein écran", "noms_pnj": "Noms au-dessus des personnages", "vr_rotation": "VR : rotation",
+	"vr_deplacement": "VR : déplacement", "vr_vitesse": "VR : vitesse de marche", "vr_vignette": "VR : vignette en mouvement",
+	"vr_position": "VR : mode de jeu", "vr_main": "VR : main dominante",
+}
+## Valeurs écrites autrement à l'écran.
+const TEXTES := {
+	"stick": "au stick", "teleportation": "téléportation", "legere": "légère", "forte": "forte", "non": "non",
+	"debout": "debout", "assis": "assis", "droite": "droite", "gauche": "gauche",
 }
 
 var valeurs := DEFAUTS.duplicate()
@@ -67,9 +80,11 @@ func texte(cle: String) -> String:
 			return "%s : %d %%" % [LIBELLES[cle], v]
 		"vr_rotation":
 			return "%s : %s" % [LIBELLES[cle], "continue" if v == 0 else "par crans de %d°" % v]
+		"vr_vitesse":
+			return "%s : %s m/s" % [LIBELLES[cle], ("%.1f" % v).replace(".", ",")]
 	if v is bool:
 		return "%s : %s" % [LIBELLES[cle], "oui" if v else "non"]
-	return "%s : %s" % [LIBELLES[cle], str(v)]
+	return "%s : %s" % [LIBELLES[cle], TEXTES.get(v, str(v))]
 
 
 ## Sensibilité de la souris en radians par pixel (5 = réglage d'origine, 0,0025).

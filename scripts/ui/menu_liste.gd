@@ -126,7 +126,8 @@ static func options(r: Reglages, vr: bool) -> MenuListe:
 	for cle in ["volume", "volume_ambiance", "volume_effets", "son_notifications", "noms_pnj"]:
 		m.ajouter_reglage(cle)
 	if vr:
-		m.ajouter_reglage("vr_rotation")
+		for cle in ["vr_deplacement", "vr_vitesse", "vr_rotation", "vr_vignette", "vr_position", "vr_main"]:
+			m.ajouter_reglage(cle)
 	else:
 		for cle in ["sensibilite", "inverser_y", "plein_ecran"]:
 			m.ajouter_reglage(cle)

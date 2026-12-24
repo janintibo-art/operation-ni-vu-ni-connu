@@ -18,7 +18,10 @@ extends SceneTree
 ## utile pour un PNJ qui marche),
 ## "pause" (ouvre le menu de pause ; valeur « options » pour ses options),
 ## "diagnostic" (montre le panneau F3 du mode diagnostic),
-## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z).
+## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z),
+## "vr" (le joueur VR, sans casque, à cette position : dictionnaire avec "teleportation", "stick" de la
+## main gauche, "main" [tangage, lacet] de la main gauche en degrés, "vignette" 0 à 2, "force_vignette",
+## "options" : le menu Options de la VR, flottant devant le regard).
 
 const SCENES := {
 	"camp": "res://scenes/camp/camp_c01.tscn",
@@ -158,6 +161,14 @@ const VUES := {
 		{"nom": "115_c01_fiche_hn01", "pos": Vector3(-20.3, -3.4, 12.35), "lacet": 180.0, "tangage": -22.0, "sans_aide": true, "drapeaux": C01_FINI, "indices": LUS_PREUVE},
 		# V0.5, partie 1 (v33) : les réglages du son dans les options du menu de pause.
 		{"nom": "116_options_son", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "pause": "options"},
+		# V0.5, partie 2 (v34) : confort VR, vu par la caméra du casque (sans casque, image d'un seul œil).
+		{"nom": "117_vr_teleportation", "pos": Vector3(2, 0, 14), "lacet": 20.0, "tangage": -14.0,
+			"vr": {"teleportation": true, "stick": Vector2(0, 1), "main": [-12.0, 0.0]}},
+		{"nom": "118_vr_teleportation_refusee", "pos": Vector3(-4, 0, -3), "lacet": 125.0, "tangage": -4.0,
+			"vr": {"teleportation": true, "stick": Vector2(0, 1), "main": [30.0, -12.0]}},
+		{"nom": "119_vr_vignette", "pos": Vector3(-0.5, 0, 10.5), "lacet": 30.0, "tangage": 0.0,
+			"vr": {"vignette": 2, "force_vignette": 1.0}},
+		{"nom": "120_vr_options", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": 0.0, "vr": {"options": true}},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -198,6 +209,9 @@ func _lancer() -> void:
 	scene.set_process(false)
 	for vue in VUES[_scene]:
 		if not _vues.is_empty() and not Array(_vues).any(func(v: String) -> bool: return vue.nom.begins_with(v)):
+			continue
+		if vue.has("vr"):
+			await _vue_vr(scene, vue)
 			continue
 		if vue.has("vitrine"):
 			_vitrine(scene, vue.vitrine, vue.get("vitrine_ids", ["julo", "boulon", "kranz"]))
@@ -315,6 +329,53 @@ func _lancer() -> void:
 		if vue.has("pause"):
 			scene.reprendre()
 	quit(0)
+
+
+## Joueur VR sans casque (sa caméra rend l'image comme une caméra ordinaire) : téléportation ou vignette.
+## Sans nommer la classe JoueurVR : ce script est compilé avant les autoloads (Jeu).
+func _vue_vr(scene: Node, vue: Dictionary) -> void:
+	var o: Dictionary = vue.vr
+	var interface: CanvasLayer = scene.get_node("Interface")
+	var vr: Node3D = load("res://scenes/joueur_vr.tscn").instantiate()
+	scene.add_child(vr)
+	vr.global_position = vue.pos
+	vr.rotation.y = deg_to_rad(vue.lacet)
+	var cam: Camera3D = vr.get_node("XROrigin3D/XRCamera3D")
+	cam.rotation.x = deg_to_rad(vue.tangage)
+	cam.make_current()
+	var main: Array = o.get("main", [-15.0, 0.0])
+	var gauche: Node3D = vr.get_node("XROrigin3D/MainGauche")
+	gauche.position = Vector3(-0.2, 1.3, -0.45)
+	gauche.rotation_degrees = Vector3(main[0], main[1], 0.0)
+	var droite: Node3D = vr.get_node("XROrigin3D/MainDroite")
+	droite.position = Vector3(0.2, 1.28, -0.45)
+	droite.rotation_degrees = Vector3(-10.0, 0.0, 0.0)
+	interface.visible = false
+	vr.set("teleportation", o.get("teleportation", false))
+	vr.set("niveau_vignette", o.get("vignette", 1))
+	for i in 3:
+		await physics_frame
+	vr.set("sticks_simules", {"MainGauche": o.get("stick", Vector2.ZERO)})
+	for i in 3:
+		await physics_frame
+	vr.set_physics_process(false)
+	if o.has("force_vignette"):
+		vr.set("force_vignette", o.force_vignette)
+		vr.call("_maj_vignette", 0.0, false)
+	var visee: Object = vr.get("visee")
+	if o.get("teleportation", false):
+		print(vue.nom, " : visée valide ", visee.get("valide"), " (", visee.get("raison"), ") en ", visee.get("point"))
+	var menu: Node = scene.get("menu")
+	if o.get("options", false):
+		menu.set("camera_vr", cam)
+		menu.call("ouvrir", load("res://scripts/ui/menu_liste.gd").options(root.get_node("Jeu").get("reglages"), true))
+	await _photo(vue.nom)
+	if o.get("options", false):
+		menu.call("fermer")
+		menu.set("camera_vr", null)
+		menu.set("_panneau_vr", null)
+	vr.free()
+	interface.visible = true
 
 
 ## Écran titre (--scene=menu) : menu principal, puis ses options.

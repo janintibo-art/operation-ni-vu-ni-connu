@@ -29,18 +29,21 @@ func _ready() -> void:
 	add_child(menu)
 	menu.choisi.connect(_sur_choix)
 	menu.retour.connect(func() -> void: menu.ouvrir(_principal()))
-	mode = ModeJeu.choisir(ModeJeu.openxr_pret(), OS.get_cmdline_user_args())
+	mode = ModeJeu.du_jeu()
 	if mode == ModeJeu.VR:
-		get_viewport().use_xr = true
+		if ModeJeu.openxr_pret():
+			get_viewport().use_xr = true
 		var origine := XROrigin3D.new()
 		origine.position = Vector3(0, 0, 34)
 		add_child(origine)
 		var cam := XRCamera3D.new()
 		origine.add_child(cam)
+		# La manette du menu est celle de la main dominante (réglage « VR : main dominante »).
 		var main := XRController3D.new()
-		main.name = "MainDroite"
-		main.tracker = &"right_hand"
+		main.name = "MainMenu"
+		main.tracker = _main_dominante()
 		origine.add_child(main)
+		Jeu.reglages_changes.connect(func() -> void: main.tracker = _main_dominante())
 		menu.camera_vr = cam
 		menu.manette_vr = main
 	else:
@@ -66,6 +69,10 @@ func _process(delta: float) -> void:
 	if camera:
 		# Lent balancement de la caméra, pour que l'écran titre vive un peu.
 		camera.rotation_degrees.y = ROTATION_CAMERA.y + sin(_temps * 0.12) * 4.0
+
+
+func _main_dominante() -> StringName:
+	return &"left_hand" if Jeu.reglages.valeurs.vr_main == "gauche" else &"right_hand"
 
 
 func _principal() -> MenuListe:
