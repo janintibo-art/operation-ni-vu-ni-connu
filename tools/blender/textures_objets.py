@@ -424,6 +424,157 @@ def photo_cantine(graine):
     return np.clip(c, 0, 1), rug, np.zeros((N, N)), bruit(graine + 3, 2.0) * 0.2
 
 
+def liege(graine):
+    """Panneau de liège (tableau des missions) : granulés clairs et sombres, raccordable."""
+    grains = bruit(graine, 1.2)
+    gros = bruit(graine + 1, 3.5)
+    t = lisse(0.45, 0.75, grains * 0.6 + gros * 0.4)
+    c = melange([0.66, 0.48, 0.3], [0.42, 0.27, 0.15], t)
+    sombres = lisse(0.8, 0.9, bruit(graine + 2, 1.6))
+    c = c * (1 - 0.45 * sombres[..., None])
+    c *= (0.94 + 0.12 * fbm(graine + 3, 120, 2))[..., None]
+    h = 0.6 * grains + 0.4 * gros - 0.3 * sombres
+    return np.clip(c, 0, 1), 0.92 - 0.06 * grains, np.zeros((N, N)), h
+
+
+def _police(noms, taille):
+    from PIL import ImageFont
+    for n in noms:
+        for dossier in ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/truetype/freefont",
+                        "/usr/share/fonts/truetype/liberation"):
+            try:
+                return ImageFont.truetype(os.path.join(dossier, n), taille)
+            except OSError:
+                pass
+    return ImageFont.load_default()
+
+
+def plan_taupiniere(graine):
+    """Plan dessiné à la main de la Taupinière, vu de dessus (nord en haut), sur papier jauni.
+    Seules les 768 premières lignes servent (feuille 0,8 x 0,6 m) : voir plan_taupiniere() dans
+    creer_objets.py. Repères en mètres du camp : x vers l'est, z vers le sud."""
+    from PIL import ImageDraw, ImageFilter
+    H = 768
+    encre = Image.new("L", (N, N), 0)
+    crayon = Image.new("L", (N, N), 0)
+    rouge = Image.new("L", (N, N), 0)
+    de, dc, dr = ImageDraw.Draw(encre), ImageDraw.Draw(crayon), ImageDraw.Draw(rouge)
+    r = np.random.default_rng(graine)
+    k, x0, z0 = 36.0, 196.0, 152.0
+
+    def pt(x, z):
+        return (x0 + (x + 25.0) * k, z0 + (z + 2.5) * k)
+
+    def trait(d, a, b, w=4, tirets=0.0):
+        (xa, ya), (xb, yb) = pt(*a), pt(*b)
+        n = max(2, int(np.hypot(xb - xa, yb - ya) / 6))
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            pts.append((xa + (xb - xa) * t + r.normal(0, 0.7), ya + (yb - ya) * t + r.normal(0, 0.7)))
+        if tirets <= 0:
+            d.line(pts, fill=255, width=w, joint="curve")
+            return
+        pas = max(1, int(tirets / 6))
+        for i in range(0, len(pts) - 1, 2 * pas):
+            d.line(pts[i:i + pas + 1], fill=255, width=w)
+
+    def rect(d, xa, za, xb, zb, w=4, tirets=0.0):
+        for a, b in (((xa, za), (xb, za)), ((xb, za), (xb, zb)), ((xb, zb), (xa, zb)), ((xa, zb), (xa, za))):
+            trait(d, a, b, w, tirets)
+
+    def texte(d, x, z, t, police, centre=True):
+        px, pz = pt(x, z)
+        if centre:
+            l, h0, rr, b = d.textbbox((0, 0), t, font=police)
+            px -= (rr - l) / 2
+            pz -= (b - h0) / 2
+        d.text((px, pz), t, fill=255, font=police)
+
+    titre = _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 58)
+    sous = _police(["DejaVuSerif-Italic.ttf", "FreeSerifItalic.ttf"], 26)
+    grand = _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 27)
+    petit = _police(["DejaVuSerif-Italic.ttf", "FreeSerifItalic.ttf"], 23)
+    de.text((512 - de.textlength("LA TAUPINIÈRE", font=titre) / 2, 22), "LA TAUPINIÈRE", fill=255, font=titre)
+    t = "plan de service, à ne pas égarer"
+    de.text((512 - de.textlength(t, font=sous) / 2, 90), t, fill=255, font=sous)
+    # Surface : baraquements 6 et 7 (traits pleins), porte du B6 à l'est.
+    trait(de, (-24, -1.5), (-8, -1.5), 5)
+    trait(de, (-24, -1.5), (-24, 5.5), 5)
+    trait(de, (-24, 5.5), (-8, 5.5), 5)
+    trait(de, (-8, -1.5), (-8, 1.4), 5)
+    trait(de, (-8, 2.6), (-8, 5.5), 5)
+    texte(de, -15.0, 0.2, "BARAQUEMENT 6", grand)
+    for i in range(4):
+        for zz in (-0.9, 4.2):
+            rect(de, -20.5 + i * 3.0, zz, -18.5 + i * 3.0, zz + 0.9, 2)
+    trait(de, (-24, 10.5), (-8, 10.5), 5)
+    trait(de, (-24, 10.5), (-24, 13.6), 5)
+    trait(de, (-8, 10.5), (-8, 13.6), 5)
+    texte(de, -10.2, 11.6, "BARAQ. 7", grand)
+    # Réduit et étagère pivotante.
+    trait(de, (-24, 1.14), (-21.4, 1.14), 3)
+    trait(de, (-21.4, 1.14), (-21.4, 1.4), 3)
+    trait(de, (-21.4, 2.92), (-21.4, 5.5), 3)
+    rect(de, -21.35, 1.4, -20.9, 2.85, 3)
+    dc.arc([pt(-21.4, 1.4)[0] - 1.45 * k, pt(-21.4, 1.4)[1] - 1.45 * k, pt(-21.4, 1.4)[0] + 1.45 * k,
+            pt(-21.4, 1.4)[1] + 1.45 * k], 0, 90, fill=255, width=3)
+    texte(dc, -20.0, 3.6, "étagère", petit)
+    # Souterrain (tirets) : escalier, salle commune, échelle de service.
+    rect(de, -23.65, 2.95, -22.35, 6.86, 4, 14)
+    for i in range(1, 16):
+        trait(de, (-23.55, 2.95 + i * 0.244), (-22.45, 2.95 + i * 0.244), 2)
+    trait(dr, (-23.0, 3.4), (-23.0, 6.3), 3)
+    trait(dr, (-23.0, 6.3), (-23.25, 5.9), 3)
+    trait(dr, (-23.0, 6.3), (-22.75, 5.9), 3)
+    rect(de, -23.65, 6.86, -13.65, 12.86, 5, 16)
+    moyen = _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 24)
+    texte(de, -20.0, 9.25, "SALLE", moyen)
+    texte(de, -20.0, 9.95, "COMMUNE", moyen)
+    rect(de, -17.2, 9.1, -14.8, 10.1, 2)
+    rect(de, -19.55, 12.1, -17.75, 12.8, 2)
+    texte(dc, -22.3, 12.0, "Boulon", petit, False)
+    rect(de, -23.6, 8.1, -22.8, 10.3, 2)
+    rect(de, -17.5, 6.86, -16.7, 7.66, 3)
+    trait(de, (-17.5, 6.86), (-16.7, 7.66), 2)
+    trait(de, (-16.7, 6.86), (-17.5, 7.66), 2)
+    # Corde à linge entre les baraquements, la trappe juste au-dessus de l'échelle.
+    trait(dc, (-20.05, 8.2), (-11.95, 8.2), 2)
+    for i in range(7):
+        xx = -19.4 + i * 1.1
+        dc.polygon([pt(xx, 8.2), pt(xx + 0.5, 8.2), pt(xx + 0.25, 8.75)], outline=255)
+    texte(dc, -11.0, 8.95, "corde à linge", petit)
+    c0 = pt(-17.1, 7.26)
+    dr.ellipse([c0[0] - 34, c0[1] - 34, c0[0] + 34, c0[1] + 34], outline=255, width=4)
+    trait(dr, (-16.2, 6.8), (-13.0, 6.2), 3)
+    texte(dr, -10.6, 6.15, "sortie de service", petit)
+    texte(dc, -29.6, 5.6, "la 7e marche", petit, False)
+    texte(dc, -29.6, 6.3, "grince !", petit, False)
+    trait(dc, (-25.7, 5.95), (-23.8, 4.75), 2)
+    # Rose des vents.
+    cx, cy = 900, 210
+    de.polygon([(cx, cy - 58), (cx - 14, cy), (cx + 14, cy)], fill=255)
+    de.line([(cx, cy), (cx, cy + 40)], fill=255, width=4)
+    de.text((cx - 12, cy - 100), "N", fill=255, font=grand)
+    # Mise en couleur : encre bleu-noir, crayon gris, crayon rouge, sur papier jauni taché.
+    encre = np.asarray(encre.filter(ImageFilter.GaussianBlur(0.8)), np.float64) / 255.0
+    crayon = np.asarray(crayon.filter(ImageFilter.GaussianBlur(0.9)), np.float64) / 255.0
+    rouge = np.asarray(rouge.filter(ImageFilter.GaussianBlur(0.9)), np.float64) / 255.0
+    fibres = fbm(graine + 1, 2, 3)
+    taches = lisse(0.62, 0.8, fbm(graine + 2, 140, 3))
+    c = np.array([0.86, 0.81, 0.66]) * (0.95 + 0.07 * fibres - 0.12 * taches)[..., None]
+    yy, xx = np.mgrid[0:N, 0:N]
+    bordure = np.minimum(np.minimum(xx, N - 1 - xx), np.minimum(yy, H - 1 - yy)) / 60.0
+    c *= (0.86 + 0.14 * np.clip(bordure, 0, 1))[..., None]
+    grain = 0.75 + 0.25 * bruit(graine + 3, 1.0)
+    c = melange(c, [0.12, 0.15, 0.27], encre * 0.95)
+    c = melange(c, [0.42, 0.41, 0.4], crayon * 0.8 * grain)
+    c = melange(c, [0.62, 0.12, 0.08], rouge * 0.85 * grain)
+    c[H:, :] = np.array([0.8, 0.76, 0.62])
+    h = fibres * 0.2 + encre * 0.05
+    return np.clip(c, 0, 1), 0.86 - 0.08 * encre, np.zeros((N, N)), h
+
+
 MATERIAUX = {
     "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
     "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
@@ -451,13 +602,16 @@ MATERIAUX = {
     "gravier": lambda: gravier(231),
     "boue": lambda: boue(241),
     "photo_cantine": lambda: photo_cantine(251),
+    "liege": lambda: liege(261),
+    "plan_taupiniere": lambda: plan_taupiniere(271),
 }
 
 FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
                  "laine": 3, "toile": 2, "papier": 1,
                  "pierre": 8, "tole": 2, "linge": 2, "cuir": 3,
                  "bitume": 4, "verre": 1, "aiguilles": 5, "ecorce": 8, "roche": 6, "terre": 5, "feuilles": 2, "bois_gris": 6, "lambris": 3,
-                 "herbe": 4, "terre_battue": 4, "gravier": 7, "boue": 4, "photo_cantine": 1}
+                 "herbe": 4, "terre_battue": 4, "gravier": 7, "boue": 4, "photo_cantine": 1,
+                 "liege": 4, "plan_taupiniere": 1}
 
 
 if __name__ == "__main__":

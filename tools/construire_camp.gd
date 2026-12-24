@@ -854,6 +854,9 @@ func _taupiniere() -> void:
 	var sol := racine.get_node("vallee/Sol") as CSGBox3D
 	_creuser(sol, "Tremie", Vector3(-23.0, -0.5, 4.225), Vector3(1.3, 1.1, 2.55))
 	_creuser(sol, "Couloir", Vector3(-23.0, -0.625, 6.18), Vector3(1.3, 0.85, 1.36))
+	# Puits de la sortie de service : le dessous du sol (y = -1) cacherait l'habillage et la trappe.
+	# 5 cm de terre restent au-dessus : en surface, le sol (et sa collision) n'est pas percé.
+	_creuser(sol, "PuitsService", Vector3(-17.1, -0.55, 7.26), Vector3(0.9, 1.0, 0.9))
 	_objet(g, "Escalier", "escalier_taupiniere", c)
 	_objet(g, "Salle", "salle_taupiniere", c)
 	# Collisions : rampe sous les nez de marche (41°), sol, murs, plafond.
@@ -903,9 +906,26 @@ func _taupiniere() -> void:
 	_objet(g, "CaisseBase_3", "caisse", Vector3(-22.0, y, 12.35), -5.0, Vector3(0.8, 0.6, 0.6))
 	_objet(g, "TonneauBase_1", "tonneau", Vector3(-15.3, y, 7.35), 30.0, Vector3(0.6, 0.9, 0.6))
 	_objet(g, "TonneauBase_2", "tonneau", Vector3(-15.95, y, 7.3), 150.0, Vector3(0.6, 0.9, 0.6))
-	# Plans et notes punaisés au mur nord.
-	for f in [[Vector3(-19.2, -2.05, 6.864), Vector3(0.6, 0.45, 0.003)], [Vector3(-18.55, -2.2, 6.864), Vector3(0.21, 0.3, 0.003)], [Vector3(-18.3, -1.85, 6.864), Vector3(0.21, 0.3, 0.003)]]:
-		_deco(g, "Plan_%d" % int(f[0].x * 10), _pave(f[1]), f[0], "papier")
+	# Mur nord, entre les poteaux : tableau des missions, plan de la Taupinière et deux notes ;
+	# l'échelle de la sortie de service monte dans le puits, contre le mur, jusqu'à la trappe.
+	var tableau := _objet(g, "TableauMissions", "tableau_missions", Vector3(-20.65, -1.85, 6.862))
+	tableau.set_script(load("res://scripts/decor/tableau_missions.gd"))
+	_fiches(tableau, "MISSIONS", ["", "", ""], true)
+	_interactif(g, "quest_board", "Examiner le tableau des missions", Vector3(-20.65, -1.85, 6.93), Vector3(1.2, 0.85, 0.12), "CL_BOARD")
+	_objet(g, "PlanTaupiniere", "plan_taupiniere", Vector3(-18.75, -1.95, 6.861))
+	_interactif(g, "map_base", "Examiner le plan", Vector3(-18.75, -1.95, 6.92), Vector3(0.8, 0.6, 0.1), "CL_MAP")
+	for f in [Vector3(-18.15, -2.25, 6.864), Vector3(-17.93, -1.88, 6.864)]:
+		_deco(g, "Note_%d" % int(-f.x * 100), _pave(Vector3(0.21, 0.3, 0.003)), f, "papier", Vector3(0, 0, h.randf_range(-4.0, 4.0)))
+	_objet(g, "EchelleService", "echelle_service", Vector3(-17.1, y, 7.26))
+	_forme(corps, "Echelle", Vector3(-17.1, -2.25, 6.93), Vector3(0.6, 2.3, 0.14))
+	_interactif(g, "exit_service", "Examiner l'échelle", Vector3(-17.1, -2.35, 7.06), Vector3(0.8, 2.0, 0.4), "CL_EXIT", "sortie")
+	_point(g, QueteM02.POINT_SERVICE_BASE, Vector3(-17.1, y + 0.1, 7.9), 180.0)
+	# Mur sud, entre les caisses et l'établi : le tableau des preuves (facultatif). Coffre près de l'établi.
+	var preuves := _objet(g, "TableauPreuves", "tableau_missions", Vector3(-20.65, -1.85, 12.858), 180.0)
+	_fiches(preuves, "PREUVES", ["ORIGINE ?", "QUI ?", "QUAND ?"], false)
+	_interactif(g, "evidence_board", "Examiner le tableau des preuves", Vector3(-20.65, -1.85, 12.79), Vector3(1.2, 0.85, 0.12), "CL_EVIDENCE")
+	_objet(g, "Coffre", "coffre", Vector3(-16.65, y, 12.55), 180.0, Vector3(0.95, 0.53, 0.55))
+	_interactif(g, "chest_base", "Examiner le coffre", Vector3(-16.65, y + 0.3, 12.5), Vector3(1.0, 0.6, 0.6), "CL_CHEST")
 	# Lampes : elles n'éclairent que la base.
 	for l in [["LampeBase_1", Vector3(-20.65, -1.36, 8.7), 6.0], ["LampeBase_2", Vector3(-16.65, -1.36, 9.6), 6.0],
 			["LampeBase_3", Vector3(-18.65, -1.36, 11.7), 6.0], ["LampeCouloir", Vector3(-23.0, -0.53, 6.2), 5.0]]:
@@ -924,6 +944,17 @@ func _taupiniere() -> void:
 	# Boulon dans son atelier, tourné vers l'entrée ; point sûr de la base.
 	_pnj(g, "npc_boulon", "boulon", Vector3(-18.65, y, 11.55), 40.0)
 	_point(g, "safe_spawn_base", Vector3(-21.6, y + 0.1, 8.3), -120.0)
+	# Ada descend par la sortie de service dès que le joueur entre dans la salle (M02.25) : elle
+	# l'attend entre le tableau des missions et le plan, tournée vers l'entrée.
+	var poste := Marker3D.new()
+	poste.name = "poste_ada_base"
+	poste.set_script(load("res://scripts/decor/poste_pnj.gd"))
+	poste.position = Vector3(-19.75, y, 7.8)
+	poste.rotation.y = deg_to_rad(-57.0)
+	g.add_child(poste)
+	poste.set("pnj", poste.get_path_to(racine.get_node("barracks_06/npc_ada")))
+	poste.set("drapeau", "entree_base")
+	poste.set("couche", COUCHE_BASE)
 	# Entrer dans la salle (M02.25), et lumière des lampes de la base sur le joueur dès l'escalier.
 	var zone := Area3D.new()
 	zone.name = "zone_base_common"
@@ -935,6 +966,42 @@ func _taupiniere() -> void:
 	eclairage.name = "zone_eclairage_base"
 	_forme(eclairage, "Zone", Vector3(-18.65, -1.875, 7.9), Vector3(10.2, 3.15, 10.0))
 	g.add_child(eclairage)
+	# En surface, au-dessus du puits : la trappe de service entre les baraquements 6 et 7, son panneau
+	# dissuasif, et le repère où l'on sort (à l'est de la trappe, face au panneau).
+	var surface := _groupe("sortie_service")
+	_objet(surface, "TrappeService", "trappe_service", Vector3(-17.1, 0, 7.26))
+	for t in [["TextePanneau", 0.955, "FOSSE", 56], ["TextePanneau2", 0.8, "NE PAS OUVRIR", 34]]:
+		var l := _texte(surface, t[0], Vector3(-17.667, t[1], 7.26), t[2], t[3], 90.0, Color(0.2, 0.03, 0.02))
+		l.pixel_size = 0.002
+		l.outline_size = 0
+		l.double_sided = false
+	_solide(surface, "Piquet", Vector3(-17.72, 0.55, 7.26), Vector3(0.06, 1.1, 0.06))
+	_interactif(surface, "hatch_service", "Examiner la trappe", Vector3(-17.1, 0.25, 7.26), Vector3(1.15, 0.5, 1.05), "", "trappe")
+	_point(surface, QueteM02.POINT_SERVICE_SURFACE, Vector3(-15.95, 0.1, 7.26), 90.0)
+
+
+## Bandeau et trois fiches écrits sur un tableau (modèle tableau_missions : fiches de 0,26 x 0,34 m,
+## face avant en z = 0,025). statuts : une ligne rouge sous chaque fiche (Statut_1..), que
+## TableauMissions remplit selon la partie.
+func _fiches(tableau: Node3D, en_tete: String, textes: Array, statuts: bool) -> void:
+	var encre := Color(0.13, 0.11, 0.09)
+	var b := _texte(tableau, "Bandeau", Vector3(0, 0.282, 0.0262), en_tete, 40, 0.0, encre)
+	b.pixel_size = 0.0011
+	b.outline_size = 0
+	b.double_sided = false
+	for i in 3:
+		var x := -0.37 + 0.37 * i
+		var f := _texte(tableau, "Fiche_%d" % (i + 1), Vector3(x, -0.02 if statuts else -0.06, 0.0262), String(textes[i]), 28, 0.0, encre)
+		f.pixel_size = 0.0011
+		f.outline_size = 0
+		f.double_sided = false
+		f.width = 200
+		f.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if statuts:
+			var st := _texte(tableau, "Statut_%d" % (i + 1), Vector3(x, -0.17, 0.0262), "", 30, 0.0, Color(0.5, 0.09, 0.06))
+			st.pixel_size = 0.0011
+			st.outline_size = 0
+			st.double_sided = false
 
 
 func _creuser(sol: CSGBox3D, nom: String, centre: Vector3, taille: Vector3) -> void:

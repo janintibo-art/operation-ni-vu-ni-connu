@@ -160,6 +160,12 @@ func _process(delta: float) -> void:
 			pass
 
 
+## Le personnage a été posé ailleurs (PostePnj) : son cap de repos devient celui de sa nouvelle place.
+func recaler_repos() -> void:
+	if _corps:
+		_cap_repos = _corps.rotation.y
+
+
 ## Joue un geste d'attente tiré au hasard (jamais deux fois le même de suite).
 func jouer_geste_au_hasard() -> bool:
 	_prochain_geste = hasard.randf_range(attente_gestes.x, attente_gestes.y)

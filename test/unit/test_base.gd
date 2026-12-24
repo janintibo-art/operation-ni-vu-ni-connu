@@ -1,6 +1,7 @@
 extends GutTest
 ## M02 dans la scène du camp : étagère pivotante et cadrans, escalier de la Taupinière (on descend,
-## on remonte, on ne tombe pas), point sûr de la base, éclairage réservé à la base.
+## on remonte, on ne tombe pas), point sûr de la base, éclairage réservé à la base ; partie 2 :
+## tableaux, plan, coffre, Ada qui descend, sortie de service dans les deux sens.
 
 const CAMP := "res://scenes/camp/camp_c01.tscn"
 var camp: Node3D
@@ -159,3 +160,104 @@ func test_lumieres_de_la_base_reservees_a_la_base() -> void:
 	assert_eq(soleil.light_cull_mask & 2, 0, "le soleil ne traverse pas le sol")
 	var lit: MeshInstance3D = camp.find_child("bed_6_1", true, false).find_children("*", "MeshInstance3D", true, false)[0]
 	assert_eq(lit.layers & 2, 0, "les lampes de la base n'éclairent pas le baraquement")
+
+
+func test_entites_de_la_base_partie_2() -> void:
+	var actions := {}
+	var liste := []
+	_interactifs(camp, liste)
+	for o in liste:
+		actions[o.id_entite] = [o.id_action, o.id_indice]
+	assert_eq(actions.get("quest_board"), ["examiner", "CL_BOARD"])
+	assert_eq(actions.get("evidence_board"), ["examiner", "CL_EVIDENCE"])
+	assert_eq(actions.get("chest_base"), ["examiner", "CL_CHEST"])
+	assert_eq(actions.get("map_base"), ["examiner", "CL_MAP"])
+	assert_eq(actions.get("exit_service"), ["sortie", "CL_EXIT"])
+	assert_eq(actions.get("hatch_service"), ["trappe", ""])
+	for id in [QueteM02.POINT_SERVICE_BASE, QueteM02.POINT_SERVICE_SURFACE, "poste_ada_base"]:
+		assert_not_null(camp.find_child(id, true, false), id)
+
+
+func test_tableau_des_missions_ecrit_selon_la_partie() -> void:
+	var t := camp.find_child("TableauMissions", true, false)
+	assert_eq((t.get_node("Fiche_1") as Label3D).text, TableauMissions.FICHES[0])
+	assert_eq((t.get_node("Statut_2") as Label3D).text, "EN COURS")
+	for i in QueteM02.LIEUX_BASE:
+		Jeu.etat.ajouter_indice(i)
+	Jeu.objectif_change.emit(Jeu.objectif())
+	assert_eq((t.get_node("Statut_2") as Label3D).text, "RÉGLÉE")
+	var p := camp.find_child("TableauPreuves", true, false)
+	assert_eq((p.get_node("Fiche_2") as Label3D).text, "QUI ?")
+
+
+func test_la_trappe_est_au_dessus_de_l_echelle_et_dehors() -> void:
+	var echelle: Node3D = camp.find_child("EchelleService", true, false)
+	var trappe: Node3D = camp.find_child("TrappeService", true, false)
+	assert_almost_eq(trappe.global_position.x, echelle.global_position.x, 0.01)
+	assert_almost_eq(trappe.global_position.z, echelle.global_position.z, 0.01)
+	var m: MeshInstance3D = trappe.find_children("*", "MeshInstance3D", true, false)[0]
+	assert_eq(m.layers & 2, 0, "la trappe est en surface : soleil, pas les lampes de la cave")
+	var e: MeshInstance3D = echelle.find_children("*", "MeshInstance3D", true, false)[0]
+	assert_eq(e.layers, 2, "l'échelle est dans la base")
+
+
+func test_ada_descend_a_la_base_quand_on_y_entre() -> void:
+	var ada: Node3D = camp.find_child("npc_ada", true, false)
+	var poste: Node3D = camp.find_child("poste_ada_base", true, false)
+	var depart := ada.global_position
+	assert_gt(depart.y, -0.5, "Ada commence au baraquement 6")
+	Jeu.entrer_zone("base_common")
+	assert_almost_eq(ada.global_position.distance_to(poste.global_position), 0.0, 0.01)
+	assert_almost_eq(ada.global_rotation.y, poste.global_rotation.y, 0.01)
+	var maillages := ada.find_children("*", "GeometryInstance3D", true, false)
+	assert_gt(maillages.size(), 0)
+	for v: GeometryInstance3D in maillages:
+		assert_eq(v.layers, 2, "Ada reçoit la lumière de la base, pas le soleil : " + v.name)
+	Jeu.nouvelle_partie()
+	assert_almost_eq(ada.global_position.distance_to(depart), 0.0, 0.01, "nouvelle partie : Ada remonte")
+	for v: GeometryInstance3D in maillages:
+		assert_eq(v.layers & 2, 0, v.name)
+
+
+func test_une_partie_chargee_en_bas_y_trouve_ada() -> void:
+	Jeu.etat.definir_drapeau("entree_base")
+	var c2: Node3D = load(CAMP).instantiate()
+	add_child_autofree(c2)
+	var ada: Node3D = c2.find_child("npc_ada", true, false)
+	var poste: Node3D = c2.find_child("poste_ada_base", true, false)
+	assert_almost_eq(ada.global_position.distance_to(poste.global_position), 0.0, 0.01)
+
+
+func test_sortie_de_service_remonte_puis_redescend() -> void:
+	for d in ["M01_done", "M02_lancee", "base_open", "entree_base", "parle_boulon_M02"]:
+		Jeu.etat.definir_drapeau(d)
+	var surface: Node3D = camp.find_child(QueteM02.POINT_SERVICE_SURFACE, true, false)
+	var bas: Node3D = camp.find_child(QueteM02.POINT_SERVICE_BASE, true, false)
+	joueur.global_transform = bas.global_transform
+	await wait_physics_frames(5)
+	var echelle := camp.find_child("exit_service", true, false) as Interactif
+	assert_true(Jeu.interagir_avec(echelle), "examiner l'échelle note la sortie")
+	assert_lt(joueur.global_position.distance_to(bas.global_position), 0.3, "examiner ne fait pas monter")
+	assert_true(Jeu.interagir_avec(echelle))
+	assert_almost_eq(joueur.global_position.distance_to(surface.global_position), 0.0, 0.01)
+	var voile: VoileFondu = camp.get("voile")
+	assert_almost_eq(voile.opacite, 1.0, 0.01, "noir pendant le déplacement")
+	await wait_physics_frames(20)
+	assert_true(joueur.is_on_floor(), "on sort debout dans l'allée")
+	assert_almost_eq(joueur.global_position.y, 0.0, 0.15)
+	await wait_seconds(0.8)
+	assert_eq(voile.opacite, 0.0, "l'image revient")
+	var trappe := camp.find_child("hatch_service", true, false) as Interactif
+	assert_true(Jeu.interagir_avec(trappe))
+	await wait_physics_frames(20)
+	assert_true(joueur.is_on_floor())
+	assert_almost_eq(joueur.global_position.y, -3.4, 0.15)
+	assert_lt(joueur.global_position.distance_to(bas.global_position), 0.3)
+
+
+func test_la_trappe_ne_s_ouvre_pas_avant_d_avoir_vu_la_sortie() -> void:
+	var trappe := camp.find_child("hatch_service", true, false) as Interactif
+	var avant := joueur.global_position
+	assert_false(Jeu.interagir_avec(trappe))
+	await wait_physics_frames(2)
+	assert_lt(joueur.global_position.distance_to(avant), 0.3)

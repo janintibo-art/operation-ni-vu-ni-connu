@@ -27,6 +27,8 @@ var objectif: Label
 var conversation: PanneauConversation
 ## Menu de pause (Échap / Start sur PC, bouton menu de la manette gauche en VR).
 var menu: VueMenu
+## Noir bref pendant les déplacements imposés (sortie de service, retour au point sûr).
+var voile: VoileFondu
 var _temps_notification := 0.0
 ## Objet visé (PC), pour remettre l'invite à jour quand son action change.
 var _cible: Interactif = null
@@ -78,6 +80,10 @@ func _ready() -> void:
 		etiquette_mode.text = "Mode : PC"
 	add_child(joueur)
 	joueur.global_transform = point_apparition().global_transform
+	voile = VoileFondu.new()
+	voile.name = "VoileFondu"
+	add_child(voile)
+	voile.installer(interface, joueur.get_node("XROrigin3D/XRCamera3D") if mode == ModeJeu.VR else null)
 	menu = VueMenu.new()
 	add_child(menu)
 	menu.choisi.connect(_sur_choix_menu)
@@ -98,6 +104,7 @@ func _ready() -> void:
 	Jeu.objectif_change.connect(_maj_objectif)
 	Jeu.checkpoint_atteint.connect(func(_id: String) -> void: _maj_carnet())
 	Jeu.base_ouverte.connect(_maj_invite)
+	Jeu.passage_demande.connect(traverser)
 	_maj_objectif(Jeu.objectif())
 	Input.joy_connection_changed.connect(_sur_manette)
 	_maj_manette()
@@ -106,12 +113,29 @@ func _ready() -> void:
 
 ## Si le joueur est coincé ou enfermé (souterrain, meuble fermé) : retour au point sûr de la partie.
 func ramener_au_point_sur() -> void:
-	joueur.global_transform = point_apparition().global_transform
+	_poser(point_apparition())
+	afficher_notification("De retour au dernier point sûr.")
+
+
+## Passage emprunté (sortie de service de la Taupinière, dans un sens ou dans l'autre) : le joueur
+## est posé au repère nommé, derrière un bref fondu au noir. Faux si le repère n'existe pas.
+func traverser(nom_point: String) -> bool:
+	var cible := find_child(nom_point, true, false) as Node3D
+	if cible == null:
+		push_warning("Passage : repère introuvable : " + nom_point)
+		return false
+	_poser(cible)
+	return true
+
+
+func _poser(cible: Node3D) -> void:
+	if voile:
+		voile.cligner()
+	joueur.global_transform = cible.global_transform
 	if joueur is CharacterBody3D:
 		joueur.velocity = Vector3.ZERO
 	if joueur.has_method("recaler_regard"):
 		joueur.recaler_regard()
-	afficher_notification("De retour au dernier point sûr.")
 
 
 ## Point où faire apparaître le joueur : point sûr sauvegardé, sinon défaut.
@@ -156,7 +180,8 @@ func _maj_invite() -> void:
 
 
 func _sur_indice(id: String) -> void:
-	afficher_notification("Indice noté au carnet : %s\n%s" % [Jeu.donnees.titre_indice(id), Jeu.donnees.texte_indice(id)])
+	var quoi := "Noté au carnet" if Jeu.donnees.est_note(id) else "Indice noté au carnet"
+	afficher_notification("%s : %s\n%s" % [quoi, Jeu.donnees.titre_indice(id), Jeu.donnees.texte_indice(id)])
 	_maj_carnet()
 	_maj_invite()
 

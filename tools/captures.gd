@@ -82,6 +82,13 @@ const VUES := {
 		{"nom": "68_m02_taupiniere", "pos": Vector3(-21.6, -3.4, 8.3), "lacet": -120.0, "tangage": -2.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open", "entree_base"]},
 		{"nom": "69_m02_boulon", "pos": Vector3(-19.6, -3.4, 10.4), "lacet": -140.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open", "entree_base"], "parler": "npc_boulon"},
 		{"nom": "70_m02_carnet", "pos": Vector3(-10, 0, 2), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee"], "indices": ["CL_SHELF", "CL_POEM", "CL_FAN", "CL_PHOTO"], "carnet": true},
+		{"nom": "71_m02_ada_dans_la_base", "pos": Vector3(-22.6, -3.4, 8.6), "lacet": -90.0, "tangage": -3.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open", "entree_base"]},
+		{"nom": "72_m02_boulon_et_ada", "pos": Vector3(-17.5, -3.4, 8.2), "lacet": 120.0, "tangage": -5.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open", "entree_base"], "parler": "npc_boulon", "avancer": 1},
+		{"nom": "73_m02_tableau_missions", "pos": Vector3(-20.65, -3.4, 7.85), "lacet": 0.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open", "entree_base", "parle_boulon_M02"], "interagir": true},
+		{"nom": "74_m02_plan_taupiniere", "pos": Vector3(-18.75, -3.4, 7.7), "lacet": 0.0, "tangage": -10.0, "sans_aide": true, "interagir": true},
+		{"nom": "75_m02_coffre_et_preuves", "pos": Vector3(-18.6, -3.4, 9.4), "lacet": 180.0, "tangage": -8.0, "sans_aide": true},
+		{"nom": "76_m02_sortie_de_service", "pos": Vector3(-17.1, -3.4, 8.3), "lacet": 0.0, "tangage": 22.0, "sans_aide": true, "interagir": true},
+		{"nom": "77_m02_trappe_surface", "pos": Vector3(-15.55, 0, 7.3), "lacet": 90.0, "tangage": -24.0, "sans_aide": true},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -149,8 +156,6 @@ func _lancer() -> void:
 		# Pas de notification laissée par la vue précédente.
 		scene.afficher_notification("")
 		joueur.mettre_a_jour_cible()
-		if vue.get("interagir", false) and joueur.cible != null:
-			jeu.interagir_avec(joueur.cible)
 		if jeu.en_conversation() and not (vue.has("parler") or vue.has("p01")):
 			jeu.conversation_interrompre()
 		if vue.has("drapeaux") or vue.has("parler") or vue.has("p01"):
@@ -161,8 +166,13 @@ func _lancer() -> void:
 			# Le décor qui dépend de l'état (étagère pivotante, cadrans) se remet à jour.
 			jeu.etat_remplace.emit()
 			jeu.objectif_change.emit(jeu.objectif())
+		# Après les drapeaux : ce qu'on examine reste noté dans l'état de la vue.
+		if vue.get("interagir", false) and joueur.cible != null:
+			jeu.interagir_avec(joueur.cible)
 		if vue.has("parler"):
 			jeu.parler(vue.parler)
+			for i in vue.get("avancer", 0):
+				jeu.conversation_avancer()
 		if vue.get("p01", false):
 			var f := Interactif.new()
 			f.id_entite = "counter_form"

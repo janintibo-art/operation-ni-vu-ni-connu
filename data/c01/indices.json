@@ -33,5 +33,35 @@
 		"titre": "Photo de la cantine",
 		"texte": "Au mur de la cantine, trois emblèmes de gauche à droite : une tasse, une plume, une clé.",
 		"mission": "M02"
+	},
+	"CL_BOARD": {
+		"titre": "Tableau des missions",
+		"texte": "Une fiche punaisée par affaire. La plus ancienne, « Affectation du nouveau », est déjà marquée RÉGLÉE. La dernière fiche est encore blanche.",
+		"type": "note",
+		"mission": "M02"
+	},
+	"CL_CHEST": {
+		"titre": "Coffre de la Taupinière",
+		"texte": "Un coffre ferré, cadenassé. Ce qui ne doit pas traîner finit là-dedans ; et ici, beaucoup de choses ne doivent pas traîner.",
+		"type": "note",
+		"mission": "M02"
+	},
+	"CL_MAP": {
+		"titre": "Plan de la Taupinière",
+		"texte": "Dessiné à la main : l'escalier sous le baraquement 6, la salle commune, et une sortie de service qui remonte sous la corde à linge. En marge, au crayon : « la 7e marche grince ! »",
+		"type": "note",
+		"mission": "M02"
+	},
+	"CL_EXIT": {
+		"titre": "Sortie de service",
+		"texte": "Une échelle contre le mur nord, jusqu'à une trappe sous la corde à linge, entre les baraquements 6 et 7. Dehors, un panneau « FOSSE — NE PAS OUVRIR » décourage les curieux.",
+		"type": "note",
+		"mission": "M02"
+	},
+	"CL_EVIDENCE": {
+		"titre": "Tableau des preuves",
+		"texte": "Trois fiches au mur de la salle : ORIGINE ?, QUI ?, QUAND ? Rien d'épinglé dessous pour le moment.",
+		"type": "note",
+		"mission": "M02"
 	}
 }

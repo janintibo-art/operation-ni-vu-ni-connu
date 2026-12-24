@@ -2,7 +2,9 @@ extends Node
 ## Autoload « Jeu » : état de la partie et services partagés par PC et VR.
 ## Les interactions passent toutes par interagir_avec() : examiner (indices),
 ## parler (dialogues), p01 (formulaire d'affectation), ranger (paquetage),
-## cadran (P02 : tourner un cadran de l'étagère), etagere (l'examiner, puis la pousser).
+## cadran (P02 : tourner un cadran de l'étagère), etagere (l'examiner, puis la pousser),
+## sortie (l'échelle de la base : l'examiner, puis monter) et trappe (descendre par la trappe de
+## surface, une fois la sortie de service connue).
 ## Les missions sont aiguillées par Missions (M01, puis M02).
 
 signal indice_note(id_indice: String)
@@ -20,6 +22,8 @@ signal cadran_change(i: int, symbole: String)
 signal base_ouverte
 ## L'état a été remplacé (nouvelle partie) : le décor qui en dépend se remet à jour.
 signal etat_remplace
+## Le joueur emprunte un passage (sortie de service) : le niveau le conduit au point nommé.
+signal passage_demande(point: String)
 
 const SLOT_AUTO := "auto"
 
@@ -104,11 +108,18 @@ func objectif() -> String:
 
 ## Texte affiché quand on vise un objet (l'étagère change d'action une fois examinée).
 func libelle(objet: Interactif) -> String:
-	if objet.id_action == "etagere":
-		if etat.a_drapeau("base_open"):
-			return "Passage ouvert"
-		if etat.a_indice(objet.id_indice):
-			return "Pousser l'étagère"
+	match objet.id_action:
+		"etagere":
+			if etat.a_drapeau("base_open"):
+				return "Passage ouvert"
+			if etat.a_indice(objet.id_indice):
+				return "Pousser l'étagère"
+		"sortie":
+			if etat.a_indice(objet.id_indice):
+				return "Monter par la sortie de service"
+		"trappe":
+			if QueteM02.trappe_connue(etat):
+				return "Descendre par la trappe de service"
 	return objet.libelle
 
 
@@ -141,6 +152,18 @@ func interagir_avec(objet: Interactif) -> bool:
 			if objet.id_indice != "" and not etat.a_indice(objet.id_indice):
 				return interactions.interagir_avec(objet, etat)
 			return pousser_etagere()
+		"sortie":
+			# D'abord la découvrir (note CL_EXIT), ensuite monter à la trappe.
+			if objet.id_indice != "" and not etat.a_indice(objet.id_indice):
+				return interactions.interagir_avec(objet, etat)
+			passage_demande.emit(QueteM02.POINT_SERVICE_SURFACE)
+			return true
+		"trappe":
+			if not QueteM02.trappe_connue(etat):
+				message.emit(QueteM02.TRAPPE_FERMEE)
+				return false
+			passage_demande.emit(QueteM02.POINT_SERVICE_BASE)
+			return true
 	return interactions.interagir_avec(objet, etat)
 
 

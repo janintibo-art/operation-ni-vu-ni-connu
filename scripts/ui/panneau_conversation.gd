@@ -71,6 +71,8 @@ func afficher(l: Dictionary) -> void:
 	if not etait_visible:
 		_souris_capturee_avant = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	locuteur.text = String(l.get("locuteur", ""))
+	# Ligne sans locuteur : didascalie, sans nom au-dessus.
+	locuteur.visible = locuteur.text != ""
 	texte.text = String(l.get("texte", ""))
 	for c in liste_choix.get_children():
 		c.queue_free()

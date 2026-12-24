@@ -9,6 +9,14 @@ func test_indices_c01_charges_sans_erreur() -> void:
 		assert_true(d.a_indice(id), id)
 
 
+func test_notes_du_carnet_distinctes_des_indices() -> void:
+	var d := DonneesJeu.charger()
+	for id in ["CL_BOARD", "CL_CHEST", "CL_MAP", "CL_EXIT", "CL_EVIDENCE"]:
+		assert_true(d.est_note(id), id)
+	assert_false(d.est_note("CL_SHELF"), "un indice d'énigme n'est pas une note")
+	assert_false(d.est_note("CL_INCONNU"))
+
+
 func test_indice_incomplet_detecte() -> void:
 	var d := DonneesJeu.new()
 	d.indices = {"CL_X": {"titre": "", "texte": "ok"}, "CL_Y": "pas une fiche"}

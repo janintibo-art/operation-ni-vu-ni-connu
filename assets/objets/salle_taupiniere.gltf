@@ -185,7 +185,7 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":8352,
+			"count":8832,
 			"max":[
 				2.3499999046325684,
 				-1.0299999713897705,
@@ -201,25 +201,25 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":8352,
+			"count":8832,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":8352,
+			"count":8832,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":11484,
+			"count":12144,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":144,
+			"count":192,
 			"max":[
 				2.4200000762939453,
 				-0.9900000095367432,
@@ -235,19 +235,19 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":144,
+			"count":192,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":144,
+			"count":192,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":216,
+			"count":288,
 			"type":"SCALAR"
 		},
 		{
@@ -288,74 +288,74 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":100224,
+			"byteLength":105984,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":100224,
-			"byteOffset":100224,
+			"byteLength":105984,
+			"byteOffset":105984,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":66816,
-			"byteOffset":200448,
+			"byteLength":70656,
+			"byteOffset":211968,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":22968,
-			"byteOffset":267264,
+			"byteLength":24288,
+			"byteOffset":282624,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":290232,
+			"byteLength":2304,
+			"byteOffset":306912,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":291960,
+			"byteLength":2304,
+			"byteOffset":309216,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":293688,
+			"byteLength":1536,
+			"byteOffset":311520,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":432,
-			"byteOffset":294840,
+			"byteLength":576,
+			"byteOffset":313056,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":177408,
-			"byteOffset":295272,
+			"byteOffset":313632,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":177408,
-			"byteOffset":472680,
+			"byteOffset":491040,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":118272,
-			"byteOffset":650088,
+			"byteOffset":668448,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":40656,
-			"byteOffset":768360,
+			"byteOffset":786720,
 			"target":34963
 		}
 	],
@@ -367,7 +367,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":809016,
+			"byteLength":827376,
 			"uri":"salle_taupiniere.bin"
 		}
 	]

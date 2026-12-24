@@ -187,13 +187,57 @@
 	"boulon_m02": {
 		"debut": "l1",
 		"lignes": {
-			"l1": {"locuteur": "Boulon", "texte": "Bienvenue dans mon atelier !", "choix": [
+			"l1": {"locuteur": "Boulon", "texte": "Bienvenue dans mon atelier !", "suivant": "l1b"},
+			"l1b": {"locuteur": "Ada", "texte": "C'est une salle commune. L'atelier, c'est le coin où il y a le moins de fumée.", "choix": [
 				{"texte": "Un atelier, sous un baraquement ?", "suivant": "l2a"},
 				{"texte": "C'est vous qui avez fabriqué l'étagère ?", "suivant": "l2b"}
 			]},
-			"l2a": {"locuteur": "Boulon", "texte": "Sous un baraquement, personne ne vient vous déranger. Et c'est insonorisé.", "suivant": "l3"},
+			"l2a": {"locuteur": "Boulon", "texte": "Sous un baraquement, personne ne vient vous déranger. Et c'est insonorisé.", "suivant": "l2c"},
+			"l2c": {"locuteur": "", "texte": "(Quelque part sous l'établi, quelque chose cliquette.)", "suivant": "l2d"},
+			"l2d": {"locuteur": "Ada", "texte": "C'est donc le silence, mais en pièces détachées.", "suivant": "l3"},
 			"l2b": {"locuteur": "Boulon", "texte": "L'étagère, les cadrans et le déclic. Le grincement, c'est un supplément gratuit.", "suivant": "l3"},
-			"l3": {"locuteur": "Boulon", "texte": "Marcel Leduc, dit Boulon. Faites comme chez vous, mais ne touchez à rien qui fume. Moi, je retourne à mes pièces détachées.", "effets": {"drapeaux": ["parle_boulon_M02"]}}
+			"l3": {"locuteur": "Boulon", "texte": "Marcel Leduc, dit Boulon. Faites comme chez vous, mais ne touchez à rien qui fume. Moi, je retourne à mes pièces détachées.", "effets": {"drapeaux": ["parle_boulon_M02"]}, "suivant": "l4"},
+			"l4": {"locuteur": "Ada", "texte": "Faites le tour pendant qu'il fait semblant de travailler : le tableau des missions, le coffre, le plan au mur. Et la sortie de service : c'est par là que je suis descendue."}
+		}
+	},
+	"ada_base_boulon": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Vous en avez mis, du temps. Moi, je prends la sortie de service : l'escalier, c'est pour les invités.", "suivant": "l2"},
+			"l2": {"locuteur": "Ada", "texte": "Allez d'abord saluer Boulon, à l'établi. Il fait semblant de ne pas aimer les visites."}
+		}
+	},
+	"ada_base_visite": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Une question sur la maison ?", "choix": [
+				{"texte": "Le tableau des missions ?", "suivant": "tableau"},
+				{"texte": "Le coffre ?", "suivant": "coffre"},
+				{"texte": "La sortie de service ?", "suivant": "sortie"},
+				{"texte": "Je vais regarder par moi-même.", "suivant": "fin"}
+			]},
+			"tableau": {"locuteur": "Ada", "texte": "Une fiche par affaire. Quand c'est réglé, on l'écrit. Quand ça ne l'est pas, on l'écrit plus gros.", "suivant": "l1"},
+			"coffre": {"locuteur": "Ada", "texte": "Ce qui ne doit pas traîner va dedans. Vous verrez vite qu'ici, beaucoup de choses ne doivent pas traîner.", "suivant": "l1"},
+			"sortie": {"locuteur": "Ada", "texte": "Une échelle contre le mur nord. Elle remonte sous la corde à linge, pour les jours où l'escalier est occupé. Ou quand on est pressé.", "suivant": "l1"},
+			"fin": {"locuteur": "Ada", "texte": "Le plan au mur vous aidera. C'est Olek qui l'a dessiné : il est presque juste."}
+		}
+	},
+	"ada_base_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Vous avez tout vu. Enfin, tout ce qu'on montre aux nouveaux."}
+		}
+	},
+	"olek_m02_base": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Alors, cette cave ? Si un jour l'escalier est occupé, il y a une autre sortie. Cherchez l'échelle, en bas."}
+		}
+	},
+	"olek_m02_sortie": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Le panneau sur la trappe ? C'est de moi. « Fosse, ne pas ouvrir. » Depuis, même les rats font le détour."}
 		}
 	},
 	"boulon_apres": {

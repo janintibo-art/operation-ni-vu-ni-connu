@@ -28,8 +28,10 @@ func afficher(l: Dictionary) -> void:
 		text = BulleVR.mettre_en_forme(l, Jeu.choix_selectionne)
 
 
+## Une ligne sans locuteur est une didascalie (ex. « (Quelque chose cliquette.) ») : texte seul.
 static func mettre_en_forme(l: Dictionary, selection: int) -> String:
-	var t := "%s :\n%s" % [l.get("locuteur", ""), l.get("texte", "")]
+	var qui := String(l.get("locuteur", ""))
+	var t := String(l.get("texte", "")) if qui == "" else "%s :\n%s" % [qui, l.get("texte", "")]
 	var choix: Array = l.get("choix", [])
 	for i in choix.size():
 		t += "\n%s %s" % ["▶" if i == selection else "  ", choix[i]]

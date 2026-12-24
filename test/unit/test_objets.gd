@@ -40,9 +40,15 @@ const TAILLES := {
 	"rocher_a": Vector3(2.29, 0.93, 1.93),
 	"potager": Vector3(6.1, 1.1, 3.33),
 	"brouette": Vector3(1.63, 0.63, 0.63),
+	"tableau_missions": Vector3(1.2, 0.85, 0.03),
+	"plan_taupiniere": Vector3(0.8, 0.6, 0.01),
+	"coffre": Vector3(0.97, 0.52, 0.57),
+	"echelle_service": Vector3(0.85, 3.34, 0.85),
+	"trappe_service": Vector3(1.14, 1.1, 1.0),
 }
-## Objets dont l'origine n'est pas au sol (fenêtre : centre de l'ouverture ; toit : haut des murs).
-const PAS_AU_SOL := ["fenetre", "toit_16x7", "enseigne", "rocher_a"]
+## Objets dont l'origine n'est pas au sol (fenêtre : centre de l'ouverture ; toit : haut des murs ;
+## tableaux et plan punaisés : milieu du dos).
+const PAS_AU_SOL := ["fenetre", "toit_16x7", "enseigne", "rocher_a", "tableau_missions", "plan_taupiniere"]
 
 
 func _maillages(n: Node) -> Array:
@@ -128,7 +134,8 @@ func test_le_camp_utilise_les_objets() -> void:
 	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
 	for nom in ["bed_6_2", "Casier_K-12", "Table", "Poele", "Comptoir", "crate_P3", "BureauKranz",
 			"TableauAffectation", "Puits", "Mat", "cabinet_pivot", "CordeLinge", "PanneauAvis",
-			"Cloture_0_0", "PortailModele", "Toit", "PorteModele", "PlancheEnseigne"]:
+			"Cloture_0_0", "PortailModele", "Toit", "PorteModele", "PlancheEnseigne", "TableauMissions",
+			"TableauPreuves", "PlanTaupiniere", "Coffre", "EchelleService", "TrappeService"]:
 		var n := camp.find_child(nom, true, false)
 		assert_not_null(n, nom)
 		if n:

@@ -32,7 +32,8 @@ def args():
 
 NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier",
                   "pierre", "tole", "linge", "cuir", "bitume", "verre",
-                  "aiguilles", "ecorce", "roche", "terre", "feuilles", "bois_gris", "lambris", "photo_cantine"]
+                  "aiguilles", "ecorce", "roche", "terre", "feuilles", "bois_gris", "lambris", "photo_cantine",
+                  "liege", "plan_taupiniere"]
 MATERIAUX = {}
 
 
@@ -1639,6 +1640,11 @@ def escalier_taupiniere():
     return o
 
 
+## Puits de la sortie de service dans le repère du baraquement 6 (x de -1,5 à -0,7, z de 4,86 à 5,66 :
+## contre le mur nord de la salle). Échelle et trappe : echelle_service(), trappe_service().
+PUITS_SERVICE = (-1.5, -0.7, 5.66)
+
+
 def salle_taupiniere():
     """La salle de la Taupinière (10 x 6 m, 2,34 m sous plafond) : plancher, murs en lambris sur un fond
     de terre, poteaux, poutres, jambes de force, lisses hautes et plafond en planches."""
@@ -1671,15 +1677,24 @@ def salle_taupiniere():
     _gboite(o, X0, X1, Y0, Y1, Z1 + 0.04, Z1 + 0.07, "terre", 0.0)
     _gboite(o, X0 - 0.07, X0 - 0.04, Y0, Y1, Z0, Z1, "terre", 0.0)
     _gboite(o, X1 + 0.04, X1 + 0.07, Y0, Y1, Z0, Z1, "terre", 0.0)
-    # Plafond (planches le long de x) et fond de terre au-dessus.
+    # Plafond (planches le long de x) et fond de terre au-dessus, percés pour le puits de la sortie
+    # de service (échelle contre le mur nord : PUITS_SERVICE).
+    px0, px1, pz1 = PUITS_SERVICE
     z = Z0
     while z < Z1 - 0.01:
         w = min(0.2, Z1 - z)
-        _gboite(o, X0, X1, Y1, Y1 + 0.03, z, z + w, "bois_sombre", 0.004)
+        if z < pz1 - 0.01:
+            _gboite(o, X0, px0, Y1, Y1 + 0.03, z, z + w, "bois_sombre", 0.004)
+            _gboite(o, px1, X1, Y1, Y1 + 0.03, z, z + w, "bois_sombre", 0.004)
+        else:
+            _gboite(o, X0, X1, Y1, Y1 + 0.03, z, z + w, "bois_sombre", 0.004)
         z += w
-    _gboite(o, X0, X1, Y1 + 0.04, Y1 + 0.07, Z0, Z1, "terre", 0.0)
-    # Lisses hautes nord et sud, poutres nord-sud, poteaux et jambes de force.
-    _gboite(o, -6.35, X1, Y1 - 0.14, Y1, Z0, Z0 + 0.12, "bois_sombre", 0.008)
+    _gboite(o, X0, px0, Y1 + 0.04, Y1 + 0.07, Z0, Z1, "terre", 0.0)
+    _gboite(o, px1, X1, Y1 + 0.04, Y1 + 0.07, Z0, Z1, "terre", 0.0)
+    _gboite(o, px0, px1, Y1 + 0.04, Y1 + 0.07, pz1, Z1, "terre", 0.0)
+    # Lisses hautes nord (coupée au puits) et sud, poutres nord-sud, poteaux et jambes de force.
+    _gboite(o, -6.35, px0, Y1 - 0.14, Y1, Z0, Z0 + 0.12, "bois_sombre", 0.008)
+    _gboite(o, px1, X1, Y1 - 0.14, Y1, Z0, Z0 + 0.12, "bois_sombre", 0.008)
     _gboite(o, X0, X1, Y1 - 0.14, Y1, Z1 - 0.12, Z1, "bois_sombre", 0.008)
     for xp in (-5.65, -3.65, -1.65, 0.35):
         _gboite(o, xp - 0.09, xp + 0.09, Y1 - 0.22, Y1, Z0, Z1, "bois_sombre", 0.01)
@@ -1759,11 +1774,156 @@ def etabli():
     return o
 
 
+def tableau_missions():
+    """Tableau des missions de la Taupinière (quest_board) : cadre, liège, bandeau et trois fiches
+    punaisées (textes posés dans Godot, ils suivent la partie). Origine au milieu du dos."""
+    hasard.seed(801)
+    o = Objet("tableau_missions")
+    W, H, B, E = 1.2, 0.85, 0.045, 0.032
+    o.boite((0, -0.005, 0), (W, 0.01, H), "bois_brut", 0.002)
+    o.boite((0, -0.016, 0), (W - 2 * B + 0.004, 0.012, H - 2 * B + 0.004), "liege", 0.0)
+    for z in (-(H - B) / 2, (H - B) / 2):
+        o.boite((0, -E / 2, z), (W, E, B), "bois_sombre", 0.005)
+    for x in (-(W - B) / 2, (W - B) / 2):
+        o.boite((x, -E / 2, 0), (B, E, H - 2 * B + 0.002), "bois_sombre", 0.005)
+    o.boite((0, -0.0235, 0.29), (0.5, 0.003, 0.09), "papier", 0.0)
+    o.cylindre((0, -0.027, 0.32), 0.008, 0.004, "fonte", 12, axe="Y")
+    for x in (-0.37, 0.0, 0.37):
+        o.boite((x, -0.0235, -0.07), (0.26, 0.003, 0.34), "papier", 0.0)
+        o.cylindre((x, -0.027, 0.085), 0.008, 0.004, "fonte", 12, axe="Y")
+    return o
+
+
+def plan_taupiniere():
+    """Plan dessiné de la Taupinière punaisé au mur (map_base), 0,8 x 0,6 m. Origine au milieu du dos."""
+    hasard.seed(802)
+    o = Objet("plan_taupiniere")
+    L, H = 0.8, 0.6
+    o.boite((0, -0.001, 0), (L, 0.002, H), "papier", 0.0)
+    y = -0.0026
+    o.plan([(-L / 2, y, -H / 2), (L / 2, y, -H / 2), (L / 2, y, H / 2), (-L / 2, y, H / 2)],
+           [(0, 0.25), (1, 0.25), (1, 1), (0, 1)], "plan_taupiniere")
+    for x in (-L / 2 + 0.03, L / 2 - 0.03):
+        for z in (-H / 2 + 0.03, H / 2 - 0.03):
+            o.cylindre((x, -0.005, z), 0.007, 0.004, "fonte", 12, axe="Y")
+    return o
+
+
+def coffre():
+    """Le coffre de la Taupinière (chest_base) : planches, couvercle, ferrures, moraillon et cadenas.
+    Origine au sol, au milieu ; face avant vers -y."""
+    hasard.seed(803)
+    o = Objet("coffre")
+    L, P, H, C = 0.9, 0.5, 0.42, 0.1
+    for i in range(3):
+        z = 0.03 + (i + 0.5) * (H - 0.03) / 3
+        h = (H - 0.03) / 3 - 0.004
+        for y in (-P / 2 + 0.011, P / 2 - 0.011):
+            o.boite((0, y, z), (L - 0.044, 0.022, h), "bois_cire", 0.004)
+        for x in (-L / 2 + 0.011, L / 2 - 0.011):
+            o.boite((x, 0, z), (0.022, P, h), "bois_cire", 0.004)
+    o.boite((0, 0, 0.04), (L - 0.04, P - 0.04, 0.02), "bois_cire", 0.003)
+    for x in (-L / 2 + 0.06, L / 2 - 0.06):
+        for y in (-P / 2 + 0.06, P / 2 - 0.06):
+            o.boite((x, y, 0.015), (0.08, 0.08, 0.03), "bois_sombre", 0.004)
+    # Couvercle : trois planches et un cadre, légèrement débordant.
+    for i in range(3):
+        y = -P / 2 - 0.01 + (i + 0.5) * (P + 0.02) / 3
+        o.boite((0, y, H + C - 0.012), (L + 0.02, (P + 0.02) / 3 - 0.004, 0.024), "bois_cire", 0.004)
+    for y in (-P / 2 - 0.005, P / 2 + 0.005):
+        o.boite((0, y, H + C / 2 - 0.012), (L + 0.02, 0.03, C - 0.024), "bois_cire", 0.004)
+    for x in (-L / 2 - 0.005, L / 2 + 0.005):
+        o.boite((x, 0, H + C / 2 - 0.012), (0.03, P + 0.02, C - 0.024), "bois_cire", 0.004)
+    # Deux bandes de fer qui font le tour, équerres aux coins.
+    for x in (-0.28, 0.28):
+        o.boite((x, -P / 2 - 0.023, (H + C) / 2), (0.045, 0.004, H + C), "fonte", 0.001)
+        o.boite((x, P / 2 + 0.023, (H + C) / 2), (0.045, 0.004, H + C), "fonte", 0.001)
+        o.boite((x, 0, H + C + 0.002), (0.045, P + 0.05, 0.004), "fonte", 0.001)
+    for x in (-L / 2 - 0.004, L / 2 + 0.004):
+        for y in (-P / 2 - 0.004, P / 2 + 0.004):
+            for z in (0.06, H + C - 0.05):
+                o.boite((x, y, z), (0.05 if abs(x) < 0.4 else 0.006, 0.006 if abs(y) > 0.2 else 0.05, 0.08),
+                        "fonte", 0.001)
+    # Moraillon et cadenas, poignées latérales.
+    o.boite((0, -P / 2 - 0.023, H + 0.03), (0.06, 0.006, 0.13), "tole", 0.001)
+    o.boite((0, -P / 2 - 0.036, H - 0.04), (0.055, 0.02, 0.06), "fonte", 0.004)
+    o.anneau((0, -P / 2 - 0.036, H + 0.005), 0.022, 0.015, 0.008, "fonte", 16, axe="Y")
+    for x in (-L / 2 - 0.03, L / 2 + 0.03):
+        o.anneau((x, 0, H * 0.7), 0.045, 0.036, 0.01, "fonte", 20, axe="X")
+        o.boite((x - 0.012 * (1 if x > 0 else -1), 0, H * 0.7 + 0.045), (0.012, 0.05, 0.03), "fonte", 0.002)
+    return o
+
+
+def echelle_service():
+    """Sortie de service de la salle (exit_service) : échelle contre le mur nord, montée jusqu'à la trappe
+    à travers le plafond (habillage du puits en planches, dessous de la trappe). Repère Godot, origine au
+    sol de la salle, au milieu du puits (0,8 x 0,8 m) ; le mur nord est en z = -0,4. Trappe à y = 3,3."""
+    hasard.seed(804)
+    o = Objet("echelle_service")
+    D, HT = 0.4, 3.3
+    for x in (-0.22, 0.22):
+        _gboite(o, x - 0.03, x + 0.03, 0.0, HT, -0.36, -0.30, "bois_brut", 0.006)
+    y = 0.26
+    while y < HT - 0.15:
+        _gboite(o, -0.19, 0.19, y, y + 0.035, -0.35, -0.31, "bois_brut", 0.005)
+        y += 0.28
+    for y in (0.6, 1.7, 2.9):
+        for x in (-0.22, 0.22):
+            _gboite(o, x - 0.025, x + 0.025, y, y + 0.06, -0.4, -0.36, "fonte", 0.002)
+    # Habillage du puits au-dessus du plafond (2,34 m), planches sans chanfrein (vues en enfilade).
+    H0 = 2.34
+    a = -D
+    while a < D - 0.01:
+        w = min(0.2, D - a)
+        _gboite(o, a, a + w, H0, HT, -D - 0.025, -D, "bois_sombre", 0.0)
+        _gboite(o, a, a + w, H0, HT, D, D + 0.025, "bois_sombre", 0.0)
+        _gboite(o, -D - 0.025, -D, H0, HT, a, a + w, "bois_sombre", 0.0)
+        _gboite(o, D, D + 0.025, H0, HT, a, a + w, "bois_sombre", 0.0)
+        a += w
+    # Dessous de la trappe : planches, deux pentures, verrou et anneau.
+    a = -D
+    while a < D - 0.01:
+        _gboite(o, -D, D, HT, HT + 0.04, a, a + 0.2, "bois_sombre", 0.003)
+        a += 0.2
+    for x in (-0.22, 0.22):
+        _gboite(o, x - 0.02, x + 0.02, HT - 0.006, HT, -D, 0.15, "fonte", 0.001)
+    _gboite(o, -0.1, 0.1, HT - 0.03, HT, 0.25, 0.29, "fonte", 0.003)
+    o.anneau(_g(0.0, HT - 0.05, 0.15), 0.04, 0.032, 0.008, "fonte", 16, axe="Y")
+    return o
+
+
+def trappe_service():
+    """Trappe de la sortie de service, au sol entre les baraquements 6 et 7, et son panneau dissuasif
+    (texte posé dans Godot, sur la face x = -0,57 : 0,8 m de large, de y = 0,72 à 1,06). Repère Godot, origine au sol
+    au milieu de la trappe ; charnières au nord (-z)."""
+    hasard.seed(805)
+    o = Objet("trappe_service")
+    for z in (-0.46, 0.46):
+        _gboite(o, -0.5, 0.5, 0.0, 0.05, z - 0.04, z + 0.04, "bois_sombre", 0.006)
+    for x in (-0.46, 0.46):
+        _gboite(o, x - 0.04, x + 0.04, 0.0, 0.05, -0.42, 0.42, "bois_sombre", 0.006)
+    for i in range(4):
+        z = -0.42 + i * 0.21
+        _gboite(o, -0.42, 0.42, 0.012, 0.058, z + 0.003, z + 0.207, "bois_gris", 0.006)
+    for x in (-0.25, 0.25):
+        _gboite(o, x - 0.022, x + 0.022, 0.058, 0.064, -0.47, 0.12, "fonte", 0.001)
+        o.cylindre(_g(x, 0.066, -0.47), 0.016, 0.06, "fonte", 10, axe="X")
+    o.anneau(_g(0.0, 0.064, 0.3), 0.045, 0.036, 0.008, "fonte", 16, axe="Z")
+    _gboite(o, -0.03, 0.03, 0.058, 0.07, 0.24, 0.28, "fonte", 0.002)
+    # Panneau sur piquet à l'ouest de la trappe, tourné vers l'est (face avant en x = -0,57).
+    _gboite(o, -0.645, -0.595, 0.0, 1.1, -0.025, 0.025, "bois_brut", 0.006)
+    _gboite(o, -0.595, -0.57, 0.72, 1.06, -0.4, 0.4, "bois_gris", 0.005)
+    return o
+
+
+OBJETS_LOT8 = [tableau_missions, plan_taupiniere, coffre, echelle_service, trappe_service]
+
+
 OBJETS_LOT7 = [cadran, montant_cadrans, ventilateur, cadre_photo, carte_poeme, reduit_taupiniere, escalier_taupiniere,
                salle_taupiniere, etabli]
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6 + OBJETS_LOT7
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6 + OBJETS_LOT7 + OBJETS_LOT8
 
 
 def main():
@@ -1775,7 +1935,7 @@ def main():
     coll = bpy.context.scene.collection
     bilan = []
     x = 0.0
-    # --seulement cadran,ventilateur : ne refait que ces objets (fonctions nommées : lots 1, 2, 4, 6 et 7).
+    # --seulement cadran,ventilateur : ne refait que ces objets (fonctions nommées : lots 1, 2, 4, 6, 7 et 8).
     seulement = [n for n in (a("--seulement") or "").split(",") if n]
     for f in OBJETS:
         if seulement and f.__name__ not in seulement:

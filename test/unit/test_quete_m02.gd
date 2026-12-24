@@ -1,7 +1,7 @@
 extends GutTest
-## M02, première partie, par le service de jeu (sans scène) : Olek lance la mission, P02 (trois
-## cadrans, 64 combinaisons), l'étagère ne s'ouvre qu'une fois, aides d'Olek, Boulon, checkpoints
-## et rechargement.
+## M02, parties 1 et 2, par le service de jeu (sans scène) : Olek lance la mission, P02 (trois
+## cadrans, 64 combinaisons), l'étagère ne s'ouvre qu'une fois, aides d'Olek, Boulon et Ada (S08),
+## tour de la Taupinière, sortie de service dans les deux sens, checkpoints et rechargement.
 
 const DOSSIER := "user://tests_m02"
 const M01_FINIE := ["M01_lancee", "assignment_valid", "entree_B6", "paquetage_range", "parle_olek_M01", "parle_ada_M01", "M01_done"]
@@ -168,17 +168,135 @@ func test_entree_dans_la_base_et_point_sur() -> void:
 	assert_eq(QueteM02.etape(Jeu.etat), "M02.30")
 
 
-func test_boulon_puis_exploration() -> void:
+func _en_bas() -> void:
 	_lancer_m02()
 	Jeu.etat.definir_drapeau("base_open")
 	Jeu.etat.definir_drapeau("entree_base")
+
+
+func test_boulon_puis_le_tour_de_la_base() -> void:
+	_en_bas()
 	assert_true(Jeu.parler("npc_boulon"))
 	assert_eq(Jeu.dialogues.id_actuel, "boulon_m02")
 	assert_eq(Jeu.ligne_courante().texte, "Bienvenue dans mon atelier !")
 	_finir_conversation(1)
 	assert_true(Jeu.etat.a_drapeau("parle_boulon_M02"))
-	assert_eq(QueteM02.etape(Jeu.etat), "M02.35")
+	assert_eq(QueteM02.etape(Jeu.etat), "M02.32")
+	assert_eq(Jeu.objectif(), QueteM02.OBJECTIFS["M02.32"] + " (0/4).")
 	assert_eq(Missions.dialogue_pour("npc_boulon", Jeu.etat), "boulon_apres")
+
+
+## S08 : Ada corrige Boulon, puis le cliquetis et « le silence, mais en pièces détachées ».
+func test_ada_s_en_mele_quand_boulon_parle() -> void:
+	_en_bas()
+	Jeu.parler("npc_boulon")
+	var vus: Array[Dictionary] = []
+	var garde := 0
+	while Jeu.en_conversation() and garde < 20:
+		var l := Jeu.ligne_courante()
+		vus.append(l)
+		if l.choix.is_empty():
+			Jeu.conversation_avancer()
+		else:
+			Jeu.conversation_choisir(0)
+		garde += 1
+	var textes := vus.map(func(l: Dictionary) -> String: return "%s|%s" % [l.locuteur, l.texte])
+	assert_has(textes, "Ada|C'est une salle commune. L'atelier, c'est le coin où il y a le moins de fumée.")
+	assert_has(textes, "Ada|C'est donc le silence, mais en pièces détachées.")
+	assert_eq(vus[1].locuteur, "Ada", "Ada répond tout de suite à « Bienvenue dans mon atelier ! »")
+	var didascalie := vus.filter(func(l: Dictionary) -> bool: return l.locuteur == "")
+	assert_eq(didascalie.size(), 1, "le cliquetis est une didascalie, sans locuteur")
+	assert_string_contains(vus[-1].texte, "sortie de service")
+	assert_true(Jeu.etat.a_drapeau("parle_boulon_M02"))
+
+
+func test_le_tour_de_la_base_compte_quatre_notes_dans_n_importe_quel_ordre() -> void:
+	_en_bas()
+	Jeu.etat.definir_drapeau("parle_boulon_M02")
+	var notes := [["map_base", "CL_MAP"], ["evidence_board", "CL_EVIDENCE"], ["chest_base", "CL_CHEST"], ["quest_board", "CL_BOARD"]]
+	var n := 0
+	for i in notes:
+		assert_true(Jeu.interagir_avec(_interactif(i[0], "examiner", i[1])), i[1])
+		if i[1] != "CL_EVIDENCE":
+			n += 1
+		assert_eq(Jeu.objectif(), QueteM02.OBJECTIFS["M02.32"] + " (%d/4)." % n, "le tableau des preuves ne compte pas")
+	assert_eq(QueteM02.etape(Jeu.etat), "M02.32", "il manque la sortie de service")
+	Jeu.interagir_avec(_interactif("exit_service", "sortie", "CL_EXIT"))
+	assert_eq(QueteM02.etape(Jeu.etat), "M02.35")
+	assert_eq(Jeu.objectif(), QueteM02.OBJECTIFS["M02.35"])
+
+
+func test_les_notes_vues_avant_boulon_comptent_ensuite() -> void:
+	_en_bas()
+	for i in [["quest_board", "CL_BOARD"], ["chest_base", "CL_CHEST"]]:
+		Jeu.interagir_avec(_interactif(i[0], "examiner", i[1]))
+	assert_eq(QueteM02.etape(Jeu.etat), "M02.30", "Boulon d'abord")
+	Jeu.etat.definir_drapeau("parle_boulon_M02")
+	assert_eq(Jeu.objectif(), QueteM02.OBJECTIFS["M02.32"] + " (2/4).")
+
+
+func test_sortie_de_service_dans_les_deux_sens() -> void:
+	_en_bas()
+	var echelle := _interactif("exit_service", "sortie", "CL_EXIT")
+	echelle.libelle = "Examiner l'échelle"
+	var trappe := _interactif("hatch_service", "trappe")
+	trappe.libelle = "Examiner la trappe"
+	watch_signals(Jeu)
+	# En surface, la trappe reste fermée tant qu'on ne connaît pas la sortie.
+	assert_false(Jeu.interagir_avec(trappe))
+	assert_signal_emitted_with_parameters(Jeu, "message", [QueteM02.TRAPPE_FERMEE])
+	assert_eq(Jeu.libelle(trappe), "Examiner la trappe")
+	# Dans la base, l'échelle s'examine d'abord (note), puis on monte.
+	assert_eq(Jeu.libelle(echelle), "Examiner l'échelle")
+	assert_true(Jeu.interagir_avec(echelle))
+	assert_true(Jeu.etat.a_indice("CL_EXIT"))
+	assert_signal_not_emitted(Jeu, "passage_demande", "examiner ne fait pas monter")
+	assert_eq(Jeu.libelle(echelle), "Monter par la sortie de service")
+	assert_true(Jeu.interagir_avec(echelle))
+	assert_signal_emitted_with_parameters(Jeu, "passage_demande", [QueteM02.POINT_SERVICE_SURFACE])
+	assert_eq(Jeu.libelle(trappe), "Descendre par la trappe de service")
+	assert_true(Jeu.interagir_avec(trappe))
+	assert_signal_emitted_with_parameters(Jeu, "passage_demande", [QueteM02.POINT_SERVICE_BASE])
+
+
+func test_ada_et_olek_une_fois_la_base_ouverte() -> void:
+	_en_bas()
+	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_base_boulon", "Ada envoie d'abord saluer Boulon")
+	assert_eq(Missions.dialogue_pour("npc_olek", Jeu.etat), "olek_m02_base", "Olek parle de l'autre sortie")
+	Jeu.etat.definir_drapeau("parle_boulon_M02")
+	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_base_visite")
+	for i in QueteM02.LIEUX_BASE:
+		Jeu.etat.ajouter_indice(i)
+	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_base_apres")
+	assert_eq(Missions.dialogue_pour("npc_olek", Jeu.etat), "olek_m02_sortie")
+
+
+func test_la_visite_d_ada_se_quitte_toujours() -> void:
+	_en_bas()
+	Jeu.etat.definir_drapeau("parle_boulon_M02")
+	assert_true(Jeu.parler("npc_ada"))
+	# Les trois questions ramènent au choix ; la quatrième réponse termine.
+	for i in 3:
+		Jeu.conversation_choisir(i)
+		assert_true(Jeu.en_conversation())
+		Jeu.conversation_avancer()
+		assert_eq(Jeu.ligne_courante().choix.size(), 4)
+	Jeu.conversation_choisir(3)
+	Jeu.conversation_avancer()
+	assert_false(Jeu.en_conversation())
+
+
+func test_tableau_des_missions_suit_la_partie() -> void:
+	_en_bas()
+	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "EN COURS", ""])
+	for i in QueteM02.LIEUX_BASE:
+		Jeu.etat.ajouter_indice(i)
+	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", ""])
+
+
+func test_une_didascalie_s_affiche_sans_nom_en_vr() -> void:
+	assert_eq(BulleVR.mettre_en_forme({"locuteur": "", "texte": "(Clic.)", "choix": []}, 0), "(Clic.)\n(gâchette : continuer)")
+	assert_string_starts_with(BulleVR.mettre_en_forme({"locuteur": "Ada", "texte": "Oui.", "choix": []}, 0), "Ada :\nOui.")
 
 
 func test_olek_aide_en_trois_paliers() -> void:
@@ -219,9 +337,10 @@ func test_enzo_et_ada_pendant_m02() -> void:
 func test_dialogues_et_indices_de_m02_existent() -> void:
 	assert_eq(Jeu.dialogues.erreurs, [])
 	for id in ["olek_m02", "olek_aide_1", "olek_aide_2", "olek_aide_3", "olek_m02_ouverte", "enzo_poeme",
-			"ada_m02", "ada_m02_ouverte", "boulon_m02", "boulon_apres"]:
+			"ada_m02", "ada_m02_ouverte", "boulon_m02", "boulon_apres", "ada_base_boulon", "ada_base_visite",
+			"ada_base_apres", "olek_m02_base", "olek_m02_sortie"]:
 		assert_true(Jeu.dialogues.dialogues.has(id), id)
-	for id in ["CL_SHELF", "CL_POEM", "CL_FAN", "CL_PHOTO"]:
+	for id in ["CL_SHELF", "CL_POEM", "CL_FAN", "CL_PHOTO", "CL_BOARD", "CL_CHEST", "CL_MAP", "CL_EXIT", "CL_EVIDENCE"]:
 		assert_true(Jeu.donnees.a_indice(id), id)
 		assert_eq(Jeu.donnees.indices[id].mission, "M02")
 

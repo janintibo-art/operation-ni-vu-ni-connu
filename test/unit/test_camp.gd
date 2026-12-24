@@ -52,7 +52,8 @@ func test_les_indices_de_m01_et_m02_sont_dans_le_camp() -> void:
 			assert_true(Jeu.donnees.a_indice(o.id_indice), o.id_indice)
 			indices.append(o.id_indice)
 	indices.sort()
-	assert_eq(indices, ["CL_BED", "CL_FAN", "CL_LOCKER", "CL_PACK", "CL_PHOTO", "CL_POEM", "CL_SHELF"])
+	assert_eq(indices, ["CL_BED", "CL_BOARD", "CL_CHEST", "CL_EVIDENCE", "CL_EXIT", "CL_FAN", "CL_LOCKER", "CL_MAP", "CL_PACK",
+		"CL_PHOTO", "CL_POEM", "CL_SHELF"])
 
 
 func test_joueur_apparait_a_l_arrivee_et_tient_debout() -> void:
