@@ -995,10 +995,15 @@ func _taupiniere() -> void:
 	_forme(corps, "Echelle", Vector3(-17.1, -2.25, 6.93), Vector3(0.6, 2.3, 0.14))
 	_interactif(g, "exit_service", "Examiner l'échelle", Vector3(-17.1, -2.35, 7.06), Vector3(0.8, 2.0, 0.4), "CL_EXIT", "sortie")
 	_point(g, QueteM02.POINT_SERVICE_BASE, Vector3(-17.1, y + 0.1, 7.9), 180.0)
-	# Mur sud, entre les caisses et l'établi : le tableau des preuves (facultatif). Coffre près de l'établi.
+	# Mur sud, entre les caisses et l'établi : le tableau des preuves (une note au tour de la base de M02 ;
+	# à la fin de M03, la preuve HN-01 s'épingle sous ORIGINE, puis le bilan du chapitre s'y relit).
+	# Le point de reprise de la fin du chapitre (CP03B) est devant, face au tableau.
 	var preuves := _objet(g, "TableauPreuves", "tableau_missions", Vector3(-20.65, -1.85, 12.858), 180.0)
 	_fiches(preuves, "PREUVES", ["ORIGINE ?", "QUI ?", "QUAND ?"], false)
-	_interactif(g, "evidence_board", "Examiner le tableau des preuves", Vector3(-20.65, -1.85, 12.79), Vector3(1.2, 0.85, 0.12), "CL_EVIDENCE")
+	_preuve_epinglee(preuves)
+	_interactif(g, "evidence_board", "Examiner le tableau des preuves", Vector3(-20.65, -1.85, 12.79), Vector3(1.2, 0.85, 0.12),
+		"CL_EVIDENCE", "preuves")
+	_point(g, QueteM03.POINT_TABLEAU, Vector3(-20.65, y + 0.1, 11.75), 180.0)
 	_objet(g, "Coffre", "coffre", Vector3(-16.65, y, 12.55), 180.0, Vector3(0.95, 0.53, 0.55))
 	_interactif(g, "chest_base", "Examiner le coffre", Vector3(-16.65, y + 0.3, 12.5), Vector3(1.0, 0.6, 0.6), "CL_CHEST")
 	# Lampes : elles n'éclairent que la base.
@@ -1113,6 +1118,35 @@ func _fiche_hors_cadre(tableau: Node3D) -> void:
 		l.double_sided = false
 	f.width = 215
 	f.autowrap_mode = TextServer.AUTOWRAP_WORD
+
+
+## La preuve HN-01 (S14) : la fiche de comparaison tamponnée par Pappel (un formulaire vert pâle, pour se
+## détacher des fiches), punaisée de travers sous le titre de la fiche ORIGINE ? (Fiche_1, x = -0,37 dans
+## le repère du tableau), dont elle dépasse un peu. Visible une fois épinglée (drapeau HN01_classee) ;
+## textes posés comme ceux des fiches, tampon à l'encre rouge.
+func _preuve_epinglee(tableau: Node3D) -> void:
+	var encre := Color(0.13, 0.11, 0.09)
+	var fiche := Node3D.new()
+	fiche.name = "PreuveOrigine"
+	fiche.set_script(load("res://scripts/decor/visible_selon_etat.gd"))
+	fiche.set("drapeau", "HN01_classee")
+	fiche.position = Vector3(-0.355, -0.19, 0.0266)
+	fiche.rotation_degrees = Vector3(0, 0, -4.0)
+	tableau.add_child(fiche)
+	var papier := _deco(fiche, "Papier", _pave(Vector3(0.18, 0.12, 0.002)), Vector3.ZERO, "papier")
+	var vert := (mats["papier"] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	vert.albedo_color = Color(0.84, 0.95, 0.8)
+	papier.material_override = vert
+	_deco(fiche, "Punaise", _cyl(0.008, 0.008, 0.004, 10), Vector3(0, 0.046, 0.003), "fil", Vector3(90, 0, 0))
+	for t in [["Titre", Vector3(0, 0.026, 0.0022), "FICHE DE COMPARAISON", 15, 0.0007, encre, 0.0],
+			["Code", Vector3(-0.03, -0.002, 0.0022), "HN-01", 32, 0.0011, encre, 0.0],
+			["Service", Vector3(-0.03, -0.034, 0.0022), "Administration", 18, 0.0009, encre, 0.0],
+			["Tampon", Vector3(0.058, 0.006, 0.0024), "CONCORDE", 15, 0.0008, Color(0.62, 0.12, 0.09), 14.0]]:
+		var l := _texte(fiche, t[0], t[1], t[2], t[3], 0.0, t[5])
+		l.pixel_size = t[4]
+		l.outline_size = 0
+		l.double_sided = false
+		l.rotation_degrees.z = t[6]
 
 
 func _creuser(sol: CSGBox3D, nom: String, centre: Vector3, taille: Vector3) -> void:

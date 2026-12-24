@@ -5,6 +5,8 @@ extends RefCounted
 ## « effets » quand elle s'affiche ; un choix applique les siens quand il est pris.
 ## Effets reconnus : drapeaux (liste), valeurs (dict), ajouter (dict de nombres),
 ## checkpoint ([id, point sûr]) : ce dernier est signalé, pas appliqué ici.
+## Un dialogue qui porte une clé « bilan » (son titre dans le bilan du chapitre) retient la réponse
+## prise : valeur choix_<id du dialogue> = texte du choix (voir BilanC01).
 
 const FICHIER := "res://data/c01/dialogues.json"
 
@@ -84,6 +86,8 @@ func choisir(i: int, etat: EtatJeu) -> bool:
 		return false
 	var c: Dictionary = choix[i]
 	appliquer_effets(c.get("effets", {}), etat)
+	if dialogues[id_actuel].has("bilan"):
+		etat.definir_valeur("choix_" + id_actuel, String(c.texte))
 	if c.has("suivant"):
 		_aller(String(c.suivant), etat)
 	else:

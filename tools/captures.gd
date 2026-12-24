@@ -7,7 +7,8 @@ extends SceneTree
 ## "carnet" (ouvre le carnet), "vol" + "vol_rot" (caméra libre en hauteur, angles en degrés),
 ## "vitrine" (pose Julo, Boulon et Kranz côte à côte à cette position, tournés vers +Z ;
 ## "vitrine_ids" choisit d'autres personnages),
-## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
+## "drapeaux" (liste posée dans l'état avant la vue), "valeurs" (dictionnaire de valeurs de l'état),
+## "temps" (temps de jeu en secondes), "parler" (id du PNJ), "avancer" (lignes à passer),
 ## "p01" (ouvre le formulaire du guichet), "p03" (ouvre la fiche de comparaison du registre public),
 ## "repondre" (réponses à donner, par texte),
 ## "puis_avancer" (lignes à passer après les réponses), "etapes" (suite de réponses par texte, « + »
@@ -39,6 +40,16 @@ const AVIS_M03 := ["CL_NOTICE_WORKSHOP", "CL_NOTICE_KITCHEN", "CL_NOTICE_ADMIN"]
 ## M03, partie 2 : consultation ouverte, avis et circulaire lus.
 const M03_CONSULTATION := M03_LANCEE + ["circulaire_accessible"]
 const LUS_M03 := NOTES_BASE + AVIS_M03 + ["CL_HN01_circular"]
+## M03, partie 3 : P03 réussi (preuve HN-01), puis le chapitre 1 fini (preuve épinglée, point avec Ada).
+const M03_PREUVE := M03_CONSULTATION + ["HN01", "kessel_passe"]
+const LUS_PREUVE := LUS_M03 + ["CL_HN01_registry", "HN01"]
+const C01_FINI := M03_PREUVE + ["HN01_classee", "M03_done", "C01_done"]
+## Une partie typique pour le bilan : aides, voies, réponses retenues.
+const PARTIE_BILAN := {"aide_P01": 1, "aide_P02": 2, "aide_P03": 0, "voie_P01": "A", "voie_M03": "B",
+	"choix_kranz_accueil": "Où puis-je vérifier mon affectation ?", "choix_ada_m02_fin": "Aider les gens, ça me va.",
+	"choix_kessel_m03": "Félicitations, mon colonel."}
+## Du point avec Ada (6 lignes) au bilan, puis Boulon et Ada.
+const JUSQU_AU_BILAN := ["+", "+", "+", "+", "+", "+"]
 const VUES := {
 	"camp": [
 		{"nom": "01_arrivee", "pos": Vector3(0, 0, 26), "lacet": 0.0, "tangage": 0.0},
@@ -135,6 +146,16 @@ const VUES := {
 		{"nom": "103_m03_pappel_repond", "pos": Vector3(-1.0, 0, -11.4), "lacet": -50.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "passage": 8.2},
 		{"nom": "104_m03_kessel_initiative", "pos": Vector3(2.6, 0, -13.5), "lacet": 0.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01", "kessel_passe"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "devant": "npc_kessel", "parler": "npc_kessel", "repondre": ["Pourquoi l'appel est-il avancé ?"]},
 		{"nom": "105_m03_carnet_preuve", "pos": Vector3(-0.4, 0, -9.3), "lacet": 16.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01", "kessel_passe"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "carnet": true},
+		{"nom": "106_m03_tableau_des_preuves", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_PREUVE, "indices": LUS_PREUVE},
+		{"nom": "107_m03_epingler_la_preuve", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_PREUVE, "indices": LUS_PREUVE, "interagir": true},
+		{"nom": "108_m03_page_refusee", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_PREUVE, "indices": LUS_PREUVE, "interagir": true, "etapes": ["Circulaire à l'encre noire"]},
+		{"nom": "109_m03_point_avec_ada", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -16.0, "sans_aide": true, "drapeaux": M03_PREUVE, "indices": LUS_PREUVE, "interagir": true, "etapes": ["Preuve HN-01 : l'origine de la circulaire", "+"]},
+		{"nom": "110_c01_bilan", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0, "sans_aide": true, "drapeaux": C01_FINI, "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "temps": 2950.0, "interagir": true},
+		{"nom": "111_c01_bilan_choix", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0, "sans_aide": true, "drapeaux": C01_FINI, "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "temps": 2950.0, "interagir": true, "etapes": ["Choix de dialogue"]},
+		{"nom": "112_c01_bilan_aides", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0, "sans_aide": true, "drapeaux": C01_FINI + ["aide_enzo_M01"], "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "temps": 2950.0, "interagir": true, "etapes": ["Aides utilisées"]},
+		{"nom": "113_c01_boulon_lecteur", "pos": Vector3(-19.6, -3.4, 10.4), "lacet": -140.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_PREUVE + ["HN01_classee"], "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "devant": "npc_boulon", "parler": "npc_ada", "etapes": JUSQU_AU_BILAN + ["Fermer le bilan"]},
+		{"nom": "114_c01_chapitre_termine", "pos": Vector3(-20.5, -3.4, 11.9), "lacet": 180.0, "tangage": -12.0, "sans_aide": true, "drapeaux": M03_PREUVE + ["HN01_classee"], "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "parler": "npc_ada", "etapes": JUSQU_AU_BILAN + ["Fermer le bilan", "+", "+", "+"]},
+		{"nom": "115_c01_fiche_hn01", "pos": Vector3(-20.3, -3.4, 12.35), "lacet": 180.0, "tangage": -22.0, "sans_aide": true, "drapeaux": C01_FINI, "indices": LUS_PREUVE},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -204,11 +225,17 @@ func _lancer() -> void:
 		joueur.mettre_a_jour_cible()
 		if jeu.en_conversation() and not (vue.has("parler") or vue.has("p01") or vue.has("p03")):
 			jeu.conversation_interrompre()
+			# Quitter le bilan ou la fin du chapitre affiche un message : pas sur cette image.
+			scene.afficher_notification("")
 		if vue.has("drapeaux") or vue.has("parler") or vue.has("p01") or vue.has("p03"):
 			jeu.nouvelle_partie()
 			jeu.sauvegarde_active = false
 			for d in vue.get("drapeaux", []):
 				jeu.etat.definir_drapeau(d)
+			var valeurs: Dictionary = vue.get("valeurs", {})
+			for k in valeurs:
+				jeu.etat.definir_valeur(k, valeurs[k])
+			jeu.etat.temps_de_jeu = vue.get("temps", 0.0)
 			# Le décor qui dépend de l'état (étagère pivotante, cadrans) se remet à jour.
 			jeu.etat_remplace.emit()
 			jeu.objectif_change.emit(jeu.objectif())

@@ -5,6 +5,9 @@ extends RefCounted
 ## en cours garde celles de la précédente.
 ## M02_done tombe à la fin de l'inspection (M02.40) ; M02 reste active pendant son épilogue (S10 :
 ## retour à la base, Ada, le tableau d'Olek), puis M03 prend la suite (Ada et sa nouvelle affaire).
+## Après M03 (C01_done), plus aucune mission : le chapitre 1 est fini, le joueur explore librement.
+
+const OBJECTIF_LIBRE := "Chapitre 1 terminé : explorer librement le camp et la Taupinière."
 
 
 static func active(etat: EtatJeu) -> String:
@@ -25,7 +28,7 @@ static func objectif(etat: EtatJeu) -> String:
 			return QueteM02.objectif(etat)
 		"M03":
 			return QueteM03.objectif(etat)
-	return "Explorer librement le camp et la Taupinière."
+	return OBJECTIF_LIBRE
 
 
 static func dialogue_pour(id_pnj: String, etat: EtatJeu) -> String:

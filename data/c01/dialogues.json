@@ -1,7 +1,8 @@
 {
-	"_note": "Dialogues de M01, M02 et M03 (docs/conception/06_Chapitre_01_implementation.md, S01 à S13 pour l'instant). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix.",
+	"_note": "Dialogues de M01, M02 et M03 (docs/conception/06_Chapitre_01_implementation.md, S01 à S15). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix. « bilan » (titre) : la réponse choisie est rappelée au bilan du chapitre.",
 	"kranz_accueil": {
 		"debut": "l1",
+		"bilan": "À Kranz, à l'accueil",
 		"lignes": {
 			"l1": {"locuteur": "Sgt Kranz", "texte": "Bienvenue au 47-B. Vous avez le lit K-12, le casier P-3 et le paquetage 6-2.", "choix": [
 				{"texte": "Je dors donc dans un casier ?", "suivant": "l2a"},
@@ -345,6 +346,7 @@
 	},
 	"ada_m02_fin": {
 		"debut": "l1",
+		"bilan": "À Ada, après l'inspection",
 		"lignes": {
 			"l1": {"locuteur": "Ada", "texte": "« Ordre satisfaisant. » Kranz va le répéter toute la semaine. Bien joué.", "suivant": "l2"},
 			"l2": {"locuteur": "Ada", "texte": "Maintenant, vous savez ce qu'on fait ici. Nous récoltons des renseignements. Notre priorité, c'est d'aider les gens, pas de jouer les héros.", "choix": [
@@ -496,6 +498,7 @@
 	},
 	"kessel_m03": {
 		"debut": "l1",
+		"bilan": "Au colonel von Kessel",
 		"lignes": {
 			"l1": {"locuteur": "Col von Kessel", "texte": "Un prisonnier qui lit les avis ? Excellent. Le camp est mieux organisé depuis ce matin. Grâce à moi.", "choix": [
 				{"texte": "Pourquoi l'appel est-il avancé ?", "suivant": "l2a"},
@@ -516,7 +519,7 @@
 		"debut": "l1",
 		"lignes": {
 			"l1": {"locuteur": "Ada", "texte": "HN-01, l'administration. C'est donc de là que vient la circulaire.", "suivant": "l2"},
-			"l2": {"locuteur": "Ada", "texte": "Gardez cette page bien au chaud dans votre carnet. On va la classer comme il faut."}
+			"l2": {"locuteur": "Ada", "texte": "On va la classer comme il faut : au tableau des preuves, sous ORIGINE. Ensuite, on fera le point."}
 		}
 	},
 	"kranz_m03": {
@@ -529,6 +532,50 @@
 		"debut": "l1",
 		"lignes": {
 			"l1": {"locuteur": "Boulon", "texte": "Une circulaire à l'encre noire ? Si vous en trouvez, rapportez-moi l'encre. Pas la circulaire : l'encre."}
+		}
+	},
+	"olek_m03_preuve": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Une preuve ? Au tableau des preuves, alors, sous ORIGINE. Une fiche sans rien dessous, c'est une question qui s'ennuie."}
+		}
+	},
+	"m03_point": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "", "texte": "La fiche tamponnée par Pappel est épinglée sous ORIGINE.", "suivant": "l2"},
+			"l2": {"locuteur": "Ada", "texte": "Un cadran noir, une circulaire, et quelqu'un de très pressé. C'est peu, mais c'est un début.", "suivant": "l3"},
+			"l3": {"locuteur": "Olek", "texte": "Le prochain document devrait nous dire d'où elle vient.", "suivant": "l4"},
+			"l4": {"locuteur": "Ada", "texte": "Il y a quelque chose derrière ce cadran. Et pour une fois, ce n'est pas Boulon.", "suivant": "l5"},
+			"l5": {"locuteur": "", "texte": "Du côté de l'établi, quelque chose cliquette.", "suivant": "l6"},
+			"l6": {"locuteur": "Ada", "texte": "Notre première preuve au tableau. Faisons le point, tranquillement : pour une fois, rien ne presse.",
+				"effets": {"drapeaux": ["M03_done", "C01_done"], "valeurs": {"mission_active": ""}, "checkpoint": ["CP03B", "point_tableau_preuves"]}}
+		}
+	},
+	"c01_fin": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Boulon", "texte": "Je peux nous fabriquer un lecteur de documents !", "suivant": "l2"},
+			"l2": {"locuteur": "Ada", "texte": "Commencez par une lampe qui s'allume.", "suivant": "l3"},
+			"l3": {"locuteur": "Boulon", "texte": "Une lampe. D'accord. Une lampe qui lit les documents, alors."}
+		}
+	},
+	"ada_c01_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "L'affaire est classée. Le camp est à vous : enfin, autant qu'un camp peut l'être."}
+		}
+	},
+	"olek_c01_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Une fiche sous ORIGINE : le tableau a presque l'air savant. Je le regarde, il me regarde. On s'entend bien."}
+		}
+	},
+	"boulon_c01_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Boulon", "texte": "La lampe s'allume ! Quand on la tient d'une certaine façon. Et qu'on ne respire pas."}
 		}
 	}
 }

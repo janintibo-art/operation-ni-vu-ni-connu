@@ -5,14 +5,16 @@ extends Node
 ## cadran (P02 : tourner un cadran de l'étagère), etagere (l'examiner, puis la pousser),
 ## sortie (l'échelle de la base : l'examiner, puis monter), trappe (descendre par la trappe de
 ## surface, une fois la sortie de service connue), prendre et poser (les objets de l'inspection),
-## banc (M03, voie B : attendre le créneau public), circulaire (la lire, une fois Pappel d'accord) et
-## registre (le registre public : le lire, puis remplir sa fiche de comparaison, le puzzle P03).
-## Les missions sont aiguillées par Missions (M01, M02, puis M03).
+## banc (M03, voie B : attendre le créneau public), circulaire (la lire, une fois Pappel d'accord),
+## registre (le registre public : le lire, puis remplir sa fiche de comparaison, le puzzle P03) et
+## preuves (le tableau des preuves de la Taupinière : l'examiner, y épingler la preuve HN-01, relire
+## le bilan du chapitre). Les missions sont aiguillées par Missions (M01, M02, puis M03).
 
 signal indice_note(id_indice: String)
 signal message(texte: String)
 signal objectif_change(texte: String)
-## Ligne de conversation à afficher (dialogue, formulaire P01 ou fiche P03), {} quand c'est fini.
+## Ligne de conversation à afficher (dialogue, formulaire P01, fiche P03, tableau des preuves ou bilan
+## du chapitre), {} quand c'est fini.
 signal conversation_change(ligne: Dictionary)
 signal dialogue_termine(id: String)
 signal checkpoint_atteint(id: String)
@@ -38,6 +40,10 @@ var dialogues := ServiceDialogue.charger()
 var formulaire := FormulaireP01.new()
 var p02 := PuzzleP02Cadrans.new()
 var formulaire_p03 := FormulaireP03.new()
+## S14 : la page du carnet à épingler sous ORIGINE ?, au tableau des preuves.
+var formulaire_preuves := FormulairePreuves.new()
+## S15 : le bilan du chapitre 1.
+var bilan := FormulaireBilan.new()
 ## PNJ à qui le joueur parle (id d'entité, ex. « npc_kranz »), vide hors conversation.
 var interlocuteur := ""
 ## Réponse surlignée (manette, VR, molette).
@@ -50,6 +56,13 @@ var reglages := Reglages.charger()
 ## Faux pendant les tests et captures (lancés avec -s) et les mesures (--mesure) : pas d'écriture
 ## sur le disque du joueur.
 var sauvegarde_active := true
+## Le bilan ouvert à la fin du chapitre enchaîne sur Boulon et Ada (S15) ; relu au tableau, non.
+var _bilan_de_fin := false
+## Vrai pendant une interruption demandée par le joueur (Échap…) : la fin d'une conversation
+## n'enchaîne alors sur rien d'autre.
+var _interruption := false
+## Vrai pendant une remise à zéro (nouvelle partie) : rien ne s'enchaîne, aucun message.
+var _remise_a_zero := false
 
 
 func _ready() -> void:
@@ -59,6 +72,8 @@ func _ready() -> void:
 	dialogues.ligne_affichee.connect(func(_l: Dictionary) -> void: _signaler_conversation())
 	formulaire.termine.connect(_sur_formulaire_termine)
 	formulaire_p03.termine.connect(_sur_formulaire_p03_termine)
+	formulaire_preuves.termine.connect(_sur_formulaire_preuves_termine)
+	bilan.termine.connect(_sur_bilan_termine)
 	p02.cadran_tourne.connect(_sur_cadran)
 	dialogues.termine.connect(_sur_dialogue_termine)
 	dialogues.checkpoint_demande.connect(checkpoint)
@@ -73,15 +88,22 @@ func _ready() -> void:
 
 ## Repart d'un état neuf (tests, nouvelle partie).
 func nouvelle_partie() -> void:
+	_remise_a_zero = true
 	dialogues.interrompre()
-	formulaire.interrompre()
+	for f in _formulaires():
+		f.interrompre()
+	_remise_a_zero = false
+	_bilan_de_fin = false
 	formulaire = FormulaireP01.new()
 	formulaire.termine.connect(_sur_formulaire_termine)
 	p02 = PuzzleP02Cadrans.new()
 	p02.cadran_tourne.connect(_sur_cadran)
-	formulaire_p03.interrompre()
 	formulaire_p03 = FormulaireP03.new()
 	formulaire_p03.termine.connect(_sur_formulaire_p03_termine)
+	formulaire_preuves = FormulairePreuves.new()
+	formulaire_preuves.termine.connect(_sur_formulaire_preuves_termine)
+	bilan = FormulaireBilan.new()
+	bilan.termine.connect(_sur_bilan_termine)
 	etat = EtatJeu.new()
 	en_main = ""
 	en_main_change.emit("")
@@ -155,6 +177,13 @@ func libelle(objet: Interactif) -> String:
 					return "Consulter le registre public"
 				if QueteM03.peut_ouvrir_p03(etat):
 					return "Comparer la circulaire au registre (P03)"
+		"preuves":
+			if QueteM03.peut_epingler(etat):
+				return "Épingler la preuve HN-01 sous ORIGINE"
+			if QueteM03.terminee(etat):
+				return "Relire le bilan du chapitre 1"
+			if QueteM03.epinglee(etat):
+				return "Faire le point avec Ada"
 	return objet.libelle
 
 
@@ -215,6 +244,8 @@ func interagir_avec(objet: Interactif) -> bool:
 			return interactions.interagir_avec(objet, etat)
 		"registre":
 			return consulter_registre(objet)
+		"preuves":
+			return tableau_des_preuves(objet)
 	return interactions.interagir_avec(objet, etat)
 
 
@@ -292,6 +323,27 @@ func consulter_registre(objet: Interactif) -> bool:
 	return true
 
 
+## Le tableau des preuves de la Taupinière (S14, S15). Avec la preuve HN-01 : choisir la page à épingler
+## sous ORIGINE ? ; épinglée, Ada fait le point (m03_point) ; le chapitre fini, le bilan se relit. Sinon,
+## on l'examine (note CL_EVIDENCE, au tour de la base de M02).
+func tableau_des_preuves(objet: Interactif) -> bool:
+	if en_conversation():
+		return false
+	if QueteM03.peut_epingler(etat):
+		formulaire_preuves.demarrer(etat, donnees)
+		_signaler_conversation()
+		return true
+	if QueteM03.terminee(etat):
+		_bilan_de_fin = false
+		bilan.demarrer(etat, donnees, dialogues)
+		_signaler_conversation()
+		return true
+	if QueteM03.epinglee(etat):
+		interlocuteur = "npc_ada"
+		return dialogues.demarrer("m03_point", etat)
+	return interactions.interagir_avec(objet, etat)
+
+
 ## P02 : pousser l'étagère. Ouvre le passage si les cadrans sont justes (M02 lancée).
 func pousser_etagere() -> bool:
 	if etat.a_drapeau("base_open") and QueteM02.passage_ferme(etat):
@@ -326,12 +378,17 @@ func en_conversation() -> bool:
 	return dialogues.en_cours() or _formulaire_ouvert() != null
 
 
-## Formulaire d'énigme en cours (P01 ou P03 : mêmes méthodes), ou null.
+## Formulaires présentés comme une conversation (mêmes méthodes) : P01, P03, le tableau des preuves et
+## le bilan du chapitre.
+func _formulaires() -> Array:
+	return [formulaire, formulaire_p03, formulaire_preuves, bilan]
+
+
+## Formulaire en cours, ou null.
 func _formulaire_ouvert() -> RefCounted:
-	if formulaire.en_cours():
-		return formulaire
-	if formulaire_p03.en_cours():
-		return formulaire_p03
+	for f: RefCounted in _formulaires():
+		if f.call("en_cours"):
+			return f
 	return null
 
 
@@ -377,9 +434,11 @@ func conversation_deplacer(sens: int) -> void:
 
 
 func conversation_interrompre() -> void:
-	formulaire.interrompre()
-	formulaire_p03.interrompre()
+	_interruption = true
+	for f in _formulaires():
+		f.interrompre()
 	dialogues.interrompre()
+	_interruption = false
 
 
 func _signaler_conversation() -> void:
@@ -392,7 +451,9 @@ func _signaler_conversation() -> void:
 
 func _sur_formulaire_termine(resolu: bool) -> void:
 	if resolu and not etat.a_drapeau("assignment_valid"):
-		# P01 réussi : Kranz arrive et le joueur choisit la voie A ou B.
+		# P01 réussi : aide la plus forte notée (bilan du chapitre), puis Kranz arrive et le joueur
+		# choisit la voie A ou B.
+		etat.definir_valeur("aide_P01", formulaire.niveau_aide)
 		dialogues.demarrer("p01_voie", etat)
 	else:
 		_signaler_conversation()
@@ -408,6 +469,33 @@ func _sur_formulaire_p03_termine(resolu: bool) -> void:
 	dialogues.demarrer("p03_tampon", etat)
 	checkpoint("CP03A", QueteM03.POINT_BANC)
 	_sur_indice(QueteM03.PREUVE)
+
+
+## S14 : la preuve HN-01 épinglée sous ORIGINE ? (la fiche apparaît au tableau), puis Ada et Olek font
+## le point. Carnet rangé : rien ne change, le tableau se rouvre.
+func _sur_formulaire_preuves_termine(epinglee: bool) -> void:
+	if not epinglee or _remise_a_zero or not QueteM03.epingler(etat, QueteM03.PREUVE):
+		_signaler_conversation()
+		return
+	_apres_progres()
+	interlocuteur = "npc_ada"
+	dialogues.demarrer("m03_point", etat)
+
+
+## Bilan de fin fermé : Boulon et Ada (S15), puis « Chapitre 1 terminé ». Bilan quitté (Échap) : le
+## message tout de suite, sans retenir le joueur. Un bilan relu au tableau ne déclenche rien.
+func _sur_bilan_termine(ferme: bool) -> void:
+	var de_fin := _bilan_de_fin
+	_bilan_de_fin = false
+	if not de_fin or _remise_a_zero:
+		_signaler_conversation()
+		return
+	if ferme:
+		interlocuteur = "npc_boulon"
+		if dialogues.demarrer("c01_fin", etat):
+			return
+	_signaler_conversation()
+	message.emit(QueteM03.FIN_CHAPITRE)
 
 
 ## Entrée dans une zone (ex. "barracks_06").
@@ -463,6 +551,21 @@ func _sur_dialogue_termine(id: String) -> void:
 	if id == "olek_tableau" and QueteM02.terminee(etat):
 		message.emit(QueteM02.FIN_MISSION)
 	_apres_progres()
+	if _remise_a_zero:
+		return
+	match id:
+		"m03_point":
+			# Fin de M03 et du chapitre (sa dernière réplique) : le bilan, sauf si le joueur a quitté.
+			if not QueteM03.terminee(etat):
+				return
+			if _interruption:
+				message.emit(QueteM03.FIN_CHAPITRE)
+				return
+			_bilan_de_fin = true
+			bilan.demarrer(etat, donnees, dialogues)
+			_signaler_conversation()
+		"c01_fin":
+			message.emit(QueteM03.FIN_CHAPITRE)
 
 
 func _apres_progres() -> void:

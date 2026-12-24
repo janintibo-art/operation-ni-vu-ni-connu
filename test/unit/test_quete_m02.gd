@@ -217,7 +217,9 @@ func test_le_tour_de_la_base_compte_quatre_notes_dans_n_importe_quel_ordre() -> 
 	var notes := [["map_base", "CL_MAP"], ["evidence_board", "CL_EVIDENCE"], ["chest_base", "CL_CHEST"], ["quest_board", "CL_BOARD"]]
 	var n := 0
 	for i in notes:
-		assert_true(Jeu.interagir_avec(_interactif(i[0], "examiner", i[1])), i[1])
+		# Le tableau des preuves a son action (il servira à la fin de M03) : avant, il s'examine.
+		var action := "preuves" if i[0] == "evidence_board" else "examiner"
+		assert_true(Jeu.interagir_avec(_interactif(i[0], action, i[1])), i[1])
 		if i[1] != "CL_EVIDENCE":
 			n += 1
 		assert_eq(Jeu.objectif(), QueteM02.OBJECTIFS["M02.32"] + " (%d/4)." % n, "le tableau des preuves ne compte pas")

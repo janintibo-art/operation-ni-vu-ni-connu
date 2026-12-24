@@ -170,7 +170,7 @@ func test_entites_de_la_base_partie_2() -> void:
 	for o in liste:
 		actions[o.id_entite] = [o.id_action, o.id_indice]
 	assert_eq(actions.get("quest_board"), ["examiner", "CL_BOARD"])
-	assert_eq(actions.get("evidence_board"), ["examiner", "CL_EVIDENCE"])
+	assert_eq(actions.get("evidence_board"), ["preuves", "CL_EVIDENCE"])
 	assert_eq(actions.get("chest_base"), ["examiner", "CL_CHEST"])
 	assert_eq(actions.get("map_base"), ["examiner", "CL_MAP"])
 	assert_eq(actions.get("exit_service"), ["sortie", "CL_EXIT"])
@@ -189,6 +189,29 @@ func test_tableau_des_missions_ecrit_selon_la_partie() -> void:
 	assert_eq((t.get_node("Statut_2") as Label3D).text, "RÉGLÉE")
 	var p := camp.find_child("TableauPreuves", true, false)
 	assert_eq((p.get_node("Fiche_2") as Label3D).text, "QUI ?")
+
+
+func test_la_preuve_s_epingle_sous_origine() -> void:
+	var p := camp.find_child("TableauPreuves", true, false) as Node3D
+	var fiche := p.get_node("PreuveOrigine") as Node3D
+	assert_false(fiche.visible, "rien d'épinglé avant la fin de M03")
+	Jeu.etat.definir_drapeau("HN01_classee")
+	Jeu.objectif_change.emit(Jeu.objectif())
+	assert_true(fiche.visible)
+	assert_eq((fiche.get_node("Code") as Label3D).text, "HN-01")
+	var titre := p.get_node("Fiche_1") as Label3D
+	assert_eq(titre.text, "ORIGINE ?")
+	assert_almost_eq(fiche.position.x, titre.position.x, 0.03, "sous la fiche ORIGINE")
+	assert_lt(fiche.position.y + 0.06, titre.position.y - 0.015, "sous son titre, sans le cacher")
+	assert_gt(fiche.position.z - 0.001, 0.025, "devant la fiche du tableau")
+	var m: MeshInstance3D = fiche.get_node("Papier")
+	assert_eq(m.layers, EclairageBase.COUCHE, "éclairée par les lampes de la base")
+	# Le point de reprise de la fin du chapitre fait face au tableau, à un pas.
+	var point := camp.find_child(QueteM03.POINT_TABLEAU, true, false) as Node3D
+	var vers := p.global_position - point.global_position
+	vers.y = 0.0
+	assert_gt((-point.global_transform.basis.z).dot(vers.normalized()), 0.95)
+	assert_lt(vers.length(), 1.5)
 
 
 func test_la_trappe_est_au_dessus_de_l_echelle_et_dehors() -> void:

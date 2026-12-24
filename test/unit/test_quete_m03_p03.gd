@@ -151,7 +151,7 @@ func test_erreur_pappel_renvoie_au_tableau_puis_reussite() -> void:
 	assert_eq(textes[0], "Cpl Pappel|Avis de l'administration, ligne HN-01... Ça concorde ! Ça concorde de partout !")
 	assert_has(textes, "|Pappel tamponne la fiche. Puis le registre. Puis, dans l'élan, la table.")
 	assert_eq(QueteM03.etape(Jeu.etat), "M03.40")
-	assert_eq(Jeu.objectif(), "Rapporter la preuve HN-01 à la Taupinière.")
+	assert_eq(Jeu.objectif(), "Rapporter la preuve HN-01 à la Taupinière et l'épingler sous ORIGINE, au tableau des preuves.")
 
 
 func test_rendre_la_fiche_garde_les_bonnes_reponses() -> void:
