@@ -5,10 +5,14 @@ call "%~dp0_config.bat"
 if not exist "%GODOT%" goto manque
 echo Import des ressources (nouveaux modeles, scripts)...
 "%GODOT_CONSOLE%" --headless --path "%PROJET%." --import >nul 2>&1
-echo Mesure des performances en mode VR (casque branche, Link ou Air Link actif) : 6 zones de 35 s, environ 4 minutes.
-echo Ne touchez a rien. Le jeu se ferme tout seul a la fin.
-echo Pour comparer la foret en un seul bloc : mesurer_vr --foret=bloc
-"%GODOT%" --path "%PROJET%." -- --mesure=30 %*
+echo Mesure des performances en mode VR (casque branche, Link ou Air Link actif) :
+echo 3 parcours de 5 minutes (cour, base, passage), environ 17 minutes en tout.
+echo Casque sur la tete, regardez devant vous : le joueur avance tout seul par petits sauts,
+echo comme la teleportation. Retirer le casque met la mesure en pause : la reprendre avec Reprendre.
+echo Le jeu se ferme tout seul a la fin et ouvre le dossier des resultats :
+echo joindre le fichier rapport.txt du dernier dossier parcours_(date).
+echo Profil 72 Hz : mesurer_vr --hz=72     Un seul parcours : mesurer_vr --parcours=cour
+"%GODOT%" --path "%PROJET%." -- --parcours %*
 start "" "%APPDATA%\Godot\app_userdata\Operation ni vu ni connu\diagnostic"
 exit /b 0
 

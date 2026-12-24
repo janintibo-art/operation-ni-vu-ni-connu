@@ -5,10 +5,12 @@ call "%~dp0_config.bat"
 if not exist "%GODOT%" goto manque
 echo Import des ressources (nouveaux modeles, scripts)...
 "%GODOT_CONSOLE%" --headless --path "%PROJET%." --import >nul 2>&1
-echo Mesure des performances en mode PC : 6 zones de 35 s, environ 4 minutes.
-echo Ne touchez a rien. Le jeu se ferme tout seul a la fin.
-echo Pour comparer la foret en un seul bloc : mesurer_pc --foret=bloc
-"%GODOT%" --path "%PROJET%." -- --pc --mesure=30 %*
+echo Mesure des performances en mode PC : 3 parcours de 5 minutes (cour, base, passage),
+echo environ 17 minutes en tout. Ne touchez a rien : le joueur avance tout seul par petits sauts.
+echo Le jeu se ferme tout seul a la fin et ouvre le dossier des resultats :
+echo joindre le fichier rapport.txt du dernier dossier parcours_(date).
+echo Un seul parcours : mesurer_pc --parcours=cour     Ancienne mesure par zones : mesurer_pc --mesure=30
+"%GODOT%" --path "%PROJET%." -- --pc --parcours %*
 start "" "%APPDATA%\Godot\app_userdata\Operation ni vu ni connu\diagnostic"
 exit /b 0
 

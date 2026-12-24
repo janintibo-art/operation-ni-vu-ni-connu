@@ -10,12 +10,17 @@ extends CanvasLayer
 ## - « -- --mesure=30 » : parcourt les zones de ZONES (30 s chacune, 5 s d'attente avant chaque
 ##   mesure), écrit le résumé de toutes les zones puis quitte. « --zones=accueil,cour » en limite la
 ##   liste. Pendant une mesure, la sauvegarde est coupée (voir jeu.gd).
+## - « -- --parcours » : les trois parcours de mesure de 5 minutes (cour, base, passage : doc 05,
+##   recette T29 à T32 ; voir ParcoursMesure et CoureurParcours), puis un dossier
+##   user://diagnostic/parcours_<date>/ avec rapport.txt (à joindre au rapport de livraison),
+##   parcours.csv, mesures_audit.csv (format du tableau de l'audit) et le détail image par image.
+##   « --parcours=cour,base », « --duree=60 », « --hz=72 » (VR). « --mesure » l'emporte.
 ## Ce qui n'est pas disponible est écrit « indisponible », jamais estimé.
 
 const DOSSIER := "user://diagnostic"
 const ATTENTE_AVANT_MESURE := 5.0
 const ENTETE_RESUME := "Version;Commit;Mode;Zone;Profil;Runtime;Connexion;Hz;Resolution_par_oeil;Duree_s;FPS_moyen;CPU_p95_ms;GPU_p95_ms;Images_perdues;Reprojection_pct;Draw_calls;Triangles_rendus;VRAM_Mo;Observations"
-const ENTETE_DETAIL := "t_s;image_ms;process_ms;physique_ms;rendu_cpu_ms;rendu_gpu_ms;draw_calls;primitives;vram_mo"
+const ENTETE_DETAIL := "t_s;image_ms;process_ms;physique_ms;rendu_cpu_ms;rendu_gpu_ms;draw_calls;primitives;vram_mo;ram_mo;evenement"
 ## Zones du tableau de l'audit : position, lacet (degrés), PNJ à qui parler.
 const ZONES := {
 	"accueil": {"nom": "Accueil", "pos": Vector3(-6, 0, 21), "lacet": 90.0},
@@ -34,6 +39,16 @@ var _zone := "libre"
 var _resumes: PackedStringArray = []
 var _commit := ""
 var _mesure_rid := RID()
+## Parcours en cours (null sinon), ses passages marqués [{indice, nom}], ses chargements [{nom, duree}].
+var coureur: CoureurParcours = null
+var _evenements: Array[Dictionary] = []
+var _chargements: Array[Dictionary] = []
+var _pauses := 0.0
+var _parcours_texte := ""
+var _panneau_vr: PanneauTexteVR = null
+## Heure de l'image précédente (µs) : le temps d'image est mesuré à l'horloge, pas par le delta de
+## Godot, plafonné à 8 pas de physique (133 ms) : un chargement de 3 s compterait pour 133 ms.
+var _image_precedente := 0
 
 
 func _ready() -> void:
@@ -48,9 +63,12 @@ func _ready() -> void:
 	panneau.visible = OS.get_cmdline_user_args().has("--diagnostic")
 	add_child(panneau)
 	_commit = lire_commit()
-	var duree := duree_demandee(OS.get_cmdline_user_args())
+	var args := OS.get_cmdline_user_args()
+	var duree := duree_demandee(args)
 	if duree > 0.0:
-		_parcourir_zones.call_deferred(duree, zones_demandees(OS.get_cmdline_user_args()))
+		_parcourir_zones.call_deferred(duree, zones_demandees(args))
+	elif not ParcoursMesure.demandes(args).is_empty():
+		_parcourir.call_deferred(ParcoursMesure.demandes(args), ParcoursMesure.duree_demandee(args), ParcoursMesure.frequence_demandee(args))
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -66,17 +84,27 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_activer_mesure_rendu()
-	var e := echantillon(delta)
-	if enregistre:
+	var maintenant := Time.get_ticks_usec()
+	var duree_image := (maintenant - _image_precedente) / 1000000.0 if _image_precedente > 0 else delta
+	_image_precedente = maintenant
+	var e := echantillon(duree_image)
+	# Pendant un parcours, les images d'une pause (casque retiré, menu) ne comptent pas.
+	var exclue := coureur != null and get_tree().paused
+	if exclue and enregistre:
+		_pauses += delta
+	if enregistre and not exclue:
 		var t := Time.get_ticks_msec() / 1000.0 - _debut
 		var ligne := PackedFloat32Array([t])
 		ligne.append_array(e)
 		_echantillons.append(ligne)
 	if panneau.visible:
 		panneau.text = _texte_panneau(e)
+	if coureur != null:
+		_maj_panneau_vr()
 
 
-## Mesures de l'image : image, process, physique, rendu CPU, rendu GPU (ms), appels, primitives, VRAM (Mo).
+## Mesures de l'image (durée en s) : image, process, physique, rendu CPU, rendu GPU (ms), appels,
+## primitives, VRAM, RAM (Mo ; RAM = mémoire allouée par Godot, sans les pilotes).
 func echantillon(delta: float) -> PackedFloat32Array:
 	var cpu := -1.0
 	var gpu := -1.0
@@ -91,6 +119,7 @@ func echantillon(delta: float) -> PackedFloat32Array:
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 	])
 
 
@@ -104,8 +133,15 @@ func _activer_mesure_rendu() -> void:
 func commencer(zone: String) -> void:
 	_zone = zone
 	_echantillons.clear()
+	_evenements.clear()
 	_debut = Time.get_ticks_msec() / 1000.0
 	enregistre = true
+
+
+## Marque l'image en cours (passage, chargement) dans le détail d'un enregistrement.
+func marquer(nom: String) -> void:
+	if enregistre:
+		_evenements.append({"indice": _echantillons.size(), "nom": nom})
 
 
 ## Arrête l'enregistrement, écrit le détail et le résumé ; renvoie la ligne de résumé.
@@ -116,14 +152,7 @@ func terminer() -> String:
 	var ligne := ligne_resume(infos, _zone, resumer(_echantillons, hz))
 	DirAccess.make_dir_recursive_absolute(DOSSIER)
 	var horo := Time.get_datetime_string_from_system().replace(":", "-")
-	var detail := FileAccess.open("%s/detail_%s_%s.csv" % [DOSSIER, horo, _zone.validate_filename()], FileAccess.WRITE)
-	if detail:
-		detail.store_line(ENTETE_DETAIL)
-		for s in _echantillons:
-			var champs: PackedStringArray = []
-			for v in s:
-				champs.append("%.3f" % v)
-			detail.store_line(";".join(champs))
+	_ecrire_detail("%s/detail_%s_%s.csv" % [DOSSIER, horo, _zone.validate_filename()])
 	_resumes.append(ligne)
 	var resume := FileAccess.open("%s/resume_%s.csv" % [DOSSIER, horo], FileAccess.WRITE)
 	if resume:
@@ -131,6 +160,23 @@ func terminer() -> String:
 		resume.store_line(ligne)
 	print("Diagnostic : ", ligne)
 	return ligne
+
+
+## Détail image par image de l'enregistrement en cours (une colonne pour les passages marqués).
+func _ecrire_detail(chemin: String) -> void:
+	var detail := FileAccess.open(chemin, FileAccess.WRITE)
+	if detail == null:
+		return
+	var marques := {}
+	for ev in _evenements:
+		marques[ev.indice] = (String(marques.get(ev.indice, "")) + " " + String(ev.nom)).strip_edges()
+	detail.store_line(ENTETE_DETAIL)
+	for i in _echantillons.size():
+		var champs: PackedStringArray = []
+		for v in _echantillons[i]:
+			champs.append("%.3f" % v)
+		champs.append(String(marques.get(i, "")))
+		detail.store_line(";".join(champs))
 
 
 func _parcourir_zones(duree: float, ids: PackedStringArray) -> void:
@@ -205,6 +251,8 @@ func _texte_panneau(e: PackedFloat32Array) -> String:
 	t += "Rendu CPU %s  GPU %s\n" % [_ms(e[3]), _ms(e[4])]
 	t += "Appels de dessin %d  primitives %d  VRAM %.0f Mo\n" % [e[5], e[6], e[7]]
 	t += "F4 : %s" % ("ENREGISTREMENT… (F4 pour arrêter)" if enregistre else "enregistrer une mesure (CSV)")
+	if coureur != null or _parcours_texte != "":
+		t += "\n" + _texte_parcours()
 	return t
 
 
@@ -213,6 +261,210 @@ static func _ms(v: float) -> String:
 
 
 ## Commit : fichier res://commit.txt (écrit par la CI avant l'export), sinon git s'il est là, sinon « inconnu ».
+## Mesure par parcours (« -- --parcours ») : depuis le menu, chargement du camp dans l'état de
+## mesure, chaque parcours (attente, ATTENTE_AVANT, puis la durée demandée), fichiers, sortie du jeu.
+func _parcourir(ids: PackedStringArray, duree: float, hz: float) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var demarrage := Time.get_ticks_msec() / 1000.0
+	Jeu.nouvelle_partie()
+	Jeu.sauvegarde_active = false
+	for d in ParcoursMesure.DRAPEAUX:
+		Jeu.etat.definir_drapeau(d)
+	for i in ParcoursMesure.INDICES:
+		Jeu.etat.ajouter_indice(i)
+	var chargement_camp := -1.0
+	var scene := get_tree().current_scene
+	if scene == null or scene.get("joueur") == null:
+		# Comme « Continuer » au menu principal ; à défaut (scène inattendue), chargement direct.
+		var t0 := Time.get_ticks_usec()
+		if scene != null and scene.has_method("_lancer"):
+			scene.call("_lancer")
+		else:
+			get_tree().change_scene_to_file("res://scenes/camp/camp_c01.tscn")
+		scene = await _nouvelle_scene(scene.get_instance_id() if scene else 0)
+		chargement_camp = (Time.get_ticks_usec() - t0) / 1000000.0
+	var note_hz := _regler_frequence(hz)
+	panneau.visible = true
+	var resultats: Array[Dictionary] = []
+	var lignes := PackedStringArray()
+	var lignes_audit := PackedStringArray()
+	var horo := Time.get_datetime_string_from_system().replace(":", "-")
+	var dossier := "%s/parcours_%s" % [DOSSIER, horo]
+	DirAccess.make_dir_recursive_absolute(dossier)
+	for n in ids.size():
+		var id := ids[n]
+		var nom: String = ParcoursMesure.PARCOURS[id].nom
+		coureur = CoureurParcours.new()
+		coureur.recharger = _recharger_camp
+		coureur.passage.connect(marquer)
+		add_child(coureur)
+		coureur.preparer(get_tree().current_scene, id, duree)
+		_parcours_texte = "Parcours « %s » (%d sur %d)" % [nom, n + 1, ids.size()]
+		await _attendre_hors_pause(ParcoursMesure.ATTENTE_AVANT)
+		_chargements.clear()
+		_pauses = 0.0
+		commencer("Parcours " + nom)
+		coureur.lancer()
+		await coureur.termine
+		enregistre = false
+		var infos := infos_systeme()
+		var r := ParcoursMesure.resumer(_echantillons, infos.hz)
+		var p := ParcoursMesure.passages(_echantillons, _evenements)
+		var c := ParcoursMesure.chargements(_chargements)
+		resultats.append({"nom": nom, "resume": r, "pauses": _pauses, "passages": p, "chargements": c})
+		lignes.append(ParcoursMesure.ligne(infos, nom, r, _pauses, p, c))
+		lignes_audit.append(ligne_resume(infos, "Parcours " + nom, resumer(_echantillons, infos.hz)))
+		_ecrire_detail("%s/detail_%s.csv" % [dossier, id])
+		print("Diagnostic : ", lignes[-1])
+		coureur.queue_free()
+		coureur = null
+	var infos := infos_systeme()
+	infos.merge(materiel())
+	infos.date = Time.get_datetime_string_from_system(false, true)
+	infos.demarrage = demarrage
+	infos.chargement_camp = chargement_camp
+	infos.frequence_note = note_hz
+	_ecrire_texte("%s/parcours.csv" % dossier, ParcoursMesure.ENTETE + "\n" + "\n".join(lignes))
+	_ecrire_texte("%s/mesures_audit.csv" % dossier, ENTETE_RESUME + "\n" + "\n".join(lignes_audit))
+	_ecrire_texte("%s/rapport.txt" % dossier, ParcoursMesure.rapport(infos, resultats))
+	print("Diagnostic : parcours écrits dans ", ProjectSettings.globalize_path(dossier))
+	_parcours_texte = "Mesure terminée : le jeu se ferme."
+	_maj_panneau_vr(true)
+	await get_tree().create_timer(2.0).timeout
+	get_tree().quit()
+
+
+## Attend dt secondes de jeu non mis en pause (le casque retiré suspend l'attente).
+func _attendre_hors_pause(dt: float) -> void:
+	var reste := dt
+	while reste > 0.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			reste -= get_process_delta_time()
+
+
+## Attend qu'une autre scène que celle d'identifiant id_avant soit prête ; la renvoie.
+func _nouvelle_scene(id_avant: int) -> Node:
+	for i in 3600:
+		await get_tree().process_frame
+		var s := get_tree().current_scene
+		if s != null and s.get_instance_id() != id_avant and s.is_node_ready():
+			return s
+	return get_tree().current_scene
+
+
+## « Sauvegarder et revenir au menu » puis « Continuer » (le code du jeu), chargements chronométrés.
+func _recharger_camp() -> void:
+	var camp := get_tree().current_scene
+	var t0 := Time.get_ticks_usec()
+	camp.call("_sur_choix_menu", "menu")
+	var menu := await _nouvelle_scene(camp.get_instance_id())
+	_chargements.append({"nom": "menu principal", "duree": (Time.get_ticks_usec() - t0) / 1000000.0})
+	await get_tree().create_timer(ParcoursMesure.ATTENTE_MENU).timeout
+	var t1 := Time.get_ticks_usec()
+	if menu.has_method("_lancer"):
+		menu.call("_lancer")
+	else:
+		get_tree().change_scene_to_file("res://scenes/camp/camp_c01.tscn")
+	await _nouvelle_scene(menu.get_instance_id())
+	_chargements.append({"nom": "camp", "duree": (Time.get_ticks_usec() - t1) / 1000000.0})
+
+
+## « --hz=72 » : demande cette fréquence au casque si le runtime la propose ; note pour le rapport.
+func _regler_frequence(hz: float) -> String:
+	if hz <= 0.0:
+		return ""
+	var xr := XRServer.find_interface("OpenXR") as OpenXRInterface
+	if xr == null or not xr.is_initialized():
+		return " (%d Hz demandés : pas de casque)" % roundi(hz)
+	var dispo: Array = xr.get_available_display_refresh_rates()
+	for f in dispo:
+		if absf(float(f) - hz) < 0.5:
+			xr.display_refresh_rate = float(f)
+			return " (%d Hz demandés)" % roundi(hz)
+	return " (%d Hz demandés, non proposés par le runtime : %s)" % [roundi(hz), str(dispo)]
+
+
+## Matériel et réglages, pour le rapport (rien n'est deviné : ce que Godot ne donne pas est « ? »).
+func materiel() -> Dictionary:
+	var m := {}
+	m.gpu = "%s (%s)" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()]
+	var pilote := OS.get_video_adapter_driver_info()
+	if not pilote.is_empty():
+		m.gpu += ", pilote " + " ".join(pilote)
+	m.api = "%s %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_api_version()]
+	m.cpu = "%s (%d fils)" % [OS.get_processor_name(), OS.get_processor_count()]
+	var memoire := OS.get_memory_info()
+	m.ram_totale = ("%.1f Go" % (float(memoire.get("physical", -1)) / 1073741824.0)).replace(".", ",") if memoire.get("physical", -1) > 0 else "?"
+	m.os = "%s %s" % [OS.get_name(), OS.get_version()]
+	m.godot = Engine.get_version_info().string
+	var xr := XRServer.find_interface("OpenXR")
+	if xr != null and xr.is_initialized() and get_viewport().use_xr:
+		m.fenetre = "casque"
+		var sys: Dictionary = xr.get_system_info()
+		var champs := PackedStringArray()
+		for k in sys:
+			champs.append("%s = %s" % [k, sys[k]])
+		m.casque = ", ".join(champs) if not champs.is_empty() else "non communiqué par le runtime"
+	else:
+		var plein := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+		var synchro := {DisplayServer.VSYNC_DISABLED: "désactivée", DisplayServer.VSYNC_ENABLED: "activée",
+			DisplayServer.VSYNC_ADAPTIVE: "adaptative", DisplayServer.VSYNC_MAILBOX: "boîte aux lettres"}
+		m.fenetre = "%s, écran %s, synchro verticale %s" % ["plein écran" if plein else "fenêtre",
+			"%dx%d" % [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y],
+			synchro.get(DisplayServer.window_get_vsync_mode(), "?")]
+	var vp := get_viewport()
+	var msaa := ["non", "2x", "4x", "8x"]
+	var r: Reglages = Jeu.reglages
+	m.reglages = "MSAA 3D %s, anticrénelage d'écran %s, échelle 3D %.2f (mode %d), forêt %s, taille des textes %d %%" % [
+		msaa[clampi(vp.msaa_3d, 0, 3)], "oui" if vp.screen_space_aa != Viewport.SCREEN_SPACE_AA_DISABLED else "non",
+		vp.scaling_3d_scale, vp.scaling_3d_mode,
+		"en un seul bloc" if OS.get_cmdline_user_args().has("--foret=bloc") else "en cellules de 64 m",
+		int(r.valeurs.get("taille_textes", 100))]
+	if m.fenetre == "casque":
+		m.reglages += ", déplacement %s, vignette %s, jeu %s" % [r.valeurs.get("vr_deplacement", "?"),
+			str(r.valeurs.get("vr_vignette", "?")), r.valeurs.get("vr_position", "?")]
+	return m
+
+
+static func _ecrire_texte(chemin: String, texte: String) -> void:
+	var f := FileAccess.open(chemin, FileAccess.WRITE)
+	if f:
+		f.store_string(texte + "\n")
+
+
+## Panneau dans le casque pendant un parcours (l'interface 2D n'y apparaît pas) : parcours, temps
+## restant, consigne. Recréé après un rechargement (il part avec l'ancienne caméra).
+func _maj_panneau_vr(forcer := false) -> void:
+	if not forcer and Engine.get_process_frames() % 15 != 0:
+		return
+	var scene := get_tree().current_scene
+	var joueur: Node = scene.get("joueur") if scene else null
+	var camera: Node3D = joueur.get_node_or_null("XROrigin3D/XRCamera3D") as Node3D if joueur else null
+	if camera != null:
+		afficher_dans_le_casque(camera, _texte_parcours())
+
+
+## Texte de mesure sous le regard, sur la caméra du casque donnée (bas du champ, petit, sur plaque).
+func afficher_dans_le_casque(camera: Node3D, texte: String) -> void:
+	if not is_instance_valid(_panneau_vr) or _panneau_vr.get_parent() != camera:
+		_panneau_vr = PanneauTexteVR.new()
+		_panneau_vr.preparer("MesureVR", 28, 1000, 0.0012, 20)
+		_panneau_vr.position = Vector3(0, -0.5, -1.4)
+		camera.add_child(_panneau_vr)
+	_panneau_vr.text = texte
+
+
+func _texte_parcours() -> String:
+	if coureur == null or not coureur.en_cours:
+		return _parcours_texte
+	var reste := maxi(0, ceili(coureur.duree - coureur.temps))
+	var vr := coureur.scene != null and coureur.scene.get("joueur") is JoueurVR
+	return "%s : encore %d min %02d s\nNe touchez à rien ; %s met la mesure en pause." % [_parcours_texte, reste / 60, reste % 60,
+		"retirer le casque" if vr else "Échap"]
+
+
 static func lire_commit() -> String:
 	if FileAccess.file_exists("res://commit.txt"):
 		var c := FileAccess.get_file_as_string("res://commit.txt").strip_edges()
@@ -241,12 +493,7 @@ static func zones_demandees(args: PackedStringArray) -> PackedStringArray:
 
 ## Centile (0-100) d'une liste de valeurs, par rang le plus proche.
 static func centile(valeurs: PackedFloat32Array, p: float) -> float:
-	if valeurs.is_empty():
-		return -1.0
-	var v := valeurs.duplicate()
-	v.sort()
-	var rang := clampi(int(ceil(p / 100.0 * v.size())) - 1, 0, v.size() - 1)
-	return v[rang]
+	return ParcoursMesure.centile(valeurs, p)
 
 
 ## Résumé d'une série d'échantillons [t, image, process, physique, rendu_cpu, rendu_gpu, appels, primitives, vram].

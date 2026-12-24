@@ -57,7 +57,7 @@ var choix_selectionne := 0
 var en_main := ""
 var sauvegardes := ServiceSauvegarde.new()
 var reglages := Reglages.charger()
-## Faux pendant les tests et captures (lancés avec -s) et les mesures (--mesure) : pas d'écriture
+## Faux pendant les tests et captures (lancés avec -s) et les mesures (--mesure, --parcours) : pas d'écriture
 ## sur le disque du joueur.
 var sauvegarde_active := true
 ## Le bilan ouvert à la fin du chapitre enchaîne sur Boulon et Ada (S15) ; relu au tableau, non.
@@ -82,7 +82,8 @@ func _ready() -> void:
 	dialogues.termine.connect(_sur_dialogue_termine)
 	dialogues.checkpoint_demande.connect(checkpoint)
 	var args := OS.get_cmdline_args()
-	sauvegarde_active = not args.has("-s") and not args.has("--script") and Diagnostic.duree_demandee(OS.get_cmdline_user_args()) <= 0.0
+	sauvegarde_active = not args.has("-s") and not args.has("--script") and Diagnostic.duree_demandee(OS.get_cmdline_user_args()) <= 0.0 \
+		and ParcoursMesure.demandes(OS.get_cmdline_user_args()).is_empty()
 	# Tests et captures : réglages d'origine, quoi que contienne options.cfg sur cette machine (touches
 	# changées, grands textes...), pour des résultats identiques partout.
 	if args.has("-s") or args.has("--script"):

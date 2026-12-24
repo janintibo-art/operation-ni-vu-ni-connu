@@ -20,7 +20,8 @@ extends SceneTree
 ## « options/options_son »), "touche" ([action, code de touche] : nouvelle touche donnée dans l'écran
 ## des touches), "reglages" (dictionnaire de réglages pour cette vue, remis à l'origine après),
 ## "sons" (bruits joués juste avant la photo : leurs sous-titres),
-## "diagnostic" (montre le panneau F3 du mode diagnostic),
+## "diagnostic" (montre le panneau F3 du mode diagnostic), "mesure" (texte d'un parcours de mesure en
+## cours, sous le panneau F3 ; en VR, sur le panneau du casque),
 ## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z),
 ## "vr" (le joueur VR, sans casque, à cette position : dictionnaire avec "teleportation", "stick" de la
 ## main gauche, "main" [tangage, lacet] de la main gauche en degrés, "vignette" 0 à 2, "force_vignette",
@@ -188,6 +189,10 @@ const VUES := {
 				"invite": "[gâchette]  Lire le tableau d'affectation", "sous_titres": ["porte_fermee"]}}},
 		{"nom": "125_vr_carnet", "pos": Vector3(-16, 0, 2), "lacet": 0.0, "tangage": 0.0, "drapeaux": M02_TOUR, "indices": ["CL_BED", "CL_PACK", "CL_LOCKER"] + NOTES_BASE,
 			"vr": {"textes": {"carnet": true}}},
+		{"nom": "127_mesure_pc", "pos": Vector3(1.5, 0, 15), "lacet": -12.5, "tangage": 0.0, "sans_aide": true, "diagnostic": true,
+			"mesure": "Parcours « Cour » (1 sur 3) : encore 4 min 12 s\nNe touchez à rien ; Échap met la mesure en pause."},
+		{"nom": "128_vr_mesure_base", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0,
+			"vr": {"mesure": "Parcours « Base (Taupinière) » (2 sur 3) : encore 3 min 05 s\nNe touchez à rien ; retirer le casque met la mesure en pause."}},
 		{"nom": "126_vr_commandes_grands_textes", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": 0.0,
 			"reglages": {"taille_textes": 125, "contraste": true}, "vr": {"options": "options/options_commandes"}},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
@@ -342,6 +347,7 @@ func _lancer() -> void:
 		if vue.get("carnet", false):
 			scene.basculer_carnet()
 		var diag: CanvasLayer = root.get_node("Diagnostic")
+		diag.set("_parcours_texte", vue.get("mesure", ""))
 		diag.get_node("Panneau").visible = vue.get("diagnostic", false)
 		if vue.get("diagnostic", false):
 			for i in 5:
@@ -413,6 +419,9 @@ func _vue_vr(scene: Node, vue: Dictionary) -> void:
 	droite.position = Vector3(0.2, 1.28, -0.45)
 	droite.rotation_degrees = Vector3(-10.0, 0.0, 0.0)
 	interface.visible = false
+	# Pas de panneau F3 laissé par une vue PC : l'interface 2D n'apparaît pas dans un casque.
+	root.get_node("Diagnostic").get_node("Panneau").visible = false
+	root.get_node("Diagnostic").set("_parcours_texte", "")
 	vr.set("teleportation", o.get("teleportation", false))
 	vr.set("niveau_vignette", o.get("vignette", 1))
 	for i in 3:
@@ -436,6 +445,10 @@ func _vue_vr(scene: Node, vue: Dictionary) -> void:
 			menu.call("gerer", id)
 	if o.has("textes"):
 		await _textes_vr(scene, cam, vue, o.textes)
+	if o.has("mesure"):
+		root.get_node("Diagnostic").call("afficher_dans_le_casque", cam, o.mesure)
+		for i in 2:
+			await process_frame
 	await _photo(vue.nom)
 	if options is String or options == true:
 		menu.call("fermer")
