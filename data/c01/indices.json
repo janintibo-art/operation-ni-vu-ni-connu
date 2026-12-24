@@ -63,5 +63,25 @@
 		"texte": "Trois fiches au mur de la salle : ORIGINE ?, QUI ?, QUAND ? Rien d'épinglé dessous pour le moment.",
 		"type": "note",
 		"mission": "M02"
+	},
+	"CL_NOTICE_WORKSHOP": {
+		"titre": "Avis de l'atelier",
+		"texte": "Emblème : une Lune. « À compter de ce jour, l'atelier ferme à la tombée de la nuit. Outils rendus avant l'appel du soir. »",
+		"mission": "M03"
+	},
+	"CL_NOTICE_KITCHEN": {
+		"titre": "Avis de la cuisine",
+		"texte": "Emblème : un Soleil. « À compter de ce jour, la soupe est servie à 11 h 30. Les cuillères sont comptées deux fois, à la distribution et au retour ; si les deux comptes diffèrent, un troisième compte les départage. »",
+		"mission": "M03"
+	},
+	"CL_NOTICE_ADMIN": {
+		"titre": "Avis de l'administration",
+		"texte": "Emblème : une Étoile. « À compter de ce jour, l'appel du matin a lieu à 6 h 15. Rondes de la cour : trois gardes au lieu de deux. Par ordre. »",
+		"mission": "M03"
+	},
+	"CL_HN01_circular": {
+		"titre": "Circulaire à l'encre noire",
+		"texte": "Aucune signature. En tête, une Étoile et un code : HN-01. Dans un coin, un pictogramme : un cadran tout noir. « À compter de ce jour, le service du camp est modifié : appel avancé, rondes renforcées. »",
+		"mission": "M03"
 	}
 }

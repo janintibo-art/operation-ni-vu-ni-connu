@@ -14,3 +14,17 @@ func test_carnet_dans_l_ordre_de_decouverte() -> void:
 	assert_eq(l[0].id, "CL_PACK")
 	assert_eq(l[0].titre, "Registre du magasin")
 	assert_string_contains(l[1].texte, "6-2")
+
+
+func test_la_mission_en_cours_d_abord() -> void:
+	var e := EtatJeu.new()
+	e.definir_drapeau("M01_done")
+	e.ajouter_indice("CL_BED")
+	e.ajouter_indice("CL_SHELF")
+	var t := Carnet.texte(e, DonneesJeu.charger())
+	assert_lt(t.find("Étagère numérotée"), t.find("Tableau d'affectation"), "M02 en cours : ses pages d'abord")
+	assert_string_contains(t, "[i]Autres pages[/i]")
+	var seul := EtatJeu.new()
+	seul.ajouter_indice("CL_BED")
+	assert_false(Carnet.texte(seul, DonneesJeu.charger()).contains("Autres pages"), "une seule mission : pas de séparation")
+

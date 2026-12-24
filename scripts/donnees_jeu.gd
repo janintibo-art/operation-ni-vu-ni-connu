@@ -32,6 +32,11 @@ func texte_indice(id: String) -> String:
 	return indices.get(id, {}).get("texte", "")
 
 
+## Mission à laquelle l'indice appartient (« M01 », « M02 »…), « » si elle n'est pas dite.
+func mission_indice(id: String) -> String:
+	return String(indices.get(id, {}).get("mission", ""))
+
+
 ## Une note (« type » : « note ») décrit un lieu ou un objet : elle va au carnet comme un indice,
 ## mais n'aide à résoudre aucune énigme (ex. le tableau des missions de la Taupinière).
 func est_note(id: String) -> bool:

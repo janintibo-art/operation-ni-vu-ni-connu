@@ -2,7 +2,7 @@ extends GutTest
 ## M02, partie 3, par le service de jeu (sans scène) : Ada annonce l'inspection (fin de S08), les trois
 ## objets à prendre puis poser (S09, mode assisté), l'étagère refermée pendant la visite, Kranz qui
 ## attend que le joueur soit prêt, la soupe d'Enzo, M02_done et CP02B, puis le retour à la base,
-## Ada et le tableau d'Olek (S10), sans annonce de M03. Rechargement en pleine inspection.
+## Ada et le tableau d'Olek (S10), qui invite à M03. Rechargement en pleine inspection.
 
 const DOSSIER := "user://tests_m02_inspection"
 const M01_FINIE := ["M01_lancee", "assignment_valid", "entree_B6", "paquetage_range", "parle_olek_M01", "parle_ada_M01", "M01_done"]
@@ -248,24 +248,27 @@ func test_retour_a_la_base_ada_puis_le_tableau_d_olek() -> void:
 	assert_true(QueteM02.terminee(Jeu.etat))
 	assert_eq(Jeu.etat.valeur("mission_active", "?"), "")
 	assert_signal_emitted_with_parameters(Jeu, "message", [QueteM02.FIN_MISSION])
-	assert_eq(Missions.active(Jeu.etat), "")
 	assert_eq(QueteM02.etape(Jeu.etat), "")
-	assert_eq(Jeu.objectif(), "Explorer librement le camp et la Taupinière.")
-	assert_eq(Missions.dialogue_pour("npc_olek", Jeu.etat), "olek_apres_m02")
-	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_m02_apres")
+	# M03 prend la suite : Ada a une nouvelle affaire (S11).
+	assert_eq(Missions.active(Jeu.etat), "M03")
+	assert_eq(Jeu.objectif(), QueteM03.OBJECTIFS["M03.10"])
+	assert_eq(Missions.dialogue_pour("npc_olek", Jeu.etat), "olek_m03_attente")
+	assert_eq(Missions.dialogue_pour("npc_ada", Jeu.etat), "ada_m03_briefing")
 
 
-## Pas de bande-annonce : ni objectif, ni message, ni réplique n'annonce M03 (C01 : aucun écran ne
-## promet une mission qui n'existe pas encore).
-func test_aucune_annonce_de_m03() -> void:
+## S10 : « Fin M02 et invitation à M03 ». Olek finit sur la nouvelle affaire d'Ada ; aucun texte ne
+## montre de numéro de mission au joueur.
+func test_la_fin_de_m02_invite_a_m03() -> void:
+	var fin: Dictionary = Jeu.dialogues.dialogues["olek_tableau"].lignes["l4"]
+	assert_string_contains(String(fin.texte), "Ada a déjà une autre fiche")
 	var textes: Array[String] = [QueteM02.FIN_MISSION, Missions.objectif(EtatJeu.new())]
 	for v in QueteM02.OBJECTIFS.values():
 		textes.append(String(v))
-	for id in ["ada_m02_fin", "olek_tableau", "olek_apres_m02", "ada_m02_apres", "kranz_inspection"]:
+	for id in ["ada_m02_fin", "olek_tableau", "ada_m02_apres", "kranz_inspection"]:
 		for l in Jeu.dialogues.dialogues[id].lignes.values():
 			textes.append(String(l.texte))
 	for t in textes:
-		assert_false(t.contains("M03") or t.to_lower().contains("prochaine mission") or t.to_lower().contains("circulaire"), t)
+		assert_false(t.contains("M03"), t)
 
 
 func test_retour_par_la_trappe_compte_aussi() -> void:
@@ -295,13 +298,13 @@ func test_le_carnet_dit_ou_est_chaque_objet() -> void:
 
 func test_tableau_des_missions_trois_affaires() -> void:
 	_tour_fait()
-	assert_eq(TableauMissions.fiches(Jeu.etat), ["Affectation du nouveau", "Visite de la cave au nouveau", ""])
-	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", ""])
+	assert_eq(TableauMissions.fiches(Jeu.etat), ["Affectation du nouveau", "Visite de la cave au nouveau", "", ""])
+	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", "", ""])
 	Jeu.etat.definir_drapeau("inspection_proposee")
 	assert_eq(TableauMissions.fiches(Jeu.etat)[2], "Inspection du colonel")
 	assert_eq(TableauMissions.statuts(Jeu.etat)[2], "EN COURS")
 	Jeu.etat.definir_drapeau("inspection_c01_done")
-	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", "RÉGLÉE"])
+	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", "RÉGLÉE", ""])
 
 
 ## Quitter en pleine inspection : la partie reprend au dernier point sûr, l'objet qu'on tenait est de
@@ -331,7 +334,7 @@ func test_dialogues_de_la_partie_3_existent() -> void:
 	assert_eq(Jeu.dialogues.erreurs, [])
 	for id in ["ada_inspection", "ada_inspection_rappel", "olek_inspection", "enzo_inspection", "kranz_attente_inspection",
 			"kranz_inspection", "kranz_apres_inspection", "enzo_apres_inspection", "boulon_inspection", "olek_apres_visite",
-			"olek_m02_attente", "ada_m02_fin", "ada_m02_apres", "olek_tableau", "olek_apres_m02"]:
+			"olek_m02_attente", "ada_m02_fin", "ada_m02_apres", "olek_tableau"]:
 		assert_true(Jeu.dialogues.dialogues.has(id), id)
 	for id in OBJETS:
 		assert_true(ResourceLoader.exists(QueteM02.OBJETS_INSPECTION[id].modele), id)

@@ -33,7 +33,7 @@ def args():
 NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier",
                   "pierre", "tole", "linge", "cuir", "bitume", "verre",
                   "aiguilles", "ecorce", "roche", "terre", "feuilles", "bois_gris", "lambris", "photo_cantine",
-                  "liege", "plan_taupiniere"]
+                  "liege", "plan_taupiniere", "affiches_m03"]
 MATERIAUX = {}
 
 
@@ -2007,11 +2007,66 @@ def pupitre():
 OBJETS_LOT9 = [carnet_service, tasse, couverture_pliee, couverture_froissee, pupitre, lit_superpose_defait]
 
 
+# --- Lot 10 : les papiers imprimés de M03 (tableau des avis, table de Pappel) ---------------------------
+
+# Régions de la planche affiches_m03 (pixels de l'atlas 1024, origine en haut à gauche) : voir
+# affiches_m03() dans textures_objets.py.
+ATLAS_M03 = 1024.0
+
+
+def _affiche(nom, graine, region, L, H, au_mur=True):
+    """Feuille imprimée de la planche affiches_m03. Au mur : origine au milieu du dos, face vers -y,
+    une punaise à chaque coin (comme plan_taupiniere). À plat (au_mur=False) : posée sur une table,
+    origine au milieu du dessous, face vers +z, le haut de la page vers +y."""
+    hasard.seed(graine)
+    o = Objet(nom)
+    x0, y0, x1, y1 = region
+    u0, u1 = x0 / ATLAS_M03, x1 / ATLAS_M03
+    v0, v1 = 1 - y1 / ATLAS_M03, 1 - y0 / ATLAS_M03
+    uvs = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    if au_mur:
+        o.boite((0, -0.001, 0), (L, 0.002, H), "papier", 0.0)
+        y = -0.0026
+        o.plan([(-L / 2, y, -H / 2), (L / 2, y, -H / 2), (L / 2, y, H / 2), (-L / 2, y, H / 2)], uvs, "affiches_m03")
+        for x in (-L / 2 + 0.025, L / 2 - 0.025):
+            for z in (-H / 2 + 0.025, H / 2 - 0.025):
+                o.cylindre((x, -0.005, z), 0.007, 0.004, "fonte", 12, axe="Y")
+    else:
+        o.boite((0, 0, 0.0006), (L, H, 0.0012), "papier", 0.0)
+        z = 0.0014
+        o.plan([(-L / 2, -H / 2, z), (L / 2, -H / 2, z), (L / 2, H / 2, z), (-L / 2, H / 2, z)], uvs, "affiches_m03")
+    return o
+
+
+def avis_atelier():
+    """Avis de service de l'atelier (notice_workshop), emblème Lune : 0,42 x 0,6 m, au tableau des avis."""
+    return _affiche("avis_atelier", 1001, (0, 0, 341, 487), 0.42, 0.6)
+
+
+def avis_cuisine():
+    """Avis de service de la cuisine (notice_kitchen), emblème Soleil, le gag des cuillères comptées deux fois."""
+    return _affiche("avis_cuisine", 1002, (341, 0, 682, 487), 0.42, 0.6)
+
+
+def avis_administration():
+    """Avis de service de l'administration (notice_admin), emblème Étoile."""
+    return _affiche("avis_administration", 1003, (682, 0, 1023, 487), 0.42, 0.6)
+
+
+def circulaire_hn01():
+    """La circulaire à l'encre noire (circular_HN01), feuille A4 posée à plat sur la table de Pappel :
+    Étoile, code HN-01, cadran noir dans un coin, pas de signature."""
+    return _affiche("circulaire_hn01", 1004, (0, 512, 362, 1024), 0.21, 0.297, False)
+
+
+OBJETS_LOT10 = [avis_atelier, avis_cuisine, avis_administration, circulaire_hn01]
+
+
 OBJETS_LOT7 = [cadran, montant_cadrans, ventilateur, cadre_photo, carte_poeme, reduit_taupiniere, escalier_taupiniere,
                salle_taupiniere, etabli]
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6 + OBJETS_LOT7 + OBJETS_LOT8 + OBJETS_LOT9
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6 + OBJETS_LOT7 + OBJETS_LOT8 + OBJETS_LOT9 + OBJETS_LOT10
 
 
 def main():
@@ -2023,7 +2078,7 @@ def main():
     coll = bpy.context.scene.collection
     bilan = []
     x = 0.0
-    # --seulement cadran,ventilateur : ne refait que ces objets (fonctions nommées : lots 1, 2, 4, 6, 7, 8 et 9).
+    # --seulement cadran,ventilateur : ne refait que ces objets (fonctions nommées : lots 1, 2, 4, 6, 7, 8, 9 et 10).
     seulement = [n for n in (a("--seulement") or "").split(",") if n]
     for f in OBJETS:
         if seulement and f.__name__ not in seulement:

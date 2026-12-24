@@ -27,8 +27,8 @@ func _interactifs(n: Node, liste: Array) -> void:
 
 
 func test_secteurs_du_chapitre_1() -> void:
-	for id in ["camp_arrival", "camp_store", "barracks_06", "base_common", "spawn_arrival", "spawn_barracks_06",
-			"safe_spawn_base"]:
+	for id in ["camp_arrival", "camp_store", "barracks_06", "base_common", "camp_notice_zone", "spawn_arrival",
+			"spawn_barracks_06", "safe_spawn_base"]:
 		assert_not_null(camp.find_child(id, true, false), id)
 
 
@@ -36,11 +36,11 @@ func test_entites_stables_presentes() -> void:
 	for id in ["npc_kranz", "npc_enzo", "npc_storekeeper", "npc_olek", "npc_ada", "npc_pappel",
 			"notice_assignment", "registry_equipment", "crate_P3", "counter_form",
 			"bed_6_1", "bed_6_2", "bed_6_3", "locker_K12", "cabinet_pivot", "poem_enzo", "photo_canteen",
-			"bench_wait", "npc_boulon"]:
+			"bench_wait", "npc_boulon", "notice_workshop", "notice_kitchen", "notice_admin", "circular_HN01"]:
 		assert_not_null(camp.find_child(id, true, false), id)
 
 
-func test_les_indices_de_m01_et_m02_sont_dans_le_camp() -> void:
+func test_les_indices_de_m01_a_m03_sont_dans_le_camp() -> void:
 	var liste := []
 	_interactifs(camp, liste)
 	var indices := []
@@ -52,8 +52,8 @@ func test_les_indices_de_m01_et_m02_sont_dans_le_camp() -> void:
 			assert_true(Jeu.donnees.a_indice(o.id_indice), o.id_indice)
 			indices.append(o.id_indice)
 	indices.sort()
-	assert_eq(indices, ["CL_BED", "CL_BOARD", "CL_CHEST", "CL_EVIDENCE", "CL_EXIT", "CL_FAN", "CL_LOCKER", "CL_MAP", "CL_PACK",
-		"CL_PHOTO", "CL_POEM", "CL_SHELF"])
+	assert_eq(indices, ["CL_BED", "CL_BOARD", "CL_CHEST", "CL_EVIDENCE", "CL_EXIT", "CL_FAN", "CL_HN01_circular", "CL_LOCKER",
+		"CL_MAP", "CL_NOTICE_ADMIN", "CL_NOTICE_KITCHEN", "CL_NOTICE_WORKSHOP", "CL_PACK", "CL_PHOTO", "CL_POEM", "CL_SHELF"])
 
 
 func test_joueur_apparait_a_l_arrivee_et_tient_debout() -> void:

@@ -10,6 +10,8 @@ extends SceneTree
 ## "drapeaux" (liste posée dans l'état avant la vue), "parler" (id du PNJ), "avancer" (lignes à passer),
 ## "p01" (ouvre le formulaire du guichet), "repondre" (réponses à donner, par texte),
 ## "puis_avancer" (lignes à passer après les réponses), "prendre" (objet de l'inspection en main),
+## "devant" (id d'un PNJ : le joueur se place à 1,8 m devant lui, tourné vers lui, avant de lui parler ;
+## utile pour un PNJ qui marche),
 ## "pause" (ouvre le menu de pause ; valeur « options » pour ses options),
 ## "diagnostic" (montre le panneau F3 du mode diagnostic),
 ## "objets" (pose une rangée de modèles assets/objets/ à cette position, face à +Z).
@@ -26,6 +28,11 @@ const M02_TOUR := M01_FINIE + ["M02_lancee", "base_open", "entree_base", "parle_
 ## Inspection annoncée, joueur remonté dans la chambrée (étagère refermée).
 const M02_INSPECTION := M02_TOUR + ["inspection_proposee", "passage_referme"]
 const NOTES_BASE := ["CL_BOARD", "CL_CHEST", "CL_MAP", "CL_EXIT"]
+## M02 finie (Olek a montré le tableau) ; M03 lancée par Ada, Pappel a annoncé la circulaire.
+const M02_FINIE := M02_INSPECTION + ["range_service_book", "range_cup", "range_blanket", "inspection_c01_done", "M02_done",
+	"M02_retour_base", "parle_ada_M02_fin", "olek_tableau_M02"]
+const M03_LANCEE := M02_FINIE + ["M03_lancee", "circulaire_annoncee"]
+const AVIS_M03 := ["CL_NOTICE_WORKSHOP", "CL_NOTICE_KITCHEN", "CL_NOTICE_ADMIN"]
 const VUES := {
 	"camp": [
 		{"nom": "01_arrivee", "pos": Vector3(0, 0, 26), "lacet": 0.0, "tangage": 0.0},
@@ -103,6 +110,16 @@ const VUES := {
 		{"nom": "84_m02_olek_et_le_tableau", "pos": Vector3(-21.0, -3.4, 9.6), "lacet": 2.0, "tangage": -14.0, "sans_aide": true, "drapeaux": M02_INSPECTION + ["range_service_book", "range_cup", "range_blanket", "inspection_c01_done", "M02_done", "M02_retour_base", "parle_ada_M02_fin"], "indices": NOTES_BASE, "parler": "npc_olek", "avancer": 1},
 		{"nom": "86_m02_tasse_sur_le_poele", "pos": Vector3(-13.3, 0, 2.9), "lacet": 50.0, "tangage": -38.0, "sans_aide": true, "drapeaux": M02_INSPECTION, "indices": NOTES_BASE},
 		{"nom": "85_m02_carnet_inspection", "pos": Vector3(-12.0, 0, 3.4), "lacet": 60.0, "tangage": -5.0, "sans_aide": true, "drapeaux": M02_INSPECTION + ["range_cup"], "indices": NOTES_BASE, "prendre": "service_book", "carnet": true},
+		{"nom": "87_m03_ada_nouvelle_affaire", "pos": Vector3(-18.2, -3.4, 9.3), "lacet": 46.0, "tangage": -12.0, "sans_aide": true, "drapeaux": M02_FINIE, "indices": NOTES_BASE, "parler": "npc_ada"},
+		{"nom": "88_m03_tableau_des_avis", "pos": Vector3(-0.4, 0, -9.3), "lacet": 16.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE, "indices": NOTES_BASE},
+		{"nom": "89_m03_avis_de_la_cuisine", "pos": Vector3(-3.0, 0, -13.15), "lacet": 0.0, "tangage": -12.0, "sans_aide": true, "drapeaux": M03_LANCEE, "indices": NOTES_BASE},
+		{"nom": "90_m03_pappel_annonce", "pos": Vector3(-0.6, 0, -12.0), "lacet": 0.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE, "indices": NOTES_BASE, "parler": "npc_pappel"},
+		{"nom": "91_m03_bon_d_enzo", "pos": Vector3(5.8, 0, 17.6), "lacet": 180.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE, "indices": NOTES_BASE, "devant": "npc_enzo", "parler": "npc_enzo", "avancer": 2},
+		{"nom": "92_m03_question_de_pappel", "pos": Vector3(-0.6, 0, -12.0), "lacet": 0.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE + ["bon_consultation"], "indices": NOTES_BASE + AVIS_M03, "parler": "npc_pappel", "avancer": 1},
+		{"nom": "93_m03_banc_d_attente", "pos": Vector3(-3.4, 0, -9.5), "lacet": 0.0, "tangage": -38.0, "sans_aide": true, "drapeaux": M03_LANCEE, "indices": NOTES_BASE + AVIS_M03},
+		{"nom": "94_m03_circulaire", "pos": Vector3(-0.78, 0, -12.6), "lacet": 0.0, "tangage": -55.0, "sans_aide": true, "drapeaux": M03_LANCEE + ["circulaire_accessible"], "indices": NOTES_BASE + AVIS_M03, "interagir": true},
+		{"nom": "95_m03_fiche_sur_le_poteau", "pos": Vector3(-18.9, -3.4, 8.6), "lacet": 18.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE, "indices": NOTES_BASE},
+		{"nom": "96_m03_carnet", "pos": Vector3(-0.4, 0, -9.3), "lacet": 16.0, "tangage": -6.0, "sans_aide": true, "drapeaux": M03_LANCEE + ["circulaire_accessible"], "indices": NOTES_BASE + AVIS_M03 + ["CL_HN01_circular"], "carnet": true},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -180,6 +197,9 @@ func _lancer() -> void:
 			# Le décor qui dépend de l'état (étagère pivotante, cadrans) se remet à jour.
 			jeu.etat_remplace.emit()
 			jeu.objectif_change.emit(jeu.objectif())
+			# Ce qui n'apparaît qu'avec cet état (la circulaire de M03…) peut désormais se viser : on vise de nouveau.
+			await physics_frame
+			joueur.mettre_a_jour_cible()
 		# Indices notés avant les dialogues (le tour de la base choisit la réplique d'Ada), sans laisser
 		# leur notification sur l'image.
 		for id in vue.get("indices", []):
@@ -191,6 +211,16 @@ func _lancer() -> void:
 			jeu.interagir_avec(joueur.cible)
 		if vue.has("prendre"):
 			jeu.prendre(vue.prendre)
+		if vue.has("devant"):
+			var pnj := scene.find_child(vue.devant, true, false) as Node3D
+			if pnj:
+				var face := -pnj.global_transform.basis.z
+				face.y = 0.0
+				joueur.global_position = pnj.global_position + face.normalized() * 1.8
+				var vers := pnj.global_position - joueur.global_position
+				joueur.rotation.y = atan2(-vers.x, -vers.z)
+				for i in 2:
+					await physics_frame
 		if vue.has("parler"):
 			jeu.parler(vue.parler)
 			for i in vue.get("avancer", 0):

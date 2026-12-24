@@ -4,8 +4,9 @@ extends Node
 ## parler (dialogues), p01 (formulaire d'affectation), ranger (paquetage),
 ## cadran (P02 : tourner un cadran de l'étagère), etagere (l'examiner, puis la pousser),
 ## sortie (l'échelle de la base : l'examiner, puis monter), trappe (descendre par la trappe de
-## surface, une fois la sortie de service connue), prendre et poser (les objets de l'inspection).
-## Les missions sont aiguillées par Missions (M01, puis M02).
+## surface, une fois la sortie de service connue), prendre et poser (les objets de l'inspection),
+## banc (M03, voie B : attendre le créneau public) et circulaire (la lire, une fois Pappel d'accord).
+## Les missions sont aiguillées par Missions (M01, M02, puis M03).
 
 signal indice_note(id_indice: String)
 signal message(texte: String)
@@ -136,6 +137,12 @@ func libelle(objet: Interactif) -> String:
 		"trappe":
 			if QueteM02.trappe_connue(etat):
 				return "Descendre par la trappe de service"
+		"banc":
+			if QueteM03.lancee(etat) and not QueteM03.circulaire_accessible(etat):
+				return "Attendre le créneau public"
+		"circulaire":
+			if QueteM03.circulaire_accessible(etat):
+				return "Lire la circulaire"
 	return objet.libelle
 
 
@@ -187,6 +194,13 @@ func interagir_avec(objet: Interactif) -> bool:
 			return prendre(objet.id_entite)
 		"poser":
 			return poser(objet.id_entite.trim_prefix("place_"))
+		"banc":
+			return attendre_creneau()
+		"circulaire":
+			if not QueteM03.circulaire_accessible(etat):
+				message.emit(QueteM03.CIRCULAIRE_GARDEE)
+				return false
+			return interactions.interagir_avec(objet, etat)
 	return interactions.interagir_avec(objet, etat)
 
 
@@ -230,6 +244,18 @@ func poser(id: String) -> bool:
 	if n >= total:
 		texte += " Tout est en ordre : prévenez le sergent Kranz, à la porte."
 	message.emit(texte)
+	_apres_progres()
+	return true
+
+
+## M03, voie B : attendre le créneau de consultation publique sur le banc. Un fondu au noir, et le
+## joueur se retrouve debout près du banc, face à la table de Pappel : pas d'attente réelle.
+func attendre_creneau() -> bool:
+	var avant := QueteM03.circulaire_accessible(etat)
+	message.emit(QueteM03.attendre(etat))
+	if avant or not QueteM03.circulaire_accessible(etat):
+		return false
+	passage_demande.emit(QueteM03.POINT_BANC)
 	_apres_progres()
 	return true
 
@@ -336,6 +362,12 @@ func entrer_zone(id_zone: String) -> void:
 				etat.definir_drapeau("passage_referme")
 				message.emit(QueteM02.PASSAGE_REFERME)
 				_apres_progres()
+			return
+		"tableau_public":
+			# M03 : en approchant du tableau des avis, on entend Pappel annoncer la circulaire (une fois).
+			if QueteM03.lancee(etat) and not etat.a_drapeau("circulaire_annoncee"):
+				etat.definir_drapeau("circulaire_annoncee")
+				message.emit(QueteM03.ANNONCE_PAPPEL)
 			return
 		"escalier_base", "base_common":
 			# Après la visite, le retour à la Taupinière (escalier, ou trappe derrière un fondu au noir).

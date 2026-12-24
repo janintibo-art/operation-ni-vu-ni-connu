@@ -25,8 +25,8 @@ extends RefCounted
 ## M02.45 retourner à la Taupinière, par l'escalier ou la sortie de service -> M02_retour_base ;
 ##        Olek y descend, Kranz et Enzo reprennent leur place
 ## M02.46 parler à Ada (S10) -> parle_ada_M02_fin
-## M02.47 Olek montre le tableau des missions -> olek_tableau_M02 : fin de M02, sans annonce de M03
-##        (C01 : aucun écran ne promet une mission qui n'existe pas encore)
+## M02.47 Olek montre le tableau des missions -> olek_tableau_M02 : fin de M02 ; il ajoute qu'Ada a
+##        déjà une autre affaire (S10 : invitation à M03, qui existe maintenant), puis QueteM03 répond
 
 const ANOMALIES := ["CL_SHELF", "CL_FAN", "CL_PHOTO"]
 ## Les quatre lieux du tour de la base (notes du carnet).
@@ -217,7 +217,7 @@ static func dialogue_pour(id_pnj: String, etat: EtatJeu) -> String:
 					return "olek_apres_visite"
 				if not etat.a_drapeau("parle_ada_M02_fin"):
 					return "olek_m02_attente"
-				return "olek_apres_m02" if terminee(etat) else "olek_tableau"
+				return "" if terminee(etat) else "olek_tableau"
 			if inspection:
 				return "olek_inspection"
 			if not lancee:

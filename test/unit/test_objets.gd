@@ -51,10 +51,15 @@ const TAILLES := {
 	"couverture_froissee": Vector3(0.72, 0.32, 0.54),
 	"pupitre": Vector3(1.1, 0.76, 0.56),
 	"lit_superpose_defait": Vector3(2.0, 1.9, 0.9),
+	"avis_atelier": Vector3(0.42, 0.6, 0.01),
+	"avis_cuisine": Vector3(0.42, 0.6, 0.01),
+	"avis_administration": Vector3(0.42, 0.6, 0.01),
+	"circulaire_hn01": Vector3(0.21, 0.0, 0.3),
 }
 ## Objets dont l'origine n'est pas au sol (fenêtre : centre de l'ouverture ; toit : haut des murs ;
-## tableaux et plan punaisés : milieu du dos).
-const PAS_AU_SOL := ["fenetre", "toit_16x7", "enseigne", "rocher_a", "tableau_missions", "plan_taupiniere"]
+## tableaux, plan et avis punaisés : milieu du dos).
+const PAS_AU_SOL := ["fenetre", "toit_16x7", "enseigne", "rocher_a", "tableau_missions", "plan_taupiniere", "avis_atelier",
+	"avis_cuisine", "avis_administration"]
 
 
 func _maillages(n: Node) -> Array:
@@ -142,7 +147,8 @@ func test_le_camp_utilise_les_objets() -> void:
 			"TableauAffectation", "Puits", "Mat", "cabinet_pivot", "CordeLinge", "PanneauAvis",
 			"Cloture_0_0", "PortailModele", "Toit", "PorteModele", "PlancheEnseigne", "TableauMissions",
 			"TableauPreuves", "PlanTaupiniere", "Coffre", "EchelleService", "TrappeService", "Pupitre",
-			"service_book", "cup", "blanket", "place_service_book", "place_cup", "place_blanket"]:
+			"service_book", "cup", "blanket", "place_service_book", "place_cup", "place_blanket", "TablePappel", "Avis_1",
+			"Avis_2", "Avis_3", "Circulaire", "bench_wait", "BancCour"]:
 		var n := camp.find_child(nom, true, false)
 		assert_not_null(n, nom)
 		if n:

@@ -289,10 +289,10 @@ func test_la_visite_d_ada_se_quitte_toujours() -> void:
 
 func test_tableau_des_missions_suit_la_partie() -> void:
 	_en_bas()
-	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "EN COURS", ""])
+	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "EN COURS", "", ""])
 	for i in QueteM02.LIEUX_BASE:
 		Jeu.etat.ajouter_indice(i)
-	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", ""], "troisième fiche blanche avant l'annonce d'Ada")
+	assert_eq(TableauMissions.statuts(Jeu.etat), ["RÉGLÉE", "RÉGLÉE", "", ""], "troisième fiche blanche avant l'annonce d'Ada")
 
 
 func test_une_didascalie_s_affiche_sans_nom_en_vr() -> void:

@@ -1,5 +1,5 @@
 {
-	"_note": "Dialogues de M01 et M02 (docs/conception/06_Chapitre_01_implementation.md, S01 à S10). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix.",
+	"_note": "Dialogues de M01, M02 et M03 (docs/conception/06_Chapitre_01_implementation.md, S01 à S12 pour l'instant). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix.",
 	"kranz_accueil": {
 		"debut": "l1",
 		"lignes": {
@@ -374,15 +374,121 @@
 				{"texte": "Et maintenant ?", "suivant": "l3b"}
 			]},
 			"l3a": {"locuteur": "Olek", "texte": "Moi. Les fiches, les punaises et la patience.", "suivant": "l4"},
-			"l3b": {"locuteur": "Olek", "texte": "Maintenant ? Vous dormez. Un baraquement en ordre, ça se respecte.", "suivant": "l4"},
-			"l4": {"locuteur": "Olek", "texte": "Bienvenue à la Taupinière. Pour de bon, cette fois.",
+			"l3b": {"locuteur": "Olek", "texte": "Maintenant ? Ada a une nouvelle affaire. Ada a toujours une nouvelle affaire.", "suivant": "l4"},
+			"l4": {"locuteur": "Olek", "texte": "Bienvenue à la Taupinière. Pour de bon, cette fois. Et ne vous éloignez pas : Ada a déjà une autre fiche dans sa poche.",
 				"effets": {"drapeaux": ["olek_tableau_M02"], "valeurs": {"mission_active": ""}}}
 		}
 	},
-	"olek_apres_m02": {
+	"olek_m03_attente": {
 		"debut": "l1",
 		"lignes": {
-			"l1": {"locuteur": "Olek", "texte": "Trois affaires réglées. Le tableau n'a jamais été aussi propre. Ne le dites pas à Kranz."}
+			"l1": {"locuteur": "Olek", "texte": "Trois affaires réglées : le tableau n'a jamais été aussi propre. Ne le dites pas à Kranz. Et allez voir Ada : elle a sa tête des affaires sérieuses."}
+		}
+	},
+	"ada_m03_briefing": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Quelqu'un modifie le service du camp. Trois avis ont été remplacés ce matin. Nous devons savoir lequel a déclenché le changement.", "choix": [
+				{"texte": "Quels avis ?", "suivant": "l2a"},
+				{"texte": "Pourquoi ça compte ?", "suivant": "l2b"}
+			]},
+			"l2a": {"locuteur": "Ada", "texte": "Un pour l'atelier, un pour la cuisine, un pour l'administration. Chacun a son secteur au tableau des avis, près de l'administration, et son emblème.", "suivant": "l3"},
+			"l2b": {"locuteur": "Ada", "texte": "Quand le service change, les gardes changent de place. Et nous, nous aimons savoir où sont les gardes.", "suivant": "l3"},
+			"l3": {"locuteur": "Ada", "texte": "Lisez les trois avis : ce sont des affiches publiques, personne ne vous reprochera de savoir lire. Et écoutez Pappel : ce qu'il sait le matin, toute la cour le sait à midi.", "suivant": "l4",
+				"effets": {"drapeaux": ["M03_lancee"], "valeurs": {"mission_active": "M03"}}},
+			"l4": {"locuteur": "Ada", "texte": "Si quelqu'un fait des manières, voyez Enzo. Il a toujours une idée. Rarement bonne, mais toujours une."}
+		}
+	},
+	"ada_m03_rappel": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Les trois avis, au tableau près de l'administration. Et pas un mot sur la Taupinière, même à Pappel. Surtout à Pappel."}
+		}
+	},
+	"ada_m03_circulaire": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Une circulaire sans signature, avec une Étoile et un cadran noir ? Comparez-la aux trois avis. Celui qui lui ressemble, c'est celui qu'elle a déclenché."}
+		}
+	},
+	"olek_m03": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Une affaire de papiers ? Les gens qui ne signent pas ont toujours une raison. Ou une très vilaine écriture."}
+		}
+	},
+	"enzo_m03_bon": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "Vous avez vu l'avis de la cuisine ? Compter les cuillères deux fois ! Moi, je les compte trois fois : une pour l'administration, deux pour être sûr.", "suivant": "l2"},
+			"l2": {"locuteur": "Enzo", "texte": "Et Pappel garde une circulaire sous le coude. Il ne la montre qu'au créneau public, après l'attente sur le banc. Le banc, c'est dur.", "suivant": "l3"},
+			"l3": {"locuteur": "Enzo", "texte": "J'ai mieux : un bon de consultation, signé de la cuisine. C'est un faux, mais un faux très bien cuisiné.", "choix": [
+				{"texte": "Donnez-le-moi.", "suivant": "l4a"},
+				{"texte": "Je préfère attendre le créneau public.", "suivant": "l4b"}
+			]},
+			"l4a": {"locuteur": "", "texte": "Enzo vous tend un ticket de cantine, tamponné à la louche.", "suivant": "l5a",
+				"effets": {"drapeaux": ["bon_consultation"]}},
+			"l5a": {"locuteur": "Enzo", "texte": "Si Pappel vous pose une question, répondez avec assurance. Il adore l'assurance."},
+			"l4b": {"locuteur": "Enzo", "texte": "Comme vous voudrez. Le bon reste dans ma poche, au chaud, avec la louche."}
+		}
+	},
+	"enzo_m03_apres_bon": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "Le bon est dans votre poche ? Ne le montrez pas à Kranz : il voudrait le tamponner une deuxième fois."}
+		}
+	},
+	"enzo_m03": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "Alors, cette circulaire ? Noire comme mon café, ou noire comme mes pensées un lundi ?"}
+		}
+	},
+	"pappel_circulaire": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Cpl Pappel", "texte": "Avis à la population ! Une circulaire est arrivée ce matin. À l'encre noire !", "suivant": "l2",
+				"effets": {"drapeaux": ["circulaire_annoncee"]}},
+			"l2": {"locuteur": "Cpl Pappel", "texte": "Consultation au créneau public, après l'attente réglementaire sur le banc. Ou tout de suite, sur bon de consultation.", "choix": [
+				{"texte": "Qui l'a envoyée ?", "suivant": "l3a"},
+				{"texte": "Je peux la voir maintenant ?", "suivant": "l3b"}
+			]},
+			"l3a": {"locuteur": "Cpl Pappel", "texte": "Personne ! Enfin, quelqu'un qui n'a pas signé. C'est très mystérieux. J'adore les mystères, tant qu'ils sont réglementaires.", "suivant": "l4"},
+			"l3b": {"locuteur": "Cpl Pappel", "texte": "Sans bon ? Ah non. Le règlement est formel. Enfin, il est en cours de formalisation.", "suivant": "l4"},
+			"l4": {"locuteur": "Cpl Pappel", "texte": "Le banc est juste là, si vous voulez attendre. On y attend très bien."}
+		}
+	},
+	"pappel_bon": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Cpl Pappel", "texte": "Un bon de consultation ? Signé... la cuisine. Tamponné à la louche. Hum.", "suivant": "l2",
+				"effets": {"drapeaux": ["circulaire_annoncee"]}},
+			"l2": {"locuteur": "Cpl Pappel", "texte": "Question de contrôle, c'est le règlement : quel emblème porte l'avis de la cuisine ?", "choix": [
+				{"texte": "La Lune.", "suivant": "faux"},
+				{"texte": "Le Soleil.", "suivant": "juste"},
+				{"texte": "L'Étoile.", "suivant": "faux"}
+			]},
+			"juste": {"locuteur": "Cpl Pappel", "texte": "Exact ! La circulaire est sur la table. Ne la pliez pas : elle est déjà assez noire comme ça.",
+				"effets": {"drapeaux": ["circulaire_accessible"], "valeurs": {"voie_M03": "A"}}},
+			"faux": {"locuteur": "Cpl Pappel", "texte": "Ah non. Allez donc relire le tableau des avis, et revenez me voir quand vous serez sûr."}
+		}
+	},
+	"pappel_consultation": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Cpl Pappel", "texte": "Lisez, lisez. Sur place : la circulaire ne quitte pas la table. C'est le règlement. Je viens de l'écrire."}
+		}
+	},
+	"kranz_m03": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Sgt Kranz", "texte": "Les avis sont affichés. Ils sont donc appliqués. C'est tout l'intérêt de l'affichage."}
+		}
+	},
+	"boulon_m03": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Boulon", "texte": "Une circulaire à l'encre noire ? Si vous en trouvez, rapportez-moi l'encre. Pas la circulaire : l'encre."}
 		}
 	}
 }

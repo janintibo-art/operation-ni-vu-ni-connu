@@ -46,6 +46,7 @@ func _initialize() -> void:
 	_taupiniere()
 	_batiments_fermes()
 	_accessoires()
+	_zone_avis()
 	_proprietaire(racine)
 	var paquet := PackedScene.new()
 	var err := paquet.pack(racine)
@@ -698,7 +699,7 @@ func _magasin() -> void:
 func _cour() -> void:
 	var g := _groupe("camp_cour")
 	_objet(g, "Mat", "mat", Vector3(0, 0, 4), 0.0, Vector3(1.2, 2.0, 1.2))
-	_objet(g, "bench_wait", "banc", Vector3(7, 0, 3), 0.0, Vector3(2.2, 0.46, 0.35))
+	_objet(g, "BancCour", "banc", Vector3(7, 0, 3), 0.0, Vector3(2.2, 0.46, 0.35))
 	_objet(g, "Puits", "puits", Vector3(-4, 0, 6), 0.0, Vector3(1.7, 0.95, 1.7))
 	_objet(g, "Abreuvoir", "abreuvoir", Vector3(-6.5, 0, 6), 0.0, Vector3(2.2, 0.55, 0.6))
 	_pnj(g, "npc_pappel", "pappel", Vector3(3, 0, 8), 200.0)
@@ -984,6 +985,7 @@ func _taupiniere() -> void:
 	var tableau := _objet(g, "TableauMissions", "tableau_missions", Vector3(-20.65, -1.85, 6.862))
 	tableau.set_script(load("res://scripts/decor/tableau_missions.gd"))
 	_fiches(tableau, "MISSIONS", ["", "", ""], true)
+	_fiche_hors_cadre(tableau)
 	_interactif(g, "quest_board", "Examiner le tableau des missions", Vector3(-20.65, -1.85, 6.93), Vector3(1.2, 0.85, 0.12), "CL_BOARD")
 	_objet(g, "PlanTaupiniere", "plan_taupiniere", Vector3(-18.75, -1.95, 6.861))
 	_interactif(g, "map_base", "Examiner le plan", Vector3(-18.75, -1.95, 6.92), Vector3(0.8, 0.6, 0.1), "CL_MAP")
@@ -1095,6 +1097,24 @@ func _fiches(tableau: Node3D, en_tete: String, textes: Array, statuts: bool) -> 
 			st.double_sided = false
 
 
+## Quatrième affaire (M03) : plus de place dans le cadre du tableau des missions, Olek la punaise sur le
+## poteau voisin (x = -19,65, face sud à z = 7,02), sous la jambe de force. Carte_4 et ses textes sont
+## enfants du tableau : TableauMissions les remplit et ne montre la carte qu'avec une affaire.
+func _fiche_hors_cadre(tableau: Node3D) -> void:
+	var encre := Color(0.13, 0.11, 0.09)
+	var local := Vector3(1.0, -0.15, 0.1615)
+	var carte := _deco(tableau, "Carte_4", _pave(Vector3(0.26, 0.34, 0.003)), local, "papier", Vector3(0, 0, 2.5))
+	_deco(carte, "Punaise", _cyl(0.008, 0.008, 0.004, 10), Vector3(0, 0.155, 0.003), "fil", Vector3(90, 0, 0))
+	var f := _texte(tableau, "Fiche_4", local + Vector3(0, 0.05, 0.004), "", 25, 0.0, encre)
+	var st := _texte(tableau, "Statut_4", local + Vector3(0, -0.1, 0.004), "", 30, 0.0, Color(0.5, 0.09, 0.06))
+	for l: Label3D in [f, st]:
+		l.pixel_size = 0.0011
+		l.outline_size = 0
+		l.double_sided = false
+	f.width = 215
+	f.autowrap_mode = TextServer.AUTOWRAP_WORD
+
+
 func _creuser(sol: CSGBox3D, nom: String, centre: Vector3, taille: Vector3) -> void:
 	var b := CSGBox3D.new()
 	b.name = nom
@@ -1141,10 +1161,6 @@ func _accessoires() -> void:
 	# Lampadaires le long de l'allée centrale (éteints le jour).
 	for z in [-10.0, 0.0, 12.0, 22.0]:
 		_objet(g, "Lampadaire_%d" % int(z), "lampadaire", Vector3(-2.2, 0, z), 0.0, Vector3(0.16, 4.2, 0.16))
-	# Panneau d'avis près de l'administration (futur M03).
-	_objet(g, "PanneauAvis", "panneau_avis", Vector3(-3, 0, -14), 0.0, Vector3(2.8, 2.3, 0.2))
-	for i in 3:
-		_deco(g, "Avis_%d" % i, _pave(Vector3(0.5, 0.65, 0.005)), Vector3(-3.8 + i * 0.8, 1.5, -13.976), "papier")
 	# Potager derrière le baraquement 7.
 	_objet(g, "Potager", "potager", Vector3(-16, 0, 20.85), 0.0)
 	_objet(g, "Arrosoir", "arrosoir", Vector3(-12.4, 0, 19.4), 35.0)
@@ -1154,3 +1170,69 @@ func _accessoires() -> void:
 	_objet(g, "Rocher_2", "rocher_b", Vector3(-27.8, 0, 27.6), 110.0)
 	_objet(g, "Rocher_3", "rocher_b", Vector3(28.6, 0, -24.0), 200.0)
 	_objet(g, "Souche_1", "souche", Vector3(26.5, 0, 26.0), 0.0, Vector3(0.6, 0.5, 0.6))
+
+
+## Zone d'affichage (camp_notice_zone, M03) devant l'administration : le tableau des avis en trois secteurs
+## (Atelier/Lune, Cuisine/Soleil, Administration/Étoile : notes du carnet), la table de Pappel (il s'y
+## poste avec M03, la circulaire y apparaît), le banc d'attente du créneau public (voie B) et la zone où
+## l'on entend Pappel annoncer la circulaire. Aucun tirage dans `hasard` (les suivants ne bougent pas).
+func _zone_avis() -> void:
+	var g := _groupe("camp_notice_zone")
+	var c := Vector3(-3, 0, -14)
+	_objet(g, "PanneauAvis", "panneau_avis", c, 0.0, Vector3(2.8, 2.3, 0.2))
+	var secteurs := [
+		["notice_workshop", "ATELIER", "avis_atelier", "CL_NOTICE_WORKSHOP", "Lire l'avis de l'atelier"],
+		["notice_kitchen", "CUISINE", "avis_cuisine", "CL_NOTICE_KITCHEN", "Lire l'avis de la cuisine"],
+		["notice_admin", "ADMINISTRATION", "avis_administration", "CL_NOTICE_ADMIN", "Lire l'avis de l'administration"],
+	]
+	for i in secteurs.size():
+		var s: Array = secteurs[i]
+		var x := c.x - 0.8 + 0.8 * i
+		# Planches du panneau : face avant à z + 0,02 ; l'avis (dos à l'origine) est punaisé dessus.
+		_objet(g, "Avis_%d" % (i + 1), String(s[2]), Vector3(x, 1.42, c.z + 0.021))
+		var t := _texte(g, "Secteur_%d" % (i + 1), Vector3(x, 1.9, c.z + 0.024), String(s[1]), 30, 0.0, Color(0.9, 0.86, 0.72))
+		t.pixel_size = 0.0012
+		t.outline_size = 0
+		t.double_sided = false
+		_interactif(g, String(s[0]), String(s[4]), Vector3(x, 1.45, c.z + 0.16), Vector3(0.62, 0.8, 0.3), String(s[3]))
+	# La table de Pappel, à l'est du tableau, tiroir de son côté ; un chevalet annonce le créneau public.
+	var table := Vector3(-0.6, 0, -13.35)
+	_objet(g, "TablePappel", "pupitre", table, 180.0, Vector3(1.1, 0.76, 0.55))
+	_deco(g, "Chevalet", _pave(Vector3(0.32, 0.15, 0.006)), table + Vector3(0.28, 0.84, 0.12), "papier")
+	var ch := _texte(g, "TexteChevalet", table + Vector3(0.28, 0.84, 0.124), "CONSULTATION\nPUBLIQUE : 16 h", 26, 0.0, Color(0.13, 0.11, 0.09))
+	ch.pixel_size = 0.00085
+	ch.outline_size = 0
+	ch.double_sided = false
+	# La circulaire n'est sur la table qu'à partir de M03 (VisibleSelonEtat) ; elle se lit sur place.
+	var circ := Node3D.new()
+	circ.name = "circular_HN01"
+	circ.set_script(load("res://scripts/decor/visible_selon_etat.gd"))
+	circ.set("drapeau", "M03_lancee")
+	circ.position = table + Vector3(-0.18, 0.761, 0.04)
+	g.add_child(circ)
+	_objet(circ, "Circulaire", "circulaire_hn01", Vector3.ZERO, -8.0)
+	# Zone large, jusqu'au bord de la table : on la vise aussi en regardant presque à ses pieds.
+	_interactif(circ, "circular_HN01", "Circulaire (sous la garde de Pappel)", Vector3(0, 0.08, 0.06), Vector3(0.4, 0.2, 0.54),
+		"CL_HN01_circular", "circulaire", "Lire")
+	# Pappel quitte la cour pour sa table dès qu'Ada a lancé M03 (le joueur est alors à la Taupinière).
+	var poste := Marker3D.new()
+	poste.name = "poste_pappel_avis"
+	poste.set_script(load("res://scripts/decor/poste_pnj.gd"))
+	poste.position = table + Vector3(0, 0, -0.6)
+	poste.rotation.y = deg_to_rad(180.0)
+	g.add_child(poste)
+	poste.set("pnj", poste.get_path_to(racine.get_node("camp_cour/npc_pappel")))
+	poste.set("drapeau", "M03_lancee")
+	poste.set("couche", 1)
+	# Le banc d'attente (voie B), face au tableau ; après l'attente, le joueur est debout à côté, face à Pappel.
+	var banc := _objet(g, "bench_wait", "banc", Vector3(-3.4, 0, -10.9), 0.0, Vector3(2.2, 0.46, 0.35))
+	_interactif(banc, "bench_wait", "Banc d'attente", Vector3(0, 0.5, 0), Vector3(2.2, 0.7, 0.7), "", "banc", "Attendre")
+	var vers := table - Vector3(-2.0, 0, -11.5)
+	_point(g, QueteM03.POINT_BANC, Vector3(-2.0, 0.1, -11.5), rad_to_deg(atan2(-vers.x, -vers.z)))
+	# En approchant du tableau (ou de la table, ou du banc), on entend Pappel annoncer la circulaire.
+	var zone := Area3D.new()
+	zone.name = "zone_tableau_public"
+	zone.set_script(load("res://scripts/interaction/zone_jeu.gd"))
+	zone.set("id_zone", "tableau_public")
+	_forme(zone, "Zone", Vector3(-1.8, 1.2, -12.6), Vector3(7.0, 2.4, 4.6))
+	g.add_child(zone)

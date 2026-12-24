@@ -575,6 +575,153 @@ def plan_taupiniere(graine):
     return np.clip(c, 0, 1), 0.86 - 0.08 * encre, np.zeros((N, N)), h
 
 
+def affiches_m03(graine):
+    """Planche des papiers imprimés de M03 (atlas 1024 px, origine en haut à gauche) :
+    trois avis de service 341 x 487 px (feuilles 0,42 x 0,6 m) en haut, de gauche à droite atelier (Lune),
+    cuisine (Soleil), administration (Étoile) ; en bas à gauche la circulaire HN-01, 362 x 512 px
+    (feuille A4 0,21 x 0,297 m), tout à l'encre noire ; en bas à droite la double page du registre
+    public des avis, 662 x 512 px. Régions reprises dans creer_objets.py (_affiche)."""
+    from PIL import ImageDraw, ImageFilter
+    encre = Image.new("L", (N, N), 0)
+    rouge = Image.new("L", (N, N), 0)
+    plume = Image.new("L", (N, N), 0)
+    de, dr, dp = ImageDraw.Draw(encre), ImageDraw.Draw(rouge), ImageDraw.Draw(plume)
+    r = np.random.default_rng(graine)
+    titre = _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 27)
+    service = _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 34)
+    machine = _police(["DejaVuSansMono.ttf", "FreeMono.ttf"], 17)
+    signe = _police(["DejaVuSerif-Italic.ttf", "FreeSerifItalic.ttf"], 18)
+
+    def centre(d, x0, x1, y, t, police):
+        d.text(((x0 + x1) / 2 - d.textlength(t, font=police) / 2, y), t, fill=255, font=police)
+
+    def soleil(d, cx, cy, ray):
+        d.ellipse([cx - ray * 0.48, cy - ray * 0.48, cx + ray * 0.48, cy + ray * 0.48], fill=255)
+        for i in range(12):
+            a = 2 * np.pi * i / 12
+            b = np.pi / 12 * 0.55
+            d.polygon([(cx + ray * np.cos(a), cy + ray * np.sin(a)),
+                       (cx + ray * 0.6 * np.cos(a - b), cy + ray * 0.6 * np.sin(a - b)),
+                       (cx + ray * 0.6 * np.cos(a + b), cy + ray * 0.6 * np.sin(a + b))], fill=255)
+
+    def lune(d, cx, cy, ray):
+        d.ellipse([cx - ray, cy - ray, cx + ray, cy + ray], fill=255)
+        d.ellipse([cx - ray * 0.55, cy - ray * 1.05, cx + ray * 1.35, cy + ray * 0.85], fill=0)
+
+    def etoile(d, cx, cy, ray):
+        pts = []
+        for i in range(10):
+            a = -np.pi / 2 + np.pi * i / 5
+            rr = ray if i % 2 == 0 else ray * 0.4
+            pts.append((cx + rr * np.cos(a), cy + rr * np.sin(a)))
+        d.polygon(pts, fill=255)
+
+    def cadran_noir(d, cx, cy, ray):
+        d.ellipse([cx - ray, cy - ray, cx + ray, cy + ray], fill=255)
+        for i in range(12):
+            a = 2 * np.pi * i / 12
+            d.line([(cx + ray * 0.68 * np.cos(a), cy + ray * 0.68 * np.sin(a)),
+                    (cx + ray * 0.86 * np.cos(a), cy + ray * 0.86 * np.sin(a))], fill=0, width=3)
+        d.line([(cx, cy), (cx + ray * 0.5 * np.cos(-1.1), cy + ray * 0.5 * np.sin(-1.1))], fill=0, width=4)
+        d.line([(cx, cy), (cx + ray * 0.62 * np.cos(2.5), cy + ray * 0.62 * np.sin(2.5))], fill=0, width=3)
+
+    def tampon(cx, y, t):
+        police = _police(["DejaVuSans-Bold.ttf", "FreeSansBold.ttf"], 15)
+        w = dr.textlength(t, font=police)
+        dr.rectangle([cx - w / 2 - 8, y - 4, cx + w / 2 + 8, y + 22], outline=255, width=3)
+        dr.text((cx - w / 2, y), t, fill=255, font=police)
+
+    # Les trois avis : emblème au tampon rouge, en-tête imprimé, texte tapé à la machine.
+    avis = [("ATELIER", lune, ["À compter de ce jour,", "l'atelier ferme à la", "tombée de la nuit.", "",
+                                "Outils rendus avant", "l'appel du soir.", "", "", "", ""], "Le chef d'atelier"),
+            ("CUISINE", soleil, ["À compter de ce jour,", "soupe servie à 11 h 30.", "", "Les cuillères sont",
+                                 "comptées deux fois :", "à la distribution", "et au retour.",
+                                 "Si les comptes diffèrent,", "un troisième compte", "les départage."],
+             "Le chef de cuisine"),
+            ("ADMINISTRATION", etoile, ["À compter de ce jour,", "appel du matin à 6 h 15.", "",
+                                        "Rondes de la cour :", "trois gardes au lieu", "de deux.", "", "", "", ""],
+             "Par ordre.")]
+    for k, (nom, embleme, lignes, fin) in enumerate(avis):
+        x0, x1 = 341 * k, 341 * (k + 1)
+        embleme(dr, (x0 + x1) / 2, 62, 40)
+        centre(de, x0, x1, 112, "AVIS DE SERVICE", titre)
+        police = service if nom != "ADMINISTRATION" else _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 25)
+        centre(de, x0, x1, 146 if nom != "ADMINISTRATION" else 151, nom, police)
+        de.line([(x0 + 40, 192), (x1 - 40, 192)], fill=255, width=2)
+        y = 206
+        for t in lignes:
+            de.text((x0 + 34 + r.normal(0, 0.4), y + r.normal(0, 0.4)), t, fill=255, font=machine)
+            y += 22
+        de.text((x1 - 34 - de.textlength(fin, font=signe), 440), fin, fill=255, font=signe)
+        tampon(x0 + 58, 438, "VU")
+
+    # La circulaire HN-01 : tout à l'encre noire, sans signature, un cadran noir dans un coin.
+    x0, x1, y0 = 0, 362, 512
+    centre(de, x0, x1, y0 + 26, "CIRCULAIRE", _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 34))
+    etoile(de, x0 + 92, y0 + 128, 38)
+    de.text((x0 + 150, y0 + 96), "HN-01", fill=255, font=_police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 52))
+    de.line([(x0 + 36, y0 + 186), (x1 - 36, y0 + 186)], fill=255, width=3)
+    corps = _police(["DejaVuSerif.ttf", "FreeSerif.ttf"], 21)
+    y = y0 + 206
+    for t in ["À compter de ce jour,", "le service du camp", "est modifié :", "", "  appel avancé,", "  rondes renforcées."]:
+        de.text((x0 + 40, y), t, fill=255, font=corps)
+        y += 30
+    de.text((x0 + 40, y0 + 412), "Diffusion restreinte.", fill=255, font=_police(["DejaVuSerif-Italic.ttf", "FreeSerifItalic.ttf"], 19))
+    cadran_noir(de, x1 - 62, y0 + 448, 34)
+
+    # Le registre public des avis (double page) : lignes, en-têtes imprimés, écritures à la plume.
+    x0, x1, y0 = 362, 1024, 512
+    milieu = (x0 + x1) // 2
+    entete = _police(["DejaVuSerif-Bold.ttf", "FreeSerifBold.ttf"], 22)
+    petit = _police(["DejaVuSerif.ttf", "FreeSerif.ttf"], 14)
+    main = _police(["DejaVuSerif-Italic.ttf", "FreeSerifItalic.ttf"], 19)
+    centre(de, x0, milieu, y0 + 22, "REGISTRE PUBLIC", entete)
+    centre(de, milieu, x1, y0 + 22, "DES AVIS", entete)
+    for xa, xb in ((x0 + 22, milieu - 14), (milieu + 14, x1 - 22)):
+        de.text((xa + 4, y0 + 62), "N°", fill=255, font=petit)
+        de.text((xa + 80, y0 + 62), "Emblème · Service · Objet", fill=255, font=petit)
+        for i in range(12):
+            yy = y0 + 84 + i * 34
+            de.line([(xa, yy), (xb, yy)], fill=150, width=1)
+        de.line([(xa + 72, y0 + 60), (xa + 72, y0 + 84 + 11 * 34)], fill=150, width=1)
+    anciens = [("SL-02", "Soleil · Cuisine", "pain du dimanche"), ("LN-06", "Lune · Atelier", "graisse des scies"),
+               ("HN-00", "Étoile · Administration", "tampons neufs")]
+    nouveaux = [("LN-07", "Lune · Atelier", "fermeture à la nuit"), ("SL-03", "Soleil · Cuisine", "soupe, cuillères"),
+                ("HN-01", "Étoile · Administration", "appel, rondes")]
+    for page, (xa, entrees, barre) in enumerate(((x0 + 22, anciens, True), (milieu + 14, nouveaux, False))):
+        y = y0 + 96
+        for code, qui, objet in entrees:
+            dp.text((xa + 4, y), code, fill=255, font=main)
+            dp.text((xa + 80, y), qui, fill=255, font=main)
+            dp.text((xa + 96, y + 34), objet, fill=255, font=main)
+            if barre:
+                dp.line([(xa, y + 12), (xa + 300, y + 16)], fill=255, width=2)
+            y += 102
+        dp.text((xa + 150 if page else xa + 120, y0 + 470), "ce jour" if page else "semaine passée", fill=255, font=main)
+
+    # Mise en couleur : papier crème taché, encre noire, tampon rouge, plume bleu-noir.
+    encre = np.asarray(encre.filter(ImageFilter.GaussianBlur(0.7)), np.float64) / 255.0
+    rouge = np.asarray(rouge.filter(ImageFilter.GaussianBlur(0.9)), np.float64) / 255.0
+    plume = np.asarray(plume.filter(ImageFilter.GaussianBlur(0.8)), np.float64) / 255.0
+    fibres = fbm(graine + 1, 2, 3)
+    taches = lisse(0.64, 0.82, fbm(graine + 2, 140, 3))
+    c = np.array([0.87, 0.83, 0.7]) * (0.95 + 0.07 * fibres - 0.1 * taches)[..., None]
+    yy, xx = np.mgrid[0:N, 0:N]
+    for xa, xb, ya, yb in ((0, 341, 0, 487), (341, 682, 0, 487), (682, 1023, 0, 487), (0, 362, 512, 1024),
+                           (362, 1024, 512, 1024)):
+        dedans = (xx >= xa) & (xx < xb) & (yy >= ya) & (yy < yb)
+        bord = np.minimum(np.minimum(xx - xa, xb - 1 - xx), np.minimum(yy - ya, yb - 1 - yy)) / 40.0
+        c[dedans] *= (0.88 + 0.12 * np.clip(bord, 0, 1))[dedans][..., None]
+    pli = np.exp(-((xx - 693) / 10.0) ** 2) * (yy >= 512)
+    c *= (1 - 0.25 * pli)[..., None]
+    grain = 0.78 + 0.22 * bruit(graine + 3, 1.0)
+    c = melange(c, [0.07, 0.07, 0.08], encre * 0.96)
+    c = melange(c, [0.66, 0.13, 0.1], rouge * 0.88 * grain)
+    c = melange(c, [0.12, 0.16, 0.3], plume * 0.92)
+    h = fibres * 0.2 + encre * 0.04
+    return np.clip(c, 0, 1), 0.88 - 0.1 * encre, np.zeros((N, N)), h
+
+
 MATERIAUX = {
     "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
     "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
@@ -604,6 +751,7 @@ MATERIAUX = {
     "photo_cantine": lambda: photo_cantine(251),
     "liege": lambda: liege(261),
     "plan_taupiniere": lambda: plan_taupiniere(271),
+    "affiches_m03": lambda: affiches_m03(281),
 }
 
 FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
@@ -611,7 +759,7 @@ FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint"
                  "pierre": 8, "tole": 2, "linge": 2, "cuir": 3,
                  "bitume": 4, "verre": 1, "aiguilles": 5, "ecorce": 8, "roche": 6, "terre": 5, "feuilles": 2, "bois_gris": 6, "lambris": 3,
                  "herbe": 4, "terre_battue": 4, "gravier": 7, "boue": 4, "photo_cantine": 1,
-                 "liege": 4, "plan_taupiniere": 1}
+                 "liege": 4, "plan_taupiniere": 1, "affiches_m03": 1}
 
 
 if __name__ == "__main__":
