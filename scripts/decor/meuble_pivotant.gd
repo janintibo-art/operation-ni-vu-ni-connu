@@ -21,9 +21,18 @@ const ATTENTE_MAX := 8.0
 var _formes: Array[CollisionShape3D] = []
 var _attente := -1.0
 var _tween: Tween
+## Grondement du meuble qui pivote, puis butée (sons « meuble » et « meuble_fin »).
+var _son: AudioStreamPlayer3D
 
 
 func _ready() -> void:
+	_son = AudioStreamPlayer3D.new()
+	_son.name = "Son"
+	_son.bus = BanqueSons.BUS_EFFETS
+	_son.unit_size = 2.0
+	_son.max_db = 0.0
+	_son.position = Vector3(0, 1.0, 0)
+	add_child(_son)
 	for f in find_children("*", "CollisionShape3D", true, false):
 		if f.get_parent() is StaticBody3D:
 			_formes.append(f)
@@ -83,6 +92,7 @@ func pivoter(cible: float = NAN) -> void:
 	if is_nan(cible):
 		cible = angle_ouvert
 	_collision(false)
+	_jouer("meuble")
 	_tween = create_tween()
 	_tween.tween_property(self, "rotation_degrees:y", cible, duree).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_callback(_fin_pivot)
@@ -90,6 +100,7 @@ func pivoter(cible: float = NAN) -> void:
 
 func _fin_pivot() -> void:
 	_collision(true)
+	_jouer("meuble_fin")
 	# La partie a pu changer pendant le mouvement (ex. visite finie juste après la fermeture).
 	_sur_changement()
 
@@ -118,3 +129,9 @@ func _joueur() -> Node3D:
 func _collision(active: bool) -> void:
 	for f in _formes:
 		f.set_deferred("disabled", not active)
+
+
+func _jouer(id: String) -> void:
+	if _son and _son.is_inside_tree():
+		_son.stream = BanqueSons.flux(id)
+		_son.play()

@@ -10,9 +10,18 @@ extends Node3D
 @export var duree := 0.25
 
 var _tween: Tween
+## Cliquet du cadran qui tourne (son « cadran »).
+var _son: AudioStreamPlayer3D
 
 
 func _ready() -> void:
+	_son = AudioStreamPlayer3D.new()
+	_son.name = "Son"
+	_son.bus = BanqueSons.BUS_EFFETS
+	_son.unit_size = 1.5
+	_son.max_db = 0.0
+	_son.stream = BanqueSons.flux("cadran")
+	add_child(_son)
 	Jeu.cadran_change.connect(_sur_cadran)
 	Jeu.etat_remplace.connect(appliquer_etat)
 	appliquer_etat()
@@ -48,5 +57,7 @@ func _sur_cadran(i: int, symbole: String) -> void:
 	var ecart := fposmod(rotation.z + k * PI / 2.0, TAU)
 	if ecart < 0.01:
 		return
+	if _son.stream != null and _son.is_inside_tree():
+		_son.play()
 	_tween = create_tween()
 	_tween.tween_property(self, "rotation:z", rotation.z - ecart, duree).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

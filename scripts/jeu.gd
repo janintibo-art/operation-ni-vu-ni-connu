@@ -30,6 +30,10 @@ signal etat_remplace
 signal passage_demande(point: String)
 ## Objet de l'inspection tenu en main (id de QueteM02.OBJETS_INSPECTION, « » : mains libres).
 signal en_main_change(id: String)
+## Le joueur utilise un objet du décor (E, A, gâchette), hors conversation : le son de l'objet.
+signal interaction(objet: Interactif)
+## Une fin est annoncée au joueur (« M01 », « M02 », « C01 » : fin de M03 et du chapitre) : petit air.
+signal fin_annoncee(id: String)
 
 const SLOT_AUTO := "auto"
 
@@ -188,6 +192,8 @@ func libelle(objet: Interactif) -> String:
 
 
 func interagir_avec(objet: Interactif) -> bool:
+	if not en_conversation():
+		interaction.emit(objet)
 	match objet.id_action:
 		"parler":
 			return parler(objet.id_entite)
@@ -495,7 +501,7 @@ func _sur_bilan_termine(ferme: bool) -> void:
 		if dialogues.demarrer("c01_fin", etat):
 			return
 	_signaler_conversation()
-	message.emit(QueteM03.FIN_CHAPITRE)
+	_annoncer_fin_du_chapitre()
 
 
 ## Entrée dans une zone (ex. "barracks_06").
@@ -550,6 +556,7 @@ func _sur_dialogue_termine(id: String) -> void:
 	dialogue_termine.emit(id)
 	if id == "olek_tableau" and QueteM02.terminee(etat):
 		message.emit(QueteM02.FIN_MISSION)
+		fin_annoncee.emit("M02")
 	_apres_progres()
 	if _remise_a_zero:
 		return
@@ -559,17 +566,24 @@ func _sur_dialogue_termine(id: String) -> void:
 			if not QueteM03.terminee(etat):
 				return
 			if _interruption:
-				message.emit(QueteM03.FIN_CHAPITRE)
+				_annoncer_fin_du_chapitre()
 				return
 			_bilan_de_fin = true
 			bilan.demarrer(etat, donnees, dialogues)
 			_signaler_conversation()
 		"c01_fin":
-			message.emit(QueteM03.FIN_CHAPITRE)
+			_annoncer_fin_du_chapitre()
 
 
 func _apres_progres() -> void:
 	if QueteM01.verifier_fin(etat):
 		checkpoint("CP01C", "spawn_barracks_06")
 		message.emit("Mission M01 terminée : vous êtes installé au baraquement 6.")
+		fin_annoncee.emit("M01")
 	objectif_change.emit(objectif())
+
+
+## « Mission M03 terminée. Chapitre 1 terminé… » (après le bilan, ou tout de suite si le joueur le quitte).
+func _annoncer_fin_du_chapitre() -> void:
+	message.emit(QueteM03.FIN_CHAPITRE)
+	fin_annoncee.emit("C01")

@@ -6,6 +6,9 @@ extends RefCounted
 const FICHIER := "user://options.cfg"
 const VALEURS := {
 	"volume": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+	"volume_ambiance": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+	"volume_effets": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+	"son_notifications": [true, false],
 	"sensibilite": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 	"inverser_y": [false, true],
 	"plein_ecran": [false, true],
@@ -13,10 +16,11 @@ const VALEURS := {
 	"vr_rotation": [30, 45, 60, 0],
 }
 const DEFAUTS := {
-	"volume": 80, "sensibilite": 5, "inverser_y": false, "plein_ecran": false, "noms_pnj": true, "vr_rotation": 30,
+	"volume": 80, "volume_ambiance": 70, "volume_effets": 80, "son_notifications": true, "sensibilite": 5, "inverser_y": false, "plein_ecran": false, "noms_pnj": true, "vr_rotation": 30,
 }
 const LIBELLES := {
-	"volume": "Volume", "sensibilite": "Sensibilité de la souris", "inverser_y": "Inverser l'axe vertical",
+	"volume": "Volume général", "volume_ambiance": "Ambiance", "volume_effets": "Bruitages",
+	"son_notifications": "Son des indices notés", "sensibilite": "Sensibilité de la souris", "inverser_y": "Inverser l'axe vertical",
 	"plein_ecran": "Plein écran", "noms_pnj": "Noms au-dessus des personnages", "vr_rotation": "VR : rotation",
 }
 
@@ -59,7 +63,7 @@ func faire_defiler(cle: String, sens: int) -> void:
 func texte(cle: String) -> String:
 	var v: Variant = valeurs[cle]
 	match cle:
-		"volume":
+		"volume", "volume_ambiance", "volume_effets":
 			return "%s : %d %%" % [LIBELLES[cle], v]
 		"vr_rotation":
 			return "%s : %s" % [LIBELLES[cle], "continue" if v == 0 else "par crans de %d°" % v]
@@ -74,9 +78,19 @@ func sensibilite_souris() -> float:
 
 
 ## Fenêtre et son. Les joueurs et les PNJ lisent le reste eux-mêmes (signal Jeu.reglages_changes).
+## Son : volume général (bus Master), puis les bus de l'ambiance et des bruitages (default_bus_layout.tres).
 func appliquer_systeme() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(valeurs.volume) / 100.0, 0.0001)))
+	AudioServer.set_bus_volume_db(0, Reglages.decibels(valeurs.volume))
+	for bus_cle in [[BanqueSons.BUS_AMBIANCE, "volume_ambiance"], [BanqueSons.BUS_EFFETS, "volume_effets"]]:
+		var i := AudioServer.get_bus_index(bus_cle[0])
+		if i >= 0:
+			AudioServer.set_bus_volume_db(i, Reglages.decibels(valeurs[bus_cle[1]]))
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("xr_mode"):
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if valeurs.plein_ecran else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:
 			DisplayServer.window_set_mode(mode)
+
+
+## Pourcentage du menu (0 à 100) en décibels ; 0 % = silence.
+static func decibels(pourcent: Variant) -> float:
+	return linear_to_db(maxf(float(pourcent) / 100.0, 0.0001))

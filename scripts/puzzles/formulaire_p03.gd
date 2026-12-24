@@ -138,7 +138,7 @@ func _verdict() -> void:
 		_finir(true)
 		return
 	_etape = "verdict"
-	_ligne = {"locuteur": PAPPEL, "texte": refus(a_verifier), "choix": [CORRIGER, AIDE, RENDRE]}
+	_ligne = {"locuteur": PAPPEL, "son": "refus", "texte": refus(a_verifier), "choix": [CORRIGER, AIDE, RENDRE]}
 
 
 ## Pappel refuse la fiche et renvoie au tableau des avis (ou au code de la circulaire).

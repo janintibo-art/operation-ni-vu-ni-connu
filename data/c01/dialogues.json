@@ -1,5 +1,5 @@
 {
-	"_note": "Dialogues de M01, M02 et M03 (docs/conception/06_Chapitre_01_implementation.md, S01 à S15). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix. « bilan » (titre) : la réponse choisie est rappelée au bilan du chapitre.",
+	"_note": "Dialogues de M01, M02 et M03 (docs/conception/06_Chapitre_01_implementation.md, S01 à S15). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Locuteur vide : didascalie. Fin du dialogue : pas de suivant ni de choix. « bilan » (titre) : la réponse choisie est rappelée au bilan du chapitre. « son » (dans une ligne) : bruit joué quand elle s'affiche (assets/sons/, voir BanqueSons).",
 	"kranz_accueil": {
 		"debut": "l1",
 		"bilan": "À Kranz, à l'accueil",
@@ -74,7 +74,7 @@
 			"a": {"locuteur": "Sgt Kranz", "texte": "Je n'ai pas fait d'erreur, j'ai procédé à une permutation administrative.", "suivant": "fin"},
 			"b": {"locuteur": "Cpl Pappel", "texte": "Je confirme ! ... Je confirme quoi, exactement ?", "suivant": "b2"},
 			"b2": {"locuteur": "Sgt Kranz", "texte": "Rien, Pappel. Je n'ai pas fait d'erreur, j'ai procédé à une permutation administrative.", "suivant": "fin"},
-			"fin": {"locuteur": "Sgt Kranz", "texte": "Baraquement 6, lit 6-2. Rompez.",
+			"fin": {"son": "tampon", "locuteur": "Sgt Kranz", "texte": "Baraquement 6, lit 6-2. Rompez.",
 				"effets": {"drapeaux": ["assignment_valid"], "checkpoint": ["CP01B", "spawn_store"]}}
 		}
 	},
@@ -194,7 +194,7 @@
 				{"texte": "C'est vous qui avez fabriqué l'étagère ?", "suivant": "l2b"}
 			]},
 			"l2a": {"locuteur": "Boulon", "texte": "Sous un baraquement, personne ne vient vous déranger. Et c'est insonorisé.", "suivant": "l2c"},
-			"l2c": {"locuteur": "", "texte": "(Quelque part sous l'établi, quelque chose cliquette.)", "suivant": "l2d"},
+			"l2c": {"son": "cliquetis", "locuteur": "", "texte": "(Quelque part sous l'établi, quelque chose cliquette.)", "suivant": "l2d"},
 			"l2d": {"locuteur": "Ada", "texte": "C'est donc le silence, mais en pièces détachées.", "suivant": "l3"},
 			"l2b": {"locuteur": "Boulon", "texte": "L'étagère, les cadrans et le déclic. Le grincement, c'est un supplément gratuit.", "suivant": "l3"},
 			"l3": {"locuteur": "Boulon", "texte": "Marcel Leduc, dit Boulon. Faites comme chez vous, mais ne touchez à rien qui fume. Moi, je retourne à mes pièces détachées.", "effets": {"drapeaux": ["parle_boulon_M02"]}, "suivant": "l4"},
@@ -293,7 +293,7 @@
 			"s1": {"locuteur": "Enzo", "texte": "Sergent, la soupe de ce matin avait un goût de lundi. Or nous sommes mardi.", "suivant": "s2"},
 			"s2": {"locuteur": "Sgt Kranz", "texte": "Je note. Goût de lundi.", "suivant": "s3"},
 			"s3": {"locuteur": "Enzo", "texte": "Et celle d'hier avait un goût de jeudi, ce qui est encore plus inquiétant.", "suivant": "s4"},
-			"s4": {"locuteur": "", "texte": "(Kranz sort son carnet. Dans son dos, Enzo vous fait signe : vous avez tout votre temps.)"}
+			"s4": {"son": "papier", "locuteur": "", "texte": "(Kranz sort son carnet. Dans son dos, Enzo vous fait signe : vous avez tout votre temps.)"}
 		}
 	},
 	"kranz_inspection": {
@@ -315,7 +315,7 @@
 			"v3": {"locuteur": "Sgt Kranz", "texte": "Une étagère numérotée ?", "suivant": "v4"},
 			"v4": {"locuteur": "Enzo", "texte": "C'est pour ne pas se perdre, sergent.", "suivant": "v5"},
 			"v5": {"locuteur": "Sgt Kranz", "texte": "Logique.", "suivant": "v6"},
-			"v6": {"locuteur": "Sgt Kranz", "texte": "Je note : ordre satisfaisant.",
+			"v6": {"son": "papier", "locuteur": "Sgt Kranz", "texte": "Je note : ordre satisfaisant.",
 				"effets": {"drapeaux": ["inspection_c01_done", "M02_done"], "checkpoint": ["CP02B", "spawn_barracks_06"]}, "suivant": "v7"},
 			"v7": {"locuteur": "Enzo", "texte": "Ce sera affiché dans la cuisine."}
 		}
@@ -428,7 +428,7 @@
 				{"texte": "Donnez-le-moi.", "suivant": "l4a"},
 				{"texte": "Je préfère attendre le créneau public.", "suivant": "l4b"}
 			]},
-			"l4a": {"locuteur": "", "texte": "Enzo vous tend un ticket de cantine, tamponné à la louche.", "suivant": "l5a",
+			"l4a": {"son": "papier", "locuteur": "", "texte": "Enzo vous tend un ticket de cantine, tamponné à la louche.", "suivant": "l5a",
 				"effets": {"drapeaux": ["bon_consultation"]}},
 			"l5a": {"locuteur": "Enzo", "texte": "Si Pappel vous pose une question, répondez avec assurance. Il adore l'assurance."},
 			"l4b": {"locuteur": "Enzo", "texte": "Comme vous voudrez. Le bon reste dans ma poche, au chaud, avec la louche."}
@@ -486,7 +486,7 @@
 		"debut": "l1",
 		"lignes": {
 			"l1": {"locuteur": "Cpl Pappel", "texte": "Avis de l'administration, ligne HN-01... Ça concorde ! Ça concorde de partout !", "suivant": "l2"},
-			"l2": {"locuteur": "", "texte": "Pappel tamponne la fiche. Puis le registre. Puis, dans l'élan, la table.", "suivant": "l3"},
+			"l2": {"son": "tampon_triple", "locuteur": "", "texte": "Pappel tamponne la fiche. Puis le registre. Puis, dans l'élan, la table.", "suivant": "l3"},
 			"l3": {"locuteur": "Cpl Pappel", "texte": "Gardez la fiche, j'ai le double. J'ai toujours le double."}
 		}
 	},
@@ -543,11 +543,11 @@
 	"m03_point": {
 		"debut": "l1",
 		"lignes": {
-			"l1": {"locuteur": "", "texte": "La fiche tamponnée par Pappel est épinglée sous ORIGINE.", "suivant": "l2"},
+			"l1": {"son": "punaise", "locuteur": "", "texte": "La fiche tamponnée par Pappel est épinglée sous ORIGINE.", "suivant": "l2"},
 			"l2": {"locuteur": "Ada", "texte": "Un cadran noir, une circulaire, et quelqu'un de très pressé. C'est peu, mais c'est un début.", "suivant": "l3"},
 			"l3": {"locuteur": "Olek", "texte": "Le prochain document devrait nous dire d'où elle vient.", "suivant": "l4"},
 			"l4": {"locuteur": "Ada", "texte": "Il y a quelque chose derrière ce cadran. Et pour une fois, ce n'est pas Boulon.", "suivant": "l5"},
-			"l5": {"locuteur": "", "texte": "Du côté de l'établi, quelque chose cliquette.", "suivant": "l6"},
+			"l5": {"son": "cliquetis", "locuteur": "", "texte": "Du côté de l'établi, quelque chose cliquette.", "suivant": "l6"},
 			"l6": {"locuteur": "Ada", "texte": "Notre première preuve au tableau. Faisons le point, tranquillement : pour une fois, rien ne presse.",
 				"effets": {"drapeaux": ["M03_done", "C01_done"], "valeurs": {"mission_active": ""}, "checkpoint": ["CP03B", "point_tableau_preuves"]}}
 		}

@@ -307,8 +307,28 @@ func _pnj(parent: Node, id: String, profil: String, pos: Vector3, lacet_deg := 0
 	if vie and not trajet.is_empty():
 		vie.trajet = PackedVector3Array([pos] + trajet)
 		vie.caps_trajet = PackedFloat32Array([lacet_deg] + caps)
+	# Ses pas quand il marche (trajet, poste, passage) : plancher sous un toit, gravier dehors.
+	var pas := PasPnj.new()
+	pas.name = "Pas"
+	p.add_child(pas)
 	# Zone « Parler » : le joueur vise le personnage et appuie sur E / A / gâchette.
 	_interactif(p, id, "Parler à " + String(donnees.get("nom", profil)), Vector3(0, 1.0, 0), Vector3(0.9, 2.0, 0.9), "", "parler", "Parler")
+
+
+## Source d'ambiance en boucle posée dans le décor (BanqueSons.SOURCES) : on l'entend en s'approchant
+## (0 dB à « unite » mètres, puis l'inverse de la distance, plus rien au-delà de « portee »).
+func _source_son(parent: Node, nom: String, id: String, pos: Vector3, unite: float, portee: float) -> AudioStreamPlayer3D:
+	var s := AudioStreamPlayer3D.new()
+	s.name = nom
+	s.stream = load(BanqueSons.chemin(id))
+	s.bus = BanqueSons.BUS_AMBIANCE
+	s.autoplay = true
+	s.unit_size = unite
+	s.max_db = 0.0
+	s.max_distance = portee
+	s.position = pos
+	parent.add_child(s)
+	return s
 
 
 ## Lampe de plafond : abat-jour, ampoule lumineuse et lumière chaude.
@@ -699,6 +719,8 @@ func _magasin() -> void:
 func _cour() -> void:
 	var g := _groupe("camp_cour")
 	_objet(g, "Mat", "mat", Vector3(0, 0, 4), 0.0, Vector3(1.2, 2.0, 1.2))
+	# La drisse qui tinte contre le mât, le drapeau qui claque.
+	_source_son(g, "SonDrapeau", "amb_drapeau", Vector3(0, 4.0, 4), 3.0, 35.0)
 	_objet(g, "BancCour", "banc", Vector3(7, 0, 3), 0.0, Vector3(2.2, 0.46, 0.35))
 	_objet(g, "Puits", "puits", Vector3(-4, 0, 6), 0.0, Vector3(1.7, 0.95, 1.7))
 	_objet(g, "Abreuvoir", "abreuvoir", Vector3(-6.5, 0, 6), 0.0, Vector3(2.2, 0.55, 0.6))
@@ -952,6 +974,8 @@ func _taupiniere() -> void:
 	# L'atelier de Boulon : établi, table de réunion, bureau, rayonnages, caisses et tonneaux.
 	var y := -3.4
 	_objet(g, "Etabli", "etabli", Vector3(-18.65, y, 12.45), 180.0, Vector3(1.8, 0.95, 0.75))
+	# Boulon bricole : petits coups, cliquet, lime (on l'entend à peine depuis la surface : « c'est l'architecture »).
+	_source_son(g, "SonAtelier", "amb_atelier", Vector3(-18.65, y + 1.0, 12.45), 1.0, 7.0)
 	_objet(g, "TableBase", "table", Vector3(-16.0, y, 9.6), 0.0, Vector3(2.4, 0.78, 1.0))
 	_objet(g, "BancBaseN", "banc", Vector3(-16.0, y, 8.7), 0.0, Vector3(2.2, 0.46, 0.35))
 	_objet(g, "BancBaseS", "banc", Vector3(-16.0, y, 10.5), 0.0, Vector3(2.2, 0.46, 0.35))

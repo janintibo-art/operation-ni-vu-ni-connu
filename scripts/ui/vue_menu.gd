@@ -2,7 +2,8 @@ class_name VueMenu
 extends Node
 ## Affiche un MenuListe : boutons au centre de l'écran sur PC (souris, clavier, manette),
 ## panneau de texte devant le regard en VR (stick droit haut/bas = choisir, gauche/droite = régler,
-## gâchette = valider, B / Y = retour). Fonctionne aussi pendant la pause du jeu.
+## gâchette = valider, B / Y = retour). Fonctionne aussi pendant la pause du jeu. Un petit tic quand la
+## sélection bouge ou qu'un réglage change, un « toc » quand on valide (bus des bruitages).
 
 signal choisi(id: String)
 signal retour
@@ -22,6 +23,7 @@ var _panneau_vr: Label3D
 var _boutons: Array[Button] = []
 var _stick_arme := true
 var _boutons_arme := true
+var _son: AudioStreamPlayer
 
 
 func _init() -> void:
@@ -30,6 +32,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_son = AudioStreamPlayer.new()
+	_son.name = "Son"
+	_son.bus = BanqueSons.BUS_EFFETS
+	add_child(_son)
 	_calque = CanvasLayer.new()
 	_calque.layer = 50
 	_calque.visible = false
@@ -96,7 +102,10 @@ func _ouvrir_pc() -> void:
 		b.focus_mode = Control.FOCUS_ALL
 		b.pressed.connect(_sur_bouton.bind(i))
 		b.gui_input.connect(_sur_entree_bouton.bind(i))
-		b.focus_entered.connect(func() -> void: liste.selection = i)
+		b.focus_entered.connect(func() -> void:
+			if liste.selection != i:
+				_bip("ui_survol")
+			liste.selection = i)
 		_boite.add_child(b)
 		_boutons.append(b)
 	_calque.visible = true
@@ -135,8 +144,15 @@ func _rafraichir() -> void:
 		_boutons[i].text = liste.texte(i)
 
 
+func _bip(id: String) -> void:
+	if _son and _son.is_inside_tree():
+		_son.stream = BanqueSons.flux(id)
+		_son.play()
+
+
 func _sur_bouton(i: int) -> void:
 	liste.selection = i
+	_bip("ui_valider")
 	var id := liste.valider()
 	_rafraichir()
 	if id != "":
@@ -154,6 +170,7 @@ func _sur_entree_bouton(e: InputEvent, i: int) -> void:
 	if sens != 0:
 		liste.selection = i
 		liste.changer_valeur(sens)
+		_bip("ui_survol")
 		_boutons[i].accept_event()
 
 
@@ -170,9 +187,11 @@ func _process(_delta: float) -> void:
 	if _stick_arme:
 		if absf(s.y) > SEUIL_STICK:
 			liste.deplacer(-1 if s.y > 0.0 else 1)
+			_bip("ui_survol")
 			_stick_arme = false
 		elif absf(s.x) > SEUIL_STICK:
 			liste.changer_valeur(1 if s.x > 0.0 else -1)
+			_bip("ui_survol")
 			_stick_arme = false
 	elif s.length() < 0.3:
 		_stick_arme = true
@@ -181,6 +200,7 @@ func _process(_delta: float) -> void:
 	if _boutons_arme:
 		if gachette:
 			_boutons_arme = false
+			_bip("ui_valider")
 			var id := liste.valider()
 			_rafraichir()
 			if id != "":

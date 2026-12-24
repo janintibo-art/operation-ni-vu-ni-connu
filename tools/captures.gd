@@ -156,6 +156,8 @@ const VUES := {
 		{"nom": "113_c01_boulon_lecteur", "pos": Vector3(-19.6, -3.4, 10.4), "lacet": -140.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_PREUVE + ["HN01_classee"], "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "devant": "npc_boulon", "parler": "npc_ada", "etapes": JUSQU_AU_BILAN + ["Fermer le bilan"]},
 		{"nom": "114_c01_chapitre_termine", "pos": Vector3(-20.5, -3.4, 11.9), "lacet": 180.0, "tangage": -12.0, "sans_aide": true, "drapeaux": M03_PREUVE + ["HN01_classee"], "indices": LUS_PREUVE, "valeurs": PARTIE_BILAN, "parler": "npc_ada", "etapes": JUSQU_AU_BILAN + ["Fermer le bilan", "+", "+", "+"]},
 		{"nom": "115_c01_fiche_hn01", "pos": Vector3(-20.3, -3.4, 12.35), "lacet": 180.0, "tangage": -22.0, "sans_aide": true, "drapeaux": C01_FINI, "indices": LUS_PREUVE},
+		# V0.5, partie 1 (v33) : les réglages du son dans les options du menu de pause.
+		{"nom": "116_options_son", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "pause": "options"},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [

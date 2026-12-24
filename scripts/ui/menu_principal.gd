@@ -2,6 +2,7 @@ extends Node3D
 ## Écran titre : le camp vu de la route, au pied des montagnes, et le menu principal
 ## (Continuer, Nouvelle partie, Options, Quitter). En VR, le menu flotte devant le regard.
 ## Le décor est la vraie scène du camp, sans sa logique de niveau (pas de joueur, pas d'interface).
+## On y entend l'ambiance du camp (vent, oiseaux) et les sources posées dans le décor (le mât).
 
 const SCENE_CAMP := "res://scenes/camp/camp_c01.tscn"
 const POSITION_CAMERA := Vector3(4.0, 2.4, 38.0)
@@ -18,6 +19,12 @@ func _ready() -> void:
 	decor.set_script(null)
 	decor.name = "Decor"
 	add_child(decor)
+	var ambiance := AudioStreamPlayer.new()
+	ambiance.name = "Ambiance"
+	ambiance.stream = BanqueSons.flux(BanqueSons.AMBIANCE_DU_LIEU.dehors)
+	ambiance.bus = BanqueSons.BUS_AMBIANCE
+	ambiance.autoplay = ambiance.stream != null
+	add_child(ambiance)
 	menu = VueMenu.new()
 	add_child(menu)
 	menu.choisi.connect(_sur_choix)

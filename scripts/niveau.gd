@@ -35,6 +35,8 @@ var menu: VueMenu
 var voile: VoileFondu
 ## Porte l'objet de l'inspection que le joueur tient (Jeu.en_main).
 var objet_en_main: Node3D
+## Ambiance, pas, bruits des objets et de l'interface (DirecteurSon).
+var son: DirecteurSon
 var _temps_notification := 0.0
 ## Objet visé (PC), pour remettre l'invite à jour quand son action change.
 var _cible: Interactif = null
@@ -98,6 +100,10 @@ func _ready() -> void:
 	else:
 		joueur.get_node("Tete/Camera3D").add_child(objet_en_main)
 		objet_en_main.position = POSE_MAIN_PC
+	son = DirecteurSon.new()
+	son.joueur = joueur
+	son.zone_base = find_child("zone_eclairage_base", true, false) as Area3D
+	add_child(son)
 	menu = VueMenu.new()
 	add_child(menu)
 	menu.choisi.connect(_sur_choix_menu)
@@ -180,6 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Le carnet ouvert reprend l'objectif et masque le bandeau et la notification qu'il recouvrirait.
 func basculer_carnet() -> void:
 	carnet.visible = not carnet.visible
+	if son:
+		son.jouer("carnet_ouvrir" if carnet.visible else "carnet_fermer")
 	objectif.visible = not carnet.visible
 	if carnet.visible:
 		afficher_notification("")

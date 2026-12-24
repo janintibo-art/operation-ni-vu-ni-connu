@@ -112,7 +112,7 @@ func _verdict() -> void:
 	for c in a_verifier:
 		noms.append(String(CARTES[c]).to_lower())
 	_etape = "verdict"
-	_ligne = {"locuteur": LOCUTEUR, "texte": "Refusé. À vérifier : %s." % ", ".join(noms),
+	_ligne = {"locuteur": LOCUTEUR, "son": "refus", "texte": "Refusé. À vérifier : %s." % ", ".join(noms),
 		"choix": ["Corriger les cases à vérifier", AIDE, "Fermer le formulaire"]}
 
 

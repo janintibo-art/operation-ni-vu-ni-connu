@@ -50,7 +50,8 @@ func demarrer(id: String, etat: EtatJeu) -> bool:
 	return true
 
 
-## Ligne courante : {locuteur, texte, choix: Array[String]} (vide si aucun dialogue).
+## Ligne courante : {id, locuteur, texte, choix: Array[String]}, plus « son » si la réplique en demande un
+## (vide si aucun dialogue).
 func ligne() -> Dictionary:
 	if not en_cours():
 		return {}
@@ -58,7 +59,11 @@ func ligne() -> Dictionary:
 	var textes: Array[String] = []
 	for c in l.get("choix", []):
 		textes.append(String(c.texte))
-	return {"id": _id_ligne, "locuteur": String(l.get("locuteur", "")), "texte": String(l.texte), "choix": textes}
+	var d := {"id": _id_ligne, "locuteur": String(l.get("locuteur", "")), "texte": String(l.texte), "choix": textes}
+	# Bruit que demande la réplique (tampon, punaise…), joué par le directeur du son quand elle s'affiche.
+	if l.has("son"):
+		d["son"] = String(l.son)
+	return d
 
 
 func a_des_choix() -> bool:

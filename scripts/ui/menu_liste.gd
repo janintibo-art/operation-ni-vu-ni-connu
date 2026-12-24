@@ -123,7 +123,7 @@ static func options(r: Reglages, vr: bool) -> MenuListe:
 	var m := MenuListe.new()
 	m.titre = "Options"
 	m.reglages = r
-	for cle in ["volume", "noms_pnj"]:
+	for cle in ["volume", "volume_ambiance", "volume_effets", "son_notifications", "noms_pnj"]:
 		m.ajouter_reglage(cle)
 	if vr:
 		m.ajouter_reglage("vr_rotation")

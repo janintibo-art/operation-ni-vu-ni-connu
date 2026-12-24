@@ -47,8 +47,8 @@ func test_options_changent_les_reglages() -> void:
 	var o := MenuListe.options(r, false)
 	var recu := [0]
 	o.reglage_change.connect(func() -> void: recu[0] += 1)
-	o.selection = 1
-	assert_eq(o.entrees[1].reglage, "noms_pnj")
+	o.selection = 4
+	assert_eq(o.entrees[4].reglage, "noms_pnj")
 	assert_eq(o.valider(), "", "un réglage avance d'un cran au lieu de valider")
 	assert_false(r.valeurs.noms_pnj)
 	assert_eq(recu[0], 1)
