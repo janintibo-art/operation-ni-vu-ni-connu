@@ -22,6 +22,12 @@ Controles="*res://scripts/input/controles.gd"
 Diagnostic="*res://scripts/diagnostic/diagnostic.gd"
 Jeu="*res://scripts/jeu.gd"
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [xr]
 
 openxr/enabled=true

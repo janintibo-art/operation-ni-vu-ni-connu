@@ -342,6 +342,88 @@ def boue(graine):
     return c, rug, np.zeros((N, N)), mottes * 0.7 - traces * 0.4
 
 
+def photo_cantine(graine):
+    """Photo sépia de la cantine (P02), plaquée en entier sur la photo encadrée (UV 0-1, pas raccordable).
+    Au mur, de gauche à droite : une tasse, une plume, une clé. Devant, une longue table et des convives."""
+    from PIL import ImageDraw, ImageFilter
+    im = Image.new("L", (N, N), 150)
+    d = ImageDraw.Draw(im)
+    for y in range(N):
+        d.line([(0, y), (N, y)], fill=int(176 - 30 * y / N))
+    # Lambris bas, plinthe, plancher.
+    d.rectangle([0, 600, N, 720], fill=112)
+    for x in range(0, N, 46):
+        d.line([(x, 600), (x, 720)], fill=92, width=3)
+    d.rectangle([0, 592, N, 604], fill=88)
+    d.rectangle([0, 720, N, N], fill=72)
+    # Lampe suspendue au centre.
+    d.line([(512, 0), (512, 70)], fill=60, width=4)
+    d.polygon([(470, 110), (554, 110), (530, 70), (494, 70)], fill=70)
+    d.ellipse([500, 104, 524, 124], fill=235)
+    # Trois plaques peintes : tasse, plume, clé.
+    for cx in (210, 512, 814):
+        d.rectangle([cx - 118, 168, cx + 118, 424], fill=60)
+        d.rectangle([cx - 108, 178, cx + 108, 414], fill=218)
+        d.line([(cx, 150), (cx - 40, 168)], fill=70, width=3)
+        d.line([(cx, 150), (cx + 40, 168)], fill=70, width=3)
+        d.ellipse([cx - 6, 144, cx + 6, 156], fill=70)
+    cx, cy = 210, 300
+    d.polygon([(cx - 62, cy - 40), (cx + 50, cy - 40), (cx + 38, cy + 46), (cx - 50, cy + 46)], fill=42)
+    d.ellipse([cx - 64, cy - 52, cx + 52, cy - 28], fill=42)
+    d.ellipse([cx - 56, cy - 48, cx + 44, cy - 32], fill=150)
+    d.ellipse([cx + 32, cy - 26, cx + 86, cy + 30], outline=42, width=14)
+    d.ellipse([cx - 86, cy + 40, cx + 74, cy + 70], fill=42)
+    for dx in (-24, 8):
+        d.line([(cx + dx, cy - 64), (cx + dx + 10, cy - 84), (cx + dx, cy - 104)], fill=42, width=7)
+    cx, cy = 512, 296
+    plume = [(cx + 70, cy - 98), (cx + 46, cy - 40), (cx + 8, cy + 20), (cx - 40, cy + 68), (cx - 34, cy + 30),
+             (cx - 8, cy - 26), (cx + 30, cy - 76)]
+    d.polygon(plume, fill=42)
+    d.line([(cx + 72, cy - 102), (cx - 66, cy + 104)], fill=30, width=6)
+    for t in range(6):
+        x0 = cx + 52 - t * 18
+        y0 = cy - 70 + t * 26
+        d.line([(x0, y0), (x0 - 26, y0 - 6)], fill=200, width=3)
+    cx, cy = 814, 300
+    d.ellipse([cx - 44, cy - 104, cx + 44, cy - 16], outline=42, width=18)
+    d.rectangle([cx - 9, cy - 20, cx + 9, cy + 98], fill=42)
+    d.rectangle([cx + 9, cy + 54, cx + 48, cy + 70], fill=42)
+    d.rectangle([cx + 9, cy + 80, cx + 40, cy + 96], fill=42)
+    # Longue table et convives (flous, comme pris sur le vif).
+    convives = Image.new("L", (N, N), 0)
+    dc = ImageDraw.Draw(convives)
+    r = np.random.default_rng(graine)
+    for i, x in enumerate((90, 250, 400, 610, 760, 930)):
+        h = int(r.integers(-18, 18))
+        dc.rounded_rectangle([x - 62, 640 + h, x + 62, 860], radius=40, fill=1)
+        dc.ellipse([x - 34, 572 + h, x + 34, 650 + h], fill=1)
+    masque = convives.filter(ImageFilter.GaussianBlur(4))
+    im = Image.composite(Image.new("L", (N, N), 58), im, masque.point(lambda v: min(255, v * 255)))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 760, N, 800], fill=150)
+    d.rectangle([0, 800, N, 816], fill=96)
+    for x in (120, 500, 900):
+        d.rectangle([x, 816, x + 26, N], fill=80)
+    for x in (180, 330, 560, 700, 860):
+        d.ellipse([x - 30, 752, x + 30, 772], fill=190)
+    im = im.filter(ImageFilter.GaussianBlur(1.6))
+    g = np.asarray(im, np.float64) / 255.0
+    # Tirage ancien : sépia, vignettage, grain, rayures, bord blanc jauni.
+    yy, xx = np.mgrid[0:N, 0:N] / (N - 1) - 0.5
+    g *= 1.0 - 0.9 * (xx ** 2 + yy ** 2) ** 1.4
+    g += (bruit(graine + 1, 1.0) - 0.5) * 0.12 + (fbm(graine + 2, 90, 3) - 0.5) * 0.12
+    for _ in range(14):
+        x0 = int(r.integers(0, N))
+        g[:, max(0, x0 - 1):x0 + 1] += 0.06 * r.random()
+    g = np.clip(g, 0, 1)
+    c = np.stack([g * 1.02 + 0.05, g * 0.86 + 0.04, g * 0.62 + 0.03], -1)
+    bord = 26
+    c[:bord, :] = c[-bord:, :] = c[:, :bord] = c[:, -bord:] = np.array([0.86, 0.81, 0.68])
+    rug = np.full((N, N), 0.42)
+    rug[:bord, :] = rug[-bord:, :] = rug[:, :bord] = rug[:, -bord:] = 0.8
+    return np.clip(c, 0, 1), rug, np.zeros((N, N)), bruit(graine + 3, 2.0) * 0.2
+
+
 MATERIAUX = {
     "bois_brut": lambda: bois(1, [0.42, 0.31, 0.2], [0.25, 0.17, 0.1], [0.45, 0.42, 0.38], 0.82),
     "bois_cire": lambda: bois(11, [0.5, 0.34, 0.19], [0.28, 0.16, 0.08], [0.4, 0.33, 0.25], 0.58),
@@ -368,13 +450,14 @@ MATERIAUX = {
     "terre_battue": lambda: terre_battue(221),
     "gravier": lambda: gravier(231),
     "boue": lambda: boue(241),
+    "photo_cantine": lambda: photo_cantine(251),
 }
 
 FORCE_NORMALE = {"bois_brut": 6, "bois_cire": 3, "bois_sombre": 5, "metal_peint": 4, "fonte": 6,
                  "laine": 3, "toile": 2, "papier": 1,
                  "pierre": 8, "tole": 2, "linge": 2, "cuir": 3,
                  "bitume": 4, "verre": 1, "aiguilles": 5, "ecorce": 8, "roche": 6, "terre": 5, "feuilles": 2, "bois_gris": 6, "lambris": 3,
-                 "herbe": 4, "terre_battue": 4, "gravier": 7, "boue": 4}
+                 "herbe": 4, "terre_battue": 4, "gravier": 7, "boue": 4, "photo_cantine": 1}
 
 
 if __name__ == "__main__":

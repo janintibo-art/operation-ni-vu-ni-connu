@@ -11,6 +11,13 @@ extends SceneTree
 
 const SORTIE := "res://scenes/camp/camp_c01.tscn"
 const GRAINE := 47
+## Couche de rendu de la Taupinière : ses lampes n'éclairent qu'elle, le soleil ne l'éclaire pas.
+const COUCHE_BASE := 2
+## Centre du baraquement 6 (les modèles du réduit, de l'escalier et de la salle y sont posés).
+const CENTRE_B6 := Vector3(-16, 0, 2)
+## Étagère pivotante (P02) : profondeur réduite (0,51 m) pour laisser un passage de 0,9 m une fois ouverte.
+const ECHELLE_PROFONDEUR_MEUBLE := 0.85
+const HAUTEURS_CADRANS := [1.60, 1.28, 0.96]
 
 var SCRIPT_NIVEAU: Script
 var SCRIPT_INTERACTIF: Script
@@ -36,6 +43,7 @@ func _initialize() -> void:
 	_magasin()
 	_cour()
 	_baraquement_06()
+	_taupiniere()
 	_batiments_fermes()
 	_accessoires()
 	_proprietaire(racine)
@@ -297,7 +305,7 @@ func _pnj(parent: Node, id: String, profil: String, pos: Vector3, lacet_deg := 0
 
 
 ## Lampe de plafond : abat-jour, ampoule lumineuse et lumière chaude.
-func _lampe(parent: Node, nom: String, pos: Vector3, portee := 9.0) -> void:
+func _lampe(parent: Node, nom: String, pos: Vector3, portee := 9.0) -> OmniLight3D:
 	var g := _groupe(nom, parent)
 	g.position = pos
 	_deco(g, "Fil", _cyl(0.005, 0.005, 0.3), Vector3(0, 0.15, 0), "fil")
@@ -314,12 +322,14 @@ func _lampe(parent: Node, nom: String, pos: Vector3, portee := 9.0) -> void:
 	o.omni_range = portee
 	o.shadow_enabled = false
 	g.add_child(o)
+	return o
 
 
 ## Bâtiment en planches : soubassement en pierre, toit à deux pentes avec
 ## pignons, plancher, cadres de fenêtres, porte ouverte ou fermée, enseigne.
 ## cote_porte : "n", "s", "e" ou "o". decalage : position de la porte le long du mur.
-func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h: float, cote_porte: String, porte_ouverte: bool, enseigne: String, decalage := 0.0, mat_murs := "planches", cheminee := false) -> CSGCombiner3D:
+## trou_plancher : trémie dans le plancher (x, z dans le repère du bâtiment), ex. l'escalier de la Taupinière.
+func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h: float, cote_porte: String, porte_ouverte: bool, enseigne: String, decalage := 0.0, mat_murs := "planches", cheminee := false, trou_plancher := Rect2()) -> CSGCombiner3D:
 	var comb := CSGCombiner3D.new()
 	comb.name = nom
 	comb.position = centre
@@ -393,8 +403,12 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 			f.material = mats["bois_sombre"]
 			comb.add_child(f)
 			_objet(deco, "Modele" + f.name, "fenetre", Vector3(x, 1.7, z), 0.0 if z > 0 else 180.0)
-	# Plancher intérieur (visuel).
-	_deco(deco, "Plancher", _pave(Vector3(l - 0.52, 0.02, p - 0.52)), Vector3(0, 0.01, 0), "plancher")
+	# Plancher intérieur (visuel), en quatre morceaux autour d'une trémie s'il y en a une.
+	var tout := Rect2(-(l - 0.52) / 2.0, -(p - 0.52) / 2.0, l - 0.52, p - 0.52)
+	if trou_plancher.has_area():
+		_plancher_troue(deco, tout, trou_plancher.intersection(tout))
+	else:
+		_deco(deco, "Plancher", _pave(Vector3(tout.size.x, 0.02, tout.size.y)), Vector3(0, 0.01, 0), "plancher")
 	# Toit à deux pentes (faîtage le long du grand côté) et pignons.
 	var pente := deg_to_rad(28.0)
 	var demi := p / 2.0 + 0.45
@@ -425,6 +439,19 @@ func _batiment(parent: Node, nom: String, centre: Vector3, l: float, p: float, h
 		var zone := Vector3(1.4, 2.3, 0.5) if cote_porte in ["n", "s"] else Vector3(0.5, 2.3, 1.4)
 		_interactif(comb, "porte_" + nom.to_lower(), "Porte fermée : " + enseigne + " (pas encore accessible)", pos_porte + dir * 0.15, zone, "", "porte_fermee")
 	return comb
+
+
+func _plancher_troue(parent: Node, tout: Rect2, trou: Rect2) -> void:
+	var morceaux := [
+		Rect2(tout.position.x, tout.position.y, tout.size.x, trou.position.y - tout.position.y),
+		Rect2(tout.position.x, trou.end.y, tout.size.x, tout.end.y - trou.end.y),
+		Rect2(tout.position.x, trou.position.y, trou.position.x - tout.position.x, trou.size.y),
+		Rect2(trou.end.x, trou.position.y, tout.end.x - trou.end.x, trou.size.y),
+	]
+	for i in morceaux.size():
+		var r: Rect2 = morceaux[i]
+		if r.size.x > 0.001 and r.size.y > 0.001:
+			_deco(parent, "Plancher_%d" % i, _pave(Vector3(r.size.x, 0.02, r.size.y)), Vector3(r.get_center().x, 0.01, r.get_center().y), "plancher")
 
 
 func _proprietaire(n: Node) -> void:
@@ -477,6 +504,7 @@ func _ambiance() -> void:
 	soleil.light_energy = 1.25
 	soleil.shadow_enabled = true
 	soleil.directional_shadow_max_distance = 90.0
+	soleil.light_cull_mask &= ~COUCHE_BASE
 	racine.add_child(soleil)
 
 
@@ -676,12 +704,14 @@ func _cour() -> void:
 
 func _baraquement_06() -> void:
 	var g := _groupe("barracks_06")
-	var c := Vector3(-16, 0, 2)
-	_batiment(g, "Baraquement6", c, 16, 7, 3, "e", true, "Baraquement 6", 0.0, "planches", true)
+	var c := CENTRE_B6
+	# Trémie de l'escalier de la Taupinière dans le coin sud-ouest (repère du bâtiment).
+	_batiment(g, "Baraquement6", c, 16, 7, 3, "e", true, "Baraquement 6", 0.0, "planches", true, Rect2(-7.65, 0.95, 1.3, 2.4))
 	_lampe(g, "LampeB6_1", c + Vector3(-4, 2.9, 0))
 	_lampe(g, "LampeB6_2", c + Vector3(3, 2.9, 0))
-	# Lits superposés le long des murs nord et sud. Le lit 6-2 est celui de Jules.
-	var lits := [["bed_6_1", -5.5, -1], ["bed_6_2", -2.5, -1], ["bed_6_3", 0.5, -1], ["bed_6_4", -5.5, 1], ["bed_6_5", -2.5, 1], ["bed_6_6", 0.5, 1]]
+	# Lits superposés le long des murs nord et sud. Le lit 6-2 est celui de Jules. Au sud, la rangée
+	# laisse la place au réduit et à l'étagère pivotante.
+	var lits := [["bed_6_1", -5.5, -1], ["bed_6_2", -2.5, -1], ["bed_6_3", 0.5, -1], ["bed_6_4", -2.0, 1], ["bed_6_5", 1.0, 1], ["bed_6_6", 4.0, 1]]
 	for lit in lits:
 		var z: float = lit[2] * 2.6
 		var p: Vector3 = c + Vector3(lit[1], 0, z)
@@ -689,16 +719,16 @@ func _baraquement_06() -> void:
 		var face: float = -lit[2] * 0.47
 		_deco(ng, "SupportPlaque", _pave(Vector3(0.26, 0.14, 0.02)), Vector3(0.95, 1.05, face - lit[2] * 0.005), "papier")
 		_texte(ng, "Plaque", Vector3(0.95, 1.05, face - lit[2] * 0.02), String(lit[0]).trim_prefix("bed_").replace("_", "-"), 36, 0.0 if lit[2] < 0 else 180.0, Color(0.15, 0.12, 0.1))
-	# Casiers le long du mur ouest. K-12 donne l'indice CL_LOCKER.
+	# Casiers côte à côte le long du mur ouest, au nord du réduit. K-12 donne l'indice CL_LOCKER.
 	var noms_casiers := ["K-10", "K-11", "K-12", "K-13"]
 	for i in noms_casiers.size():
-		var z := -1.8 + i * 1.2
+		var z := -2.94 + i * 0.59
 		var p := c + Vector3(-7.4, 0.9, z)
 		var id: String = "locker_" + String(noms_casiers[i]).replace("-", "")
 		_objet(g, "Casier_" + noms_casiers[i], "casier", c + Vector3(-7.4, 0, z), 90.0, Vector3(0.5, 1.8, 0.58))
 		_texte(g, "Plaque_" + id, p + Vector3(0.312, 0.46, 0), noms_casiers[i], 12, 90.0, Color(0.12, 0.1, 0.08))
 		if noms_casiers[i] == "K-12":
-			_interactif(g, "locker_K12", "Examiner la plaque du casier K-12", p + Vector3(0.1, 0, 0), Vector3(0.7, 1.9, 0.7), "CL_LOCKER")
+			_interactif(g, "locker_K12", "Examiner la plaque du casier K-12", p + Vector3(0.1, 0, 0), Vector3(0.7, 1.9, 0.5), "CL_LOCKER")
 	# Table commune, bancs, poêle et objets du quotidien.
 	_objet(g, "Table", "table", c + Vector3(4.5, 0, 0), 0.0, Vector3(2.4, 0.78, 1.0))
 	_objet(g, "BancN", "banc", c + Vector3(4.5, 0, -0.9), 0.0, Vector3(2.2, 0.46, 0.35))
@@ -708,13 +738,20 @@ func _baraquement_06() -> void:
 	_deco(g, "JeuDeCartes", _pave(Vector3(0.09, 0.02, 0.06)), c + Vector3(4.9, 0.79, -0.1), "papier")
 	_objet(g, "Poele", "poele", c + Vector3(1.8, 0, 0), 0.0, Vector3(0.6, 0.9, 0.6))
 	_objet(g, "TasDeBois", "petit_tas_de_bois", c + Vector3(1.8, 0, 0.75), 0.0)
-	# Meuble pivotant (entrée future de La Taupinière, M02) : décor seulement.
-	_objet(g, "cabinet_pivot", "armoire_rayonnages", c + Vector3(-7.3, 0, 2.6), 90.0, Vector3(1.4, 2.2, 0.6))
 	_pnj(g, "npc_olek", "olek", c + Vector3(4.5, 0, -1.6), 180.0)
 	_pnj(g, "npc_ada", "ada", c + Vector3(6.2, 0, 1.2), -60.0)
 	_point(g, "spawn_barracks_06", c + Vector3(6.5, 0.1, 0), 90.0)
 	# Lit 6-2 : poser le paquetage (M01.40).
 	_interactif(g, "bed_6_2", "Poser le paquetage sur le lit 6-2", c + Vector3(-2.5, 0.7, -2.6), Vector3(2.0, 0.6, 0.9), "", "ranger", "Ranger_6_2")
+	# M02 : les trois choses qui ne sont pas à leur place (étagère numérotée, ventilateur sans fil,
+	# photo de la cantine) et le poème d'Enzo punaisé sur l'étagère.
+	_reduit(g, c)
+	_meuble_pivotant(g, c)
+	_objet(g, "fan_decor", "ventilateur", c + Vector3(3.55, 0.78, -0.3), 90.0)
+	_interactif(g, "fan_decor", "Examiner le ventilateur", c + Vector3(3.55, 0.95, -0.3), Vector3(0.3, 0.4, 0.3), "CL_FAN", "examiner", "Ventilateur")
+	# Lambris intérieur de la coque à 0,27 m du nu extérieur : le cadre s'y accroche.
+	_objet(g, "photo_canteen", "cadre_photo", c + Vector3(7.72, 1.55, -1.8), -90.0)
+	_interactif(g, "photo_canteen", "Regarder la photo encadrée", c + Vector3(7.67, 1.55, -1.8), Vector3(0.12, 0.36, 0.36), "CL_PHOTO", "examiner", "Photo")
 	# Zone d'entrée du baraquement 6.
 	var zone := Area3D.new()
 	zone.name = "zone_barracks_06"
@@ -728,6 +765,198 @@ func _baraquement_06() -> void:
 	cz.shape = bz
 	zone.add_child(cz)
 	g.add_child(zone)
+
+
+## Réduit du coin sud-ouest (cloisons Blender) : il cache la trémie de l'escalier de la Taupinière.
+func _reduit(g: Node3D, c: Vector3) -> void:
+	_objet(g, "Reduit", "reduit_taupiniere", c)
+	_solide(g, "CloisonNord", c + Vector3(-6.575, 1.5, -0.82), Vector3(2.35, 3.0, 0.08))
+	_solide(g, "CloisonEstNord", c + Vector3(-5.44, 1.5, -0.69), Vector3(0.08, 3.0, 0.18))
+	_solide(g, "CloisonEstSud", c + Vector3(-5.44, 1.5, 2.085), Vector3(0.08, 3.0, 2.33))
+	_solide(g, "CloisonEstHaut", c + Vector3(-5.44, 2.61, 0.16), Vector3(0.08, 0.78, 1.52))
+	_solide(g, "GardeCorps", c + Vector3(-6.32, 0.5, 2.11), Vector3(0.08, 1.0, 2.28))
+	# Rangement le long de la trémie.
+	_objet(g, "CaisseReduit_1", "caisse", c + Vector3(-5.9, 0, 2.75), 90.0, Vector3(0.8, 0.6, 0.6))
+	_objet(g, "CaisseReduit_2", "caisse", c + Vector3(-5.9, 0.6, 2.72), 84.0)
+	_objet(g, "TonneauReduit", "tonneau", c + Vector3(-5.92, 0, 1.75), 20.0, Vector3(0.6, 0.9, 0.6))
+
+
+## Étagère pivotante (P02, entité « cabinet_pivot ») : le nœud est sa charnière, à l'angle nord de
+## l'ouverture du réduit, côté chambrée. Fermée (90°), elle bouche l'ouverture ; ouverte (180°), elle
+## dépasse dans la chambrée (scripts/decor/meuble_pivotant.gd). Sur sa face : le montant aux trois
+## cadrans (scripts/decor/cadran_p02.gd), les numéros des étagères et le poème d'Enzo.
+func _meuble_pivotant(g: Node3D, c: Vector3) -> void:
+	var profondeur := 0.6 * ECHELLE_PROFONDEUR_MEUBLE
+	var face := profondeur / 2.0
+	var pivot := Node3D.new()
+	pivot.name = "cabinet_pivot"
+	pivot.position = c + Vector3(-5.4, 0, -0.6)
+	pivot.rotation_degrees.y = 90.0
+	pivot.set_script(load("res://scripts/decor/meuble_pivotant.gd"))
+	g.add_child(pivot)
+	var m := Node3D.new()
+	m.name = "Meuble"
+	m.position = Vector3(-0.7, 0, -face)
+	pivot.add_child(m)
+	var modele: Node3D = load("res://assets/objets/armoire_rayonnages.gltf").instantiate()
+	modele.name = "Modele"
+	modele.scale = Vector3(1, 1, ECHELLE_PROFONDEUR_MEUBLE)
+	m.add_child(modele)
+	var corps := StaticBody3D.new()
+	corps.name = "Collision"
+	var forme := CollisionShape3D.new()
+	forme.name = "Forme"
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(1.4, 2.2, profondeur)
+	forme.shape = boite
+	forme.position = Vector3(0, 1.1, 0)
+	corps.add_child(forme)
+	m.add_child(corps)
+	_objet(m, "Montant", "montant_cadrans", Vector3(0.58, 0, face))
+	for i in 3:
+		var cadran := Node3D.new()
+		cadran.name = "Cadran_%d" % (i + 1)
+		cadran.position = Vector3(0.58, HAUTEURS_CADRANS[i], face + 0.034)
+		cadran.set_script(load("res://scripts/decor/cadran_p02.gd"))
+		cadran.set("indice", i)
+		m.add_child(cadran)
+		var mc: Node3D = load("res://assets/objets/cadran.gltf").instantiate()
+		mc.name = "Modele"
+		cadran.add_child(mc)
+		_interactif(m, "cadran_%d" % (i + 1), "Tourner le cadran " + PuzzleP02Cadrans.NUMEROS[i],
+			Vector3(0.58, HAUTEURS_CADRANS[i], face + 0.05), Vector3(0.18, 0.18, 0.08), "", "cadran")
+	# Numéros peints sur des plaquettes, du haut (1) vers le bas (3).
+	var bord := 0.28 * ECHELLE_PROFONDEUR_MEUBLE
+	for k in 3:
+		var y := 1.8 - k * 0.6
+		_deco(m, "PlaqueEtagere_%d" % (k + 1), _pave(Vector3(0.05, 0.045, 0.003)), Vector3(-0.1, y - 0.016, bord + 0.002), "papier")
+		var n := _texte(m, "NumeroEtagere_%d" % (k + 1), Vector3(-0.1, y - 0.016, bord + 0.0045), str(k + 1), 40, 0.0, Color(0.12, 0.1, 0.08))
+		n.pixel_size = 0.0008
+		n.outline_size = 0
+	# Poème d'Enzo punaisé au bord de l'étagère du haut.
+	_objet(m, "CartePoeme", "carte_poeme", Vector3(-0.42, 1.68, bord + 0.002))
+	var poeme := _texte(m, "TextePoeme", Vector3(-0.42, 1.665, bord + 0.0075),
+		"Quand vient le matin,\nje bois ;\nquand vient le courrier,\nj'écris ;\nquand vient la nuit,\nje ferme.\n\n— E.", 32, 0.0, Color(0.16, 0.13, 0.1))
+	poeme.pixel_size = 0.00042
+	poeme.outline_size = 0
+	_interactif(m, "poem_enzo", "Lire la carte punaisée", Vector3(-0.42, 1.68, bord + 0.04), Vector3(0.24, 0.3, 0.08), "CL_POEM")
+	_interactif(m, "cabinet_pivot", "Examiner l'étagère numérotée", Vector3(0.08, 1.1, face + 0.04), Vector3(0.72, 1.7, 0.1), "CL_SHELF", "etagere", "ExaminerEtagere")
+
+
+## La Taupinière, sous le baraquement 6 : escalier dans la trémie du réduit, couloir sous la cour,
+## salle de 10 x 6 m. Lumières sur la couche COUCHE_BASE (scripts/decor/eclairage_base.gd).
+func _taupiniere() -> void:
+	var c := CENTRE_B6
+	var g := _groupe("base_common")
+	g.set_script(load("res://scripts/decor/eclairage_base.gd"))
+	g.set("zone", NodePath("zone_eclairage_base"))
+	# Trémie (sous le plancher du B6) et couloir (sous la cour, 20 cm de terre au-dessus) creusés dans le sol.
+	var sol := racine.get_node("vallee/Sol") as CSGBox3D
+	_creuser(sol, "Tremie", Vector3(-23.0, -0.5, 4.225), Vector3(1.3, 1.1, 2.55))
+	_creuser(sol, "Couloir", Vector3(-23.0, -0.625, 6.18), Vector3(1.3, 0.85, 1.36))
+	_objet(g, "Escalier", "escalier_taupiniere", c)
+	_objet(g, "Salle", "salle_taupiniere", c)
+	# Collisions : rampe sous les nez de marche (41°), sol, murs, plafond.
+	var corps := StaticBody3D.new()
+	corps.name = "Collisions"
+	g.add_child(corps)
+	var pente := atan2(3.4, 3.91)
+	var milieu := Vector3(-23.0, -1.7, 4.905)
+	_forme(corps, "Rampe", milieu - 0.15 * Vector3(0, cos(pente), sin(pente)), Vector3(1.24, 0.3, Vector2(3.91, 3.4).length()), pente)
+	_forme(corps, "Sol", Vector3(-18.65, -3.55, 9.745), Vector3(10, 0.3, 6.23))
+	_forme(corps, "EscalierOuest", Vector3(-23.735, -1.7, 4.905), Vector3(0.23, 3.4, 3.91))
+	_forme(corps, "EscalierEst", Vector3(-22.265, -1.7, 4.905), Vector3(0.23, 3.4, 3.91))
+	_forme(corps, "MurOuest", Vector3(-23.775, -2.23, 9.86), Vector3(0.25, 2.34, 6.5))
+	_forme(corps, "MurEst", Vector3(-13.525, -2.23, 9.86), Vector3(0.25, 2.34, 6.5))
+	_forme(corps, "MurSud", Vector3(-18.65, -2.23, 12.985), Vector3(10.5, 2.34, 0.25))
+	_forme(corps, "MurNord", Vector3(-17.89, -2.23, 6.735), Vector3(8.98, 2.34, 0.25))
+	_forme(corps, "Plafond", Vector3(-18.65, -0.93, 9.86), Vector3(10.5, 0.26, 6.5))
+	_forme(corps, "Linteau", Vector3(-23.0, -0.63, 6.93), Vector3(1.24, 0.86, 0.14))
+	# L'atelier de Boulon : établi, table de réunion, bureau, rayonnages, caisses et tonneaux.
+	var y := -3.4
+	_objet(g, "Etabli", "etabli", Vector3(-18.65, y, 12.45), 180.0, Vector3(1.8, 0.95, 0.75))
+	_objet(g, "TableBase", "table", Vector3(-16.0, y, 9.6), 0.0, Vector3(2.4, 0.78, 1.0))
+	_objet(g, "BancBaseN", "banc", Vector3(-16.0, y, 8.7), 0.0, Vector3(2.2, 0.46, 0.35))
+	_objet(g, "BancBaseS", "banc", Vector3(-16.0, y, 10.5), 0.0, Vector3(2.2, 0.46, 0.35))
+	_deco(g, "CarteTable", _pave(Vector3(0.6, 0.004, 0.45)), Vector3(-16.3, y + 0.782, 9.55), "papier", Vector3(0, 8, 0))
+	_objet(g, "GamelleBase_1", "gamelle", Vector3(-15.2, y + 0.78, 9.35), 40.0)
+	_objet(g, "GamelleBase_2", "gamelle", Vector3(-17.0, y + 0.78, 9.8), 200.0)
+	_objet(g, "BureauBase", "bureau", Vector3(-23.2, y, 9.2), 90.0, Vector3(2.2, 0.8, 0.8))
+	_objet(g, "RegistreBase", "registre", Vector3(-23.25, y + 0.786, 8.75), 80.0)
+	_objet(g, "TamponBase", "tampon", Vector3(-23.3, y + 0.786, 9.6), 90.0)
+	for i in 3:
+		_deco(g, "Feuilles_%d" % i, _pave(Vector3(0.22, 0.01 + i * 0.01, 0.3)), Vector3(-23.25, y + 0.79 + i * 0.005, 9.95 + i * 0.03), "papier", Vector3(0, 5.0 * i - 4.0, 0))
+	# Hasard propre à la base : le reste du camp garde ses tirages.
+	var h := RandomNumberGenerator.new()
+	h.seed = 702
+	_objet(g, "RayonnagesBase", "etagere", Vector3(-13.95, y, 9.86), -90.0, Vector3(5.5, 1.98, 0.5), Vector3(1, 0.9, 1))
+	var etages := [y + 0.36, y + 0.855, y + 1.35, y + 1.845]
+	var rangement := [[0, 8.0, "caisse", 0.5], [0, 9.0, "caisse", 0.5], [0, 11.6, "tonneau", 0.45], [1, 10.5, "caisse", 0.5],
+		[1, 7.8, "paquetage", 1.0], [2, 8.6, "paquetage", 1.0], [2, 9.9, "paquetage", 1.0], [3, 11.2, "caisse", 0.5]]
+	for i in rangement.size():
+		var r: Array = rangement[i]
+		_objet(g, "Rangement_%d" % i, r[2], Vector3(-13.95, etages[r[0]] + 0.0125, r[1]), h.randf_range(80.0, 100.0), Vector3.ZERO, Vector3.ONE * r[3])
+	for i in 3:
+		_objet(g, "GamelleRayon_%d" % i, "gamelle", Vector3(-13.95, etages[1] + 0.0125, 8.6 + i * 0.25), h.randf_range(0.0, 360.0))
+	_objet(g, "CaisseBase_1", "caisse", Vector3(-22.9, y, 12.3), 0.0, Vector3(0.8, 0.6, 0.6))
+	_objet(g, "CaisseBase_2", "caisse", Vector3(-22.9, y + 0.6, 12.3), 8.0)
+	_objet(g, "CaisseBase_3", "caisse", Vector3(-22.0, y, 12.35), -5.0, Vector3(0.8, 0.6, 0.6))
+	_objet(g, "TonneauBase_1", "tonneau", Vector3(-15.3, y, 7.35), 30.0, Vector3(0.6, 0.9, 0.6))
+	_objet(g, "TonneauBase_2", "tonneau", Vector3(-15.95, y, 7.3), 150.0, Vector3(0.6, 0.9, 0.6))
+	# Plans et notes punaisés au mur nord.
+	for f in [[Vector3(-19.2, -2.05, 6.864), Vector3(0.6, 0.45, 0.003)], [Vector3(-18.55, -2.2, 6.864), Vector3(0.21, 0.3, 0.003)], [Vector3(-18.3, -1.85, 6.864), Vector3(0.21, 0.3, 0.003)]]:
+		_deco(g, "Plan_%d" % int(f[0].x * 10), _pave(f[1]), f[0], "papier")
+	# Lampes : elles n'éclairent que la base.
+	for l in [["LampeBase_1", Vector3(-20.65, -1.36, 8.7), 6.0], ["LampeBase_2", Vector3(-16.65, -1.36, 9.6), 6.0],
+			["LampeBase_3", Vector3(-18.65, -1.36, 11.7), 6.0], ["LampeCouloir", Vector3(-23.0, -0.53, 6.2), 5.0]]:
+		var o := _lampe(g, l[0], l[1], l[2])
+		o.light_cull_mask = COUCHE_BASE
+		o.light_energy = 1.15
+	var sonde := ReflectionProbe.new()
+	sonde.name = "Sonde"
+	sonde.position = Vector3(-18.65, -1.85, 7.9)
+	sonde.size = Vector3(10.3, 3.2, 10.1)
+	sonde.interior = true
+	sonde.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	sonde.ambient_color = Color(0.13, 0.11, 0.09)
+	sonde.ambient_color_energy = 1.0
+	g.add_child(sonde)
+	# Boulon dans son atelier, tourné vers l'entrée ; point sûr de la base.
+	_pnj(g, "npc_boulon", "boulon", Vector3(-18.65, y, 11.55), 40.0)
+	_point(g, "safe_spawn_base", Vector3(-21.6, y + 0.1, 8.3), -120.0)
+	# Entrer dans la salle (M02.25), et lumière des lampes de la base sur le joueur dès l'escalier.
+	var zone := Area3D.new()
+	zone.name = "zone_base_common"
+	zone.set_script(load("res://scripts/interaction/zone_jeu.gd"))
+	zone.set("id_zone", "base_common")
+	_forme(zone, "Zone", Vector3(-18.65, -2.25, 9.86), Vector3(9.9, 2.3, 5.9))
+	g.add_child(zone)
+	var eclairage := Area3D.new()
+	eclairage.name = "zone_eclairage_base"
+	_forme(eclairage, "Zone", Vector3(-18.65, -1.875, 7.9), Vector3(10.2, 3.15, 10.0))
+	g.add_child(eclairage)
+
+
+func _creuser(sol: CSGBox3D, nom: String, centre: Vector3, taille: Vector3) -> void:
+	var b := CSGBox3D.new()
+	b.name = nom
+	b.operation = CSGShape3D.OPERATION_SUBTRACTION
+	b.position = centre - sol.position
+	b.size = taille
+	b.material = mats["bois_sombre"]
+	sol.add_child(b)
+
+
+## Forme de collision en boîte (centre dans le repère du parent), inclinée de tangage_rad autour de x.
+func _forme(parent: Node, nom: String, centre: Vector3, taille: Vector3, tangage_rad := 0.0) -> void:
+	var f := CollisionShape3D.new()
+	f.name = nom
+	var b := BoxShape3D.new()
+	b.size = taille
+	f.shape = b
+	f.position = centre
+	f.rotation.x = tangage_rad
+	parent.add_child(f)
 
 
 func _batiments_fermes() -> void:

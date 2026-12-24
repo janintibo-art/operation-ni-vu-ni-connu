@@ -1,7 +1,9 @@
 extends Node
 ## Autoload « Jeu » : état de la partie et services partagés par PC et VR.
 ## Les interactions passent toutes par interagir_avec() : examiner (indices),
-## parler (dialogues), p01 (formulaire d'affectation), ranger (paquetage).
+## parler (dialogues), p01 (formulaire d'affectation), ranger (paquetage),
+## cadran (P02 : tourner un cadran de l'étagère), etagere (l'examiner, puis la pousser).
+## Les missions sont aiguillées par Missions (M01, puis M02).
 
 signal indice_note(id_indice: String)
 signal message(texte: String)
@@ -12,6 +14,12 @@ signal dialogue_termine(id: String)
 signal checkpoint_atteint(id: String)
 ## Un réglage du menu Options a changé (sensibilité, noms des PNJ, rotation VR…).
 signal reglages_changes
+## P02 : un cadran de l'étagère a tourné (0, 1 ou 2 ; emblème maintenant en haut).
+signal cadran_change(i: int, symbole: String)
+## P02 réussi : l'étagère du baraquement 6 pivote (une seule fois par partie).
+signal base_ouverte
+## L'état a été remplacé (nouvelle partie) : le décor qui en dépend se remet à jour.
+signal etat_remplace
 
 const SLOT_AUTO := "auto"
 
@@ -20,6 +28,7 @@ var donnees := DonneesJeu.charger()
 var interactions := ServiceInteraction.new()
 var dialogues := ServiceDialogue.charger()
 var formulaire := FormulaireP01.new()
+var p02 := PuzzleP02Cadrans.new()
 ## PNJ à qui le joueur parle (id d'entité, ex. « npc_kranz »), vide hors conversation.
 var interlocuteur := ""
 ## Réponse surlignée (manette, VR, molette).
@@ -37,6 +46,7 @@ func _ready() -> void:
 	interactions.indice_note.connect(_sur_indice)
 	dialogues.ligne_affichee.connect(func(_l: Dictionary) -> void: _signaler_conversation())
 	formulaire.termine.connect(_sur_formulaire_termine)
+	p02.cadran_tourne.connect(_sur_cadran)
 	dialogues.termine.connect(_sur_dialogue_termine)
 	dialogues.checkpoint_demande.connect(checkpoint)
 	var args := OS.get_cmdline_args()
@@ -54,7 +64,10 @@ func nouvelle_partie() -> void:
 	formulaire.interrompre()
 	formulaire = FormulaireP01.new()
 	formulaire.termine.connect(_sur_formulaire_termine)
+	p02 = PuzzleP02Cadrans.new()
+	p02.cadran_tourne.connect(_sur_cadran)
 	etat = EtatJeu.new()
+	etat_remplace.emit()
 	objectif_change.emit(objectif())
 
 
@@ -86,7 +99,17 @@ func recommencer() -> void:
 
 
 func objectif() -> String:
-	return QueteM01.objectif(etat)
+	return Missions.objectif(etat)
+
+
+## Texte affiché quand on vise un objet (l'étagère change d'action une fois examinée).
+func libelle(objet: Interactif) -> String:
+	if objet.id_action == "etagere":
+		if etat.a_drapeau("base_open"):
+			return "Passage ouvert"
+		if etat.a_indice(objet.id_indice):
+			return "Pousser l'étagère"
+	return objet.libelle
 
 
 func interagir_avec(objet: Interactif) -> bool:
@@ -107,13 +130,36 @@ func interagir_avec(objet: Interactif) -> bool:
 			message.emit(QueteM01.ranger(etat))
 			_apres_progres()
 			return etat.a_drapeau("paquetage_range")
+		"cadran":
+			if etat.a_drapeau("base_open"):
+				message.emit("Le passage est déjà ouvert.")
+				return false
+			p02.tourner(int(objet.id_entite.trim_prefix("cadran_")) - 1)
+			return true
+		"etagere":
+			# D'abord l'examiner (indice CL_SHELF), ensuite la pousser (P02).
+			if objet.id_indice != "" and not etat.a_indice(objet.id_indice):
+				return interactions.interagir_avec(objet, etat)
+			return pousser_etagere()
 	return interactions.interagir_avec(objet, etat)
+
+
+## P02 : pousser l'étagère. Ouvre le passage si les cadrans sont justes (M02 lancée).
+func pousser_etagere() -> bool:
+	var avant := etat.a_drapeau("base_open")
+	message.emit(QueteM02.pousser(etat, p02))
+	if etat.a_drapeau("base_open") and not avant:
+		base_ouverte.emit()
+		checkpoint("CP02A", QueteM02.POINT_B6)
+		_apres_progres()
+		return true
+	return false
 
 
 func parler(id_pnj: String) -> bool:
 	if en_conversation():
 		return false
-	var id := QueteM01.dialogue_pour(id_pnj, etat)
+	var id := Missions.dialogue_pour(id_pnj, etat)
 	if id == "":
 		return false
 	interlocuteur = id_pnj
@@ -190,8 +236,11 @@ func _sur_formulaire_termine(resolu: bool) -> void:
 
 ## Entrée dans une zone (ex. "barracks_06").
 func entrer_zone(id_zone: String) -> void:
-	if id_zone == "barracks_06" and not etat.a_drapeau("entree_B6"):
-		etat.definir_drapeau("entree_B6")
+	var drapeau: String = {"barracks_06": "entree_B6", "base_common": "entree_base"}.get(id_zone, "")
+	if drapeau != "" and not etat.a_drapeau(drapeau):
+		etat.definir_drapeau(drapeau)
+		if drapeau == "entree_base":
+			checkpoint("CP02A", QueteM02.POINT_BASE)
 		_apres_progres()
 
 
@@ -206,6 +255,11 @@ func checkpoint(id: String, point: String) -> void:
 func _sur_indice(id: String) -> void:
 	indice_note.emit(id)
 	_apres_progres()
+
+
+func _sur_cadran(i: int, symbole: String) -> void:
+	cadran_change.emit(i, symbole)
+	message.emit(PuzzleP02Cadrans.decrire(i, symbole))
 
 
 func _sur_dialogue_termine(id: String) -> void:

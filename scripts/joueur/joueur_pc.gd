@@ -77,6 +77,13 @@ func mettre_a_jour_cible() -> void:
 		cible_changee.emit(cible)
 
 
+## Après un déplacement imposé (retour au point sûr) : le regard repart de la nouvelle orientation.
+func recaler_regard() -> void:
+	_lacet = rotation.y
+	_tangage = 0.0
+	tete.rotation.x = 0.0
+
+
 func _tourner(d: Vector2) -> void:
 	var r := CalculJoueur.appliquer_regard(_lacet, _tangage, d)
 	_lacet = r.x

@@ -13,5 +13,25 @@
 		"titre": "Registre du magasin",
 		"texte": "Paquetage P-3 remis à J. Varenne.",
 		"mission": "M01"
+	},
+	"CL_SHELF": {
+		"titre": "Étagère numérotée",
+		"texte": "Qui numérote les étagères d'une armoire ? Trois étagères, trois cadrans I, II, III. Chaque cadran porte quatre emblèmes : tasse, plume, clé, roue.",
+		"mission": "M02"
+	},
+	"CL_POEM": {
+		"titre": "Poème d'Enzo",
+		"texte": "« Quand vient le matin, je bois ; quand vient le courrier, j'écris ; quand vient la nuit, je ferme. » Boire : tasse. Écrire : plume. Fermer : clé.",
+		"mission": "M02"
+	},
+	"CL_FAN": {
+		"titre": "Ventilateur sans fil",
+		"texte": "Pas de fil, pas de prise : cette roue-là ne tournera jamais. Un emblème pour rien ?",
+		"mission": "M02"
+	},
+	"CL_PHOTO": {
+		"titre": "Photo de la cantine",
+		"texte": "Au mur de la cantine, trois emblèmes de gauche à droite : une tasse, une plume, une clé.",
+		"mission": "M02"
 	}
 }

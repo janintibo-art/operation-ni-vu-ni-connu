@@ -3,6 +3,7 @@
 Usage (Blender 4.x, avec numpy pour l'exporteur glTF) :
   python3 tools/blender/textures_objets.py assets/objets/textures
   blender -b -P tools/blender/creer_objets.py -- --sortie assets/objets [--blend sources/blender/objets_c01.blend]
+  [--seulement cadran,ventilateur]
 
 Chaque objet est construit pièce par pièce (planches, montants, cerclages, ferrures) avec des arêtes
 chanfreinées, un dépliage UV au mètre (le fil du bois suit la grande longueur de chaque planche,
@@ -31,7 +32,7 @@ def args():
 
 NOMS_MATERIAUX = ["bois_brut", "bois_cire", "bois_sombre", "metal_peint", "fonte", "laine", "toile", "papier",
                   "pierre", "tole", "linge", "cuir", "bitume", "verre",
-                  "aiguilles", "ecorce", "roche", "terre", "feuilles", "bois_gris", "lambris"]
+                  "aiguilles", "ecorce", "roche", "terre", "feuilles", "bois_gris", "lambris", "photo_cantine"]
 MATERIAUX = {}
 
 
@@ -146,7 +147,7 @@ class Objet:
              "Y": Matrix.Rotation(math.pi / 2, 4, "X")}[axe]
         self._fusion(bm, mat, Matrix.Translation(Vector(centre)) @ r)
 
-    def anneau(self, centre, r_ext, r_int, hauteur, mat, segments=24):
+    def anneau(self, centre, r_ext, r_int, hauteur, mat, segments=24, axe="Z"):
         """Tube épais (cerclage, collerette) : faces extérieure, intérieure, dessus, dessous."""
         bm = bmesh.new()
         anneaux = []
@@ -161,7 +162,20 @@ class Objet:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.normal_update()
         self._uv_boite(bm, 0)
-        self._fusion(bm, mat, Matrix.Translation(Vector(centre)))
+        r = {"Z": Matrix.Identity(4), "X": Matrix.Rotation(math.pi / 2, 4, "Y"),
+             "Y": Matrix.Rotation(math.pi / 2, 4, "X")}[axe]
+        self._fusion(bm, mat, Matrix.Translation(Vector(centre)) @ r)
+
+    def plan(self, coins, uvs, mat):
+        """Quadrilatère texturé en entier (UV données, ex. une photo) : coins dans le sens trigonométrique
+        vus du côté visible."""
+        bm = bmesh.new()
+        f = bm.faces.new([bm.verts.new(c) for c in coins])
+        uv = bm.loops.layers.uv.verify()
+        for l, t in zip(f.loops, uvs):
+            l[uv].uv = t
+        bm.normal_update()
+        self._fusion(bm, mat, Matrix.Identity(4))
 
     def tonneau(self, hauteur, r_bout, r_ventre, douelles, mat):
         """Douelles séparées (petit décalage de rayon et de fil) sur un profil bombé."""
@@ -1308,7 +1322,448 @@ def flaque_c():
 OBJETS_LOT6 = [relief_lointain, flaque_a, flaque_b, flaque_c]
 
 
-OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6
+# --- Lot 7 : M02, l'étagère à cadrans du baraquement 6 et la Taupinière -------
+# Chaque objet repart d'une graine à lui : on peut le refaire seul (--seulement) sans rien changer aux autres.
+# Les grandes pièces de la base (réduit, escalier, salle) sont posées au centre du baraquement 6
+# (Godot (-16, 0, 2)) : on les décrit en coordonnées Godot relatives à ce centre, converties par _g().
+
+HAUTEURS_CADRANS = (1.60, 1.28, 0.96)
+PLAQUE = 0.0235  # face avant du cadran (Blender : -y)
+
+
+def _g(x, y, z):
+    """Point Godot (x, y en haut, z vers le sud) -> Blender (x, -z, y)."""
+    return (x, -z, y)
+
+
+def _gboite(o, x0, x1, y0, y1, z0, z1, mat, biseau=0.004):
+    """Boîte donnée par ses bornes dans le repère Godot."""
+    o.boite(_g((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, z1 - z0, y1 - y0), mat, biseau)
+
+
+def _gpoutre(o, a, b, ep, mat, biseau=0.006):
+    """Pièce de section carrée d'un point Godot à l'autre (dans un plan vertical x = cte ou z = cte)."""
+    pa, pb = Vector(_g(*a)), Vector(_g(*b))
+    d = pb - pa
+    c = (pa + pb) / 2
+    if abs(d.x) < 1e-6:
+        o.boite(c, (ep, d.length, ep), mat, biseau, rot=(math.atan2(d.z, d.y), 0, 0))
+    else:
+        o.boite(c, (d.length, ep, ep), mat, biseau, rot=(0, math.atan2(-d.z, d.x), 0))
+
+
+def _piece(o, c, a, u, v, w, h, phi=0.0, ep=0.003, mat="fonte"):
+    """Pièce d'emblème en relief sur la face d'un cadran : rectangle w x h (u à droite, v en haut),
+    l'emblème entier étant tourné de a (sens trigonométrique vu de face) autour de son centre c."""
+    ca, sa = math.cos(a), math.sin(a)
+    x = c[0] + u * ca - v * sa
+    z = c[1] + u * sa + v * ca
+    o.boite((x, -PLAQUE - ep / 2, z), (w, ep, h), mat, 0.0, rot=(0, -(a + phi), 0))
+
+
+def _rond(o, c, a, u, v, r_ext, r_int, ep=0.003, segments=16, mat="fonte"):
+    ca, sa = math.cos(a), math.sin(a)
+    p = (c[0] + u * ca - v * sa, -PLAQUE - ep / 2, c[1] + u * sa + v * ca)
+    if r_int > 0:
+        o.anneau(p, r_ext, r_int, ep, mat, segments, axe="Y")
+    else:
+        o.cylindre(p, r_ext, ep, mat, segments, axe="Y")
+
+
+S = 1.1  # taille des emblèmes
+
+
+def _tasse(o, c, a):
+    _piece(o, c, a, -0.002 * S, 0.003 * S, 0.019 * S, 0.008 * S, ep=0.0030)
+    _piece(o, c, a, -0.002 * S, -0.004 * S, 0.016 * S, 0.008 * S, ep=0.0028)
+    _piece(o, c, a, -0.002 * S, 0.0075 * S, 0.021 * S, 0.002 * S, ep=0.0034)
+    _rond(o, c, a, 0.0105 * S, 0.0005 * S, 0.0056 * S, 0.0032 * S, ep=0.0025)
+    _piece(o, c, a, -0.001 * S, -0.0095 * S, 0.03 * S, 0.0025 * S, ep=0.0032)
+    _piece(o, c, a, -0.0045 * S, 0.0125 * S, 0.0018 * S, 0.006 * S, phi=0.35, ep=0.0026)
+    _piece(o, c, a, 0.0015 * S, 0.0135 * S, 0.0018 * S, 0.006 * S, phi=-0.35, ep=0.0026)
+
+
+def _plume(o, c, a):
+    phi = -0.5
+    dx, dz = -math.sin(phi), math.cos(phi)
+    for i, (t, w) in enumerate([(-0.006, 0.006), (-0.0025, 0.0085), (0.001, 0.0095), (0.0045, 0.0095),
+                                (0.008, 0.0085), (0.0115, 0.0065), (0.015, 0.0035)]):
+        _piece(o, c, a, t * dx * S, t * dz * S, w * S, 0.004 * S, phi=phi, ep=0.0026 + 0.0002 * (i % 2))
+    _piece(o, c, a, 0.0, 0.0, 0.0012 * S, 0.032 * S, phi=phi, ep=0.0034)
+    _piece(o, c, a, -0.0165 * dx * S, -0.0165 * dz * S, 0.0022 * S, 0.004 * S, phi=phi, ep=0.0032)
+
+
+def _cle(o, c, a):
+    _rond(o, c, a, 0.0, 0.0085 * S, 0.0065 * S, 0.0036 * S, ep=0.0030)
+    _piece(o, c, a, 0.0, -0.0065 * S, 0.0028 * S, 0.018 * S, ep=0.0026)
+    _piece(o, c, a, 0.0036 * S, -0.0128 * S, 0.0055 * S, 0.0028 * S, ep=0.0032)
+    _piece(o, c, a, 0.0031 * S, -0.0083 * S, 0.0042 * S, 0.0024 * S, ep=0.0032)
+
+
+def _roue(o, c, a):
+    _rond(o, c, a, 0.0, 0.0, 0.0125 * S, 0.0098 * S, ep=0.0030, segments=20)
+    _rond(o, c, a, 0.0, 0.0, 0.0032 * S, 0.0, ep=0.0034, segments=12)
+    for j in range(8):
+        b = j * math.pi / 4
+        _piece(o, c, a, -0.0066 * S * math.sin(b), 0.0066 * S * math.cos(b), 0.0014 * S, 0.0072 * S, phi=b, ep=0.0026)
+
+
+def cadran():
+    """Cadran de l'étagère (P02) : quatre emblèmes à 90° (tasse en haut, puis plume, clé, roue dans le sens
+    trigonométrique vu de face, ordre de PuzzleP02Cadrans.SYMBOLES). Origine au centre du dos."""
+    hasard.seed(701)
+    o = Objet("cadran")
+    R = 0.08
+    o.cylindre((0, -0.011, 0), R, 0.022, "bois_cire", 40, axe="Y")
+    o.cylindre((0, -PLAQUE + 0.001, 0), R - 0.006, 0.002, "papier", 40, axe="Y")
+    o.anneau((0, -PLAQUE, 0), R + 0.002, R - 0.007, 0.004, "fonte", 40, axe="Y")
+    o.cylindre((0, -PLAQUE - 0.0075, 0), 0.017, 0.015, "bois_sombre", 24, axe="Y")
+    o.cylindre((0, -PLAQUE - 0.016, 0), 0.011, 0.002, "fonte", 16, axe="Y")
+    for k, f in enumerate((_tasse, _plume, _cle, _roue)):
+        a = k * math.pi / 2
+        f(o, (-0.047 * math.sin(a), 0.047 * math.cos(a)), a)
+    for k in range(4):
+        _piece(o, (0, 0), math.pi / 4 + k * math.pi / 2, 0.0, 0.062, 0.0025, 0.007, ep=0.002)
+    for k in range(24):
+        a = k * 2 * math.pi / 24
+        o.boite((-(R + 0.001) * math.sin(a), -0.011, (R + 0.001) * math.cos(a)), (0.006, 0.018, 0.003), "bois_cire",
+                0.0, rot=(0, -a, 0))
+    return o
+
+
+def montant_cadrans():
+    """Montant vissé sur la face de l'étagère : platines des trois cadrans, index et chiffres I, II, III.
+    Origine au sol, au milieu du dos (posé contre la face avant du meuble)."""
+    hasard.seed(702)
+    o = Objet("montant_cadrans")
+    W, E, H0, H1 = 0.24, 0.03, 0.12, 2.16
+    o.boite((0, -E / 2, (H0 + H1) / 2), (W, E, H1 - H0), "bois_cire", 0.004)
+    for x in (-W / 2 + 0.014, W / 2 - 0.014):
+        o.boite((x, -E - 0.005, (H0 + H1) / 2), (0.016, 0.01, H1 - H0 - 0.16), "bois_sombre", 0.003)
+    o.boite((0, -E / 2 - 0.006, H1 - 0.035), (W + 0.02, E + 0.012, 0.07), "bois_sombre", 0.005)
+    o.boite((0, -E / 2 - 0.006, H0 + 0.045), (W + 0.02, E + 0.012, 0.09), "bois_sombre", 0.005)
+    for k, z in enumerate(HAUTEURS_CADRANS):
+        o.cylindre((0, -E - 0.002, z), 0.095, 0.004, "fonte", 32, axe="Y")
+        o.boite((0, -E - 0.0055, z + 0.093), (0.014, 0.003, 0.014), "fonte", 0.0, rot=(0, math.pi / 4, 0))
+        n = k + 1
+        zc = z + 0.128
+        for i in range(n):
+            o.boite(((i - (n - 1) / 2) * 0.009, -E - 0.0015, zc), (0.0035, 0.003, 0.024), "fonte", 0.0)
+        for dz in (-0.0135, 0.0135):
+            o.boite((0, -E - 0.0012, zc + dz), (n * 0.009 + 0.004, 0.0024, 0.003), "fonte", 0.0)
+    return o
+
+
+def ventilateur():
+    """Ventilateur de bureau des années 30… sans fil ni prise (indice CL_FAN)."""
+    hasard.seed(703)
+    o = Objet("ventilateur")
+    zc = 0.24
+    o.cylindre((0, 0, 0.0125), 0.085, 0.025, "metal_peint", 28)
+    o.cylindre((0, 0, 0.034), 0.06, 0.018, "metal_peint", 24, rayon_haut=0.04)
+    o.boite((0, -0.062, 0.03), (0.02, 0.014, 0.012), "fonte", 0.002)
+    o.cylindre((0, 0.01, 0.12), 0.011, 0.16, "fonte", 12)
+    o.boite((0, 0.01, 0.2), (0.07, 0.022, 0.012), "fonte", 0.003)
+    for x in (-0.034, 0.034):
+        o.boite((x, 0.01, zc - 0.018), (0.008, 0.02, 0.05), "fonte", 0.002)
+    o.cylindre((0, 0.02, zc), 0.05, 0.08, "metal_peint", 24, axe="Y")
+    o.cylindre((0, 0.07, zc), 0.044, 0.02, "metal_peint", 20, axe="Y")
+    o.cylindre((0, 0.085, zc), 0.008, 0.012, "fonte", 10, axe="Y")
+    o.cylindre((0, -0.03, zc), 0.016, 0.022, "fonte", 16, axe="Y")
+    for k in range(4):
+        b = k * math.pi / 2 + 0.4
+        o.boite((0.058 * math.cos(b), -0.038, zc + 0.058 * math.sin(b)), (0.078, 0.003, 0.046), "tole", 0.002,
+                rot=(0.35, -b, 0))
+    for r in (0.04, 0.075, 0.108):
+        o.anneau((0, -0.0645, zc), r + 0.0016, r - 0.0016, 0.003, "fonte", 32, axe="Y")
+    for k in range(12):
+        b = k * math.pi / 6
+        o.boite((0.074 * math.cos(b), -0.0645, zc + 0.074 * math.sin(b)), (0.07, 0.0025, 0.0025), "fonte", 0.0,
+                rot=(0, -b, 0))
+    o.anneau((0, -0.038, zc), 0.111, 0.107, 0.054, "fonte", 40, axe="Y")
+    for r in (0.06, 0.1):
+        o.anneau((0, -0.012, zc), r + 0.0015, r - 0.0015, 0.003, "fonte", 32, axe="Y")
+    for k in range(8):
+        b = k * math.pi / 4 + 0.2
+        o.boite((0.075 * math.cos(b), -0.0125, zc + 0.075 * math.sin(b)), (0.065, 0.0025, 0.0025), "fonte", 0.0,
+                rot=(0, -b, 0))
+    o.cylindre((0, -0.067, zc), 0.018, 0.004, "metal_peint", 16, axe="Y")
+    return o
+
+
+def cadre_photo():
+    """Photo de la cantine encadrée (indice CL_PHOTO). Origine au milieu du dos (accrochée au mur)."""
+    hasard.seed(704)
+    o = Objet("cadre_photo")
+    T, B, E, P = 0.30, 0.03, 0.022, 0.18
+    for z in (-(T - B) / 2, (T - B) / 2):
+        o.boite((0, -E / 2, z), (T, E, B), "bois_sombre", 0.004)
+    for x in (-(T - B) / 2, (T - B) / 2):
+        o.boite((x, -E / 2, 0), (B, E, T - 2 * B + 0.002), "bois_sombre", 0.004)
+    o.boite((0, -0.006, 0), (T - 2 * B + 0.004, 0.004, T - 2 * B + 0.004), "papier", 0.0)
+    y = -0.0085
+    o.plan([(-P / 2, y, -P / 2), (P / 2, y, -P / 2), (P / 2, y, P / 2), (-P / 2, y, P / 2)],
+           [(0, 0), (1, 0), (1, 1), (0, 1)], "photo_cantine")
+    o.boite((0, -0.002, 0), (T - 0.01, 0.003, T - 0.01), "bois_brut", 0.0)
+    return o
+
+
+def carte_poeme():
+    """Carte punaisée sur l'étagère : le poème d'Enzo (texte posé dans Godot). Origine au milieu du dos."""
+    hasard.seed(705)
+    o = Objet("carte_poeme")
+    o.boite((0, -0.001, 0), (0.2, 0.002, 0.26), "papier", 0.0)
+    o.cylindre((0, -0.0035, 0.115), 0.0065, 0.003, "fonte", 12, axe="Y")
+    return o
+
+
+def _cloison(o, axe, a0, a1, f0, f1, h, porte=None):
+    """Cloison en lambris sur les deux faces (planches verticales), lisse haute et plinthes.
+    axe : 'x' (cloison le long de x, épaisseur en z de f0 à f1) ou 'z'. porte : (p0, p1, hauteur)."""
+    def planche(b0, b1, y0, y1, c0, c1):
+        if axe == "x":
+            _gboite(o, b0, b1, y0, y1, c0, c1, "lambris", 0.004)
+        else:
+            _gboite(o, c0, c1, y0, y1, b0, b1, "lambris", 0.004)
+
+    def morceaux(b0, b1, y0):
+        n = max(1, round((b1 - b0) / 0.11))
+        w = (b1 - b0) / n
+        for i in range(n):
+            for c0, c1 in ((f0, f0 + 0.018), (f1 - 0.018, f1)):
+                planche(b0 + i * w, b0 + (i + 1) * w, y0, h, c0, c1)
+
+    def bois(b0, b1, y0, y1, c0, c1, mat="bois_sombre"):
+        if axe == "x":
+            _gboite(o, b0, b1, y0, y1, c0, c1, mat, 0.004)
+        else:
+            _gboite(o, c0, c1, y0, y1, b0, b1, mat, 0.004)
+
+    if porte:
+        p0, p1, hp = porte
+        segments = [(a0, p0), (p1, a1)]
+        morceaux(p0, p1, hp)
+        bois(p0, p1, hp, hp + 0.02, f0 + 0.002, f1 - 0.002)
+        bois(p0 - 0.02, p0, 0, hp, f0 + 0.002, f1 - 0.002)
+        bois(p1, p1 + 0.02, 0, hp, f0 + 0.002, f1 - 0.002)
+    else:
+        segments = [(a0, a1)]
+    for b0, b1 in segments:
+        morceaux(b0, b1, 0.0)
+        bois(b0, b1, 0.0, 0.1, f0 - 0.012, f0)
+        bois(b0, b1, 0.0, 0.1, f1, f1 + 0.012)
+    bois(a0, a1, h, h + 0.04, f0 - 0.01, f1 + 0.01)
+
+
+def reduit_taupiniere():
+    """Réduit du coin sud-ouest du baraquement 6 : cloisons en lambris, ouverture fermée par l'étagère
+    pivotante, chambranles côté chambrée, garde-corps le long de la trémie de l'escalier."""
+    hasard.seed(706)
+    o = Objet("reduit_taupiniere")
+    H = 2.96
+    _cloison(o, "x", -7.75, -5.40, -0.86, -0.78, H)
+    _cloison(o, "z", -0.78, 3.25, -5.48, -5.40, H, porte=(-0.60, 0.92, 2.22))
+    # Chambranles côté chambrée (cachent le jeu au bout de l'étagère fermée).
+    _gboite(o, -5.40, -5.375, 0.0, 2.22, -0.75, -0.60, "bois_sombre", 0.005)
+    _gboite(o, -5.40, -5.375, 0.0, 2.22, 0.80, 0.95, "bois_sombre", 0.005)
+    _gboite(o, -5.40, -5.375, 2.22, 2.32, -0.75, 0.95, "bois_sombre", 0.005)
+    # Garde-corps le long de la trémie (x = -6.32).
+    for z in (1.0, 2.1, 3.2):
+        _gboite(o, -6.35, -6.29, 0.0, 0.95, z - 0.03, z + 0.03, "bois_sombre", 0.006)
+    _gboite(o, -6.36, -6.28, 0.95, 1.0, 0.97, 3.25, "bois_sombre", 0.008)
+    _gboite(o, -6.34, -6.30, 0.48, 0.53, 1.03, 3.17, "bois_sombre", 0.005)
+    return o
+
+
+def escalier_taupiniere():
+    """Escalier de la Taupinière : 16 marches et 17 contremarches de 20 cm (giron 23 cm), du plancher du
+    baraquement 6 (y = 0) au sol de la base (y = -3,4), habillages, sablière sous le mur sud, plafond
+    du couloir et linteau de l'entrée de la salle."""
+    hasard.seed(707)
+    o = Objet("escalier_taupiniere")
+    X0, X1 = -7.62, -6.38
+    Z0, RUN, RISE, N = 0.95, 0.23, 0.2, 16
+    for k in range(1, N + 1):
+        za = Z0 + RUN * (k - 1)
+        _gboite(o, X0 + 0.04, X1 - 0.04, -RISE * k - 0.035, -RISE * k, za, za + RUN + 0.02, "bois_sombre", 0.006)
+    for k in range(1, N + 2):
+        za = Z0 + RUN * (k - 1)
+        haut = -RISE * (k - 1) - (0.035 if k > 1 else 0.0)
+        _gboite(o, X0 + 0.04, X1 - 0.04, -RISE * k, haut, za - 0.02, za, "bois_gris", 0.003)
+    # Limons le long de la ligne des nez de marche, coupés sous le palier.
+    za, ya = Z0 + RUN * 0.5, -RISE * 0.5
+    zb, yb = Z0 + RUN * (N + 1), -RISE * (N + 1)
+    alpha = math.atan2(ya - yb, zb - za)
+    nz, ny = math.sin(alpha), math.cos(alpha)
+    for xs in (X0 + 0.02, X1 - 0.02):
+        a = (xs, ya + 0.06 * ny - 0.14 * ny, za + 0.06 * nz - 0.14 * nz)
+        b = (xs, yb + 0.06 * ny - 0.14 * ny, zb + 0.06 * nz - 0.14 * nz)
+        pa, pb = Vector(_g(*a)), Vector(_g(*b))
+        d = pb - pa
+        o.boite((pa + pb) / 2, (0.04, d.length, 0.28), "bois_sombre", 0.006, rot=(math.atan2(d.z, d.y), 0, 0))
+    # Habillages en planches verticales, sans chanfrein : vus en enfilade, les rainures grésillent.
+    for xa, xb in ((-7.65, -7.62), (-6.38, -6.35)):
+        z = Z0
+        while z < 4.85:
+            w = min(0.2, 4.86 - z)
+            _gboite(o, xa, xb, -3.4, 0.02, z, z + w, "lambris", 0.0)
+            z += w
+    # Nez du palier, sablière sous le mur sud et planche de rive.
+    _gboite(o, -7.65, -6.35, -0.03, 0.025, 0.90, 0.97, "bois_sombre", 0.006)
+    _gboite(o, -7.65, -6.35, -0.08, 0.0, 3.25, 3.50, "bois_sombre", 0.008)
+    _gboite(o, -7.62, -6.38, -0.23, -0.08, 3.48, 3.51, "lambris", 0.004)
+    # Plafond du couloir sous la cour et ses deux poutres.
+    z = 3.5
+    while z < 4.85:
+        w = min(0.16, 4.86 - z)
+        _gboite(o, -7.62, -6.38, -0.23, -0.20, z, z + w, "bois_sombre", 0.004)
+        z += w
+    for zb_ in (3.9, 4.45):
+        _gboite(o, -7.62, -6.38, -0.35, -0.23, zb_ - 0.06, zb_ + 0.06, "bois_sombre", 0.008)
+    # Linteau de la salle (face nord, de -1,06 à -0,20).
+    y = -1.06
+    while y < -0.21:
+        h = min(0.18, -0.2 - y)
+        _gboite(o, -7.62, -6.38, y, y + h, 4.86, 4.885, "lambris", 0.004)
+        y += h
+    # Main courante côté ouest, 0,9 m au-dessus des nez de marche, et ses consoles.
+    pente = RISE / RUN
+    za, zb = Z0 + 0.25, Z0 + RUN * (N + 1) - 0.2
+    _gpoutre(o, (-7.56, 0.9 - pente * (za - Z0), za), (-7.56, 0.9 - pente * (zb - Z0), zb), 0.05, "bois_cire", 0.012)
+    for t in (0.15, 0.5, 0.85):
+        z = za + (zb - za) * t
+        _gboite(o, -7.62, -7.575, 0.9 - pente * (z - Z0) - 0.06, 0.9 - pente * (z - Z0) - 0.02, z - 0.015, z + 0.015,
+                "fonte", 0.003)
+    # Sol au pied de l'escalier.
+    _gboite(o, X0, X1, -3.43, -3.40, 4.63, 4.86, "bois_sombre", 0.004)
+    return o
+
+
+def salle_taupiniere():
+    """La salle de la Taupinière (10 x 6 m, 2,34 m sous plafond) : plancher, murs en lambris sur un fond
+    de terre, poteaux, poutres, jambes de force, lisses hautes et plafond en planches."""
+    hasard.seed(708)
+    o = Objet("salle_taupiniere")
+    X0, X1, Z0, Z1, Y0, Y1 = -7.65, 2.35, 4.86, 10.86, -3.4, -1.06
+    z = Z0
+    while z < Z1 - 0.01:
+        w = min(0.2, Z1 - z)
+        dy = hasard.uniform(-0.003, 0.0)
+        _gboite(o, X0, X1, Y0 - 0.03 + dy, Y0 + dy, z, z + w, "bois_sombre", 0.004)
+        z += w
+    _gboite(o, X0, X1, Y0 - 0.08, Y0 - 0.04, Z0, Z1, "terre", 0.0)
+
+    def mur(axe, a0, a1, f0, f1):
+        a = a0
+        while a < a1 - 0.01:
+            w = min(0.2, a1 - a)
+            if axe == "x":
+                _gboite(o, a, a + w, Y0, Y1, f0, f1, "lambris", 0.004)
+            else:
+                _gboite(o, f0, f1, Y0, Y1, a, a + w, "lambris", 0.004)
+            a += w
+
+    mur("x", -6.35, X1, Z0 - 0.025, Z0)
+    mur("x", X0, X1, Z1, Z1 + 0.025)
+    mur("z", Z0, Z1, X0 - 0.025, X0)
+    mur("z", Z0, Z1, X1, X1 + 0.025)
+    _gboite(o, -6.35, X1, Y0, Y1, Z0 - 0.07, Z0 - 0.04, "terre", 0.0)
+    _gboite(o, X0, X1, Y0, Y1, Z1 + 0.04, Z1 + 0.07, "terre", 0.0)
+    _gboite(o, X0 - 0.07, X0 - 0.04, Y0, Y1, Z0, Z1, "terre", 0.0)
+    _gboite(o, X1 + 0.04, X1 + 0.07, Y0, Y1, Z0, Z1, "terre", 0.0)
+    # Plafond (planches le long de x) et fond de terre au-dessus.
+    z = Z0
+    while z < Z1 - 0.01:
+        w = min(0.2, Z1 - z)
+        _gboite(o, X0, X1, Y1, Y1 + 0.03, z, z + w, "bois_sombre", 0.004)
+        z += w
+    _gboite(o, X0, X1, Y1 + 0.04, Y1 + 0.07, Z0, Z1, "terre", 0.0)
+    # Lisses hautes nord et sud, poutres nord-sud, poteaux et jambes de force.
+    _gboite(o, -6.35, X1, Y1 - 0.14, Y1, Z0, Z0 + 0.12, "bois_sombre", 0.008)
+    _gboite(o, X0, X1, Y1 - 0.14, Y1, Z1 - 0.12, Z1, "bois_sombre", 0.008)
+    for xp in (-5.65, -3.65, -1.65, 0.35):
+        _gboite(o, xp - 0.09, xp + 0.09, Y1 - 0.22, Y1, Z0, Z1, "bois_sombre", 0.01)
+        for za, zb, sens in ((Z0, Z0 + 0.16, 1), (Z1 - 0.16, Z1, -1)):
+            _gboite(o, xp - 0.08, xp + 0.08, Y0, Y1 - 0.14, za, zb, "bois_sombre", 0.01)
+            zp = zb if sens > 0 else za
+            _gpoutre(o, (xp, Y1 - 0.72, zp), (xp, Y1 - 0.22, zp + sens * 0.5), 0.1, "bois_sombre", 0.008)
+    for xp, zp in ((-6.27, Z0 + 0.08), (X1 - 0.08, Z0 + 0.08), (X0 + 0.08, Z1 - 0.08), (X1 - 0.08, Z1 - 0.08)):
+        _gboite(o, xp - 0.08, xp + 0.08, Y0, Y1 - 0.14, zp - 0.08, zp + 0.08, "bois_sombre", 0.01)
+    # Linteau au-dessus de l'entrée (couloir de l'escalier).
+    _gboite(o, -7.65, -6.35, Y1 - 0.16, Y1, Z0, Z0 + 0.16, "bois_sombre", 0.008)
+    return o
+
+
+def etabli():
+    """L'établi de Boulon : plateau épais, étau, panneau à outils, poste de radio en réparation."""
+    hasard.seed(709)
+    o = Objet("etabli")
+    L, P, H = 1.8, 0.7, 0.9
+    for i in range(3):
+        o.boite((0, -P / 2 + (i + 0.5) * P / 3, H - 0.03), (L, P / 3 - 0.004, 0.06), "bois_brut", 0.006)
+    for x in (-L / 2 + 0.07, L / 2 - 0.07):
+        for y in (-P / 2 + 0.07, P / 2 - 0.07):
+            o.boite((x, y, (H - 0.06) / 2), (0.08, 0.08, H - 0.06), "bois_brut", 0.008)
+        o.boite((x, 0, 0.15), (0.06, P - 0.14, 0.07), "bois_brut", 0.006)
+    for y in (-P / 2 + 0.07, P / 2 - 0.07):
+        o.boite((0, y, H - 0.12), (L - 0.14, 0.04, 0.1), "bois_brut", 0.006)
+    for i in range(4):
+        o.boite((0, -P / 2 + 0.12 + i * 0.13, 0.2), (L - 0.2, 0.12, 0.02), "bois_sombre", 0.003)
+    # Panneau à outils.
+    o.boite((0, P / 2 - 0.01, H + 0.45), (L, 0.02, 0.9), "bois_gris", 0.004)
+    o.boite((0, P / 2 - 0.03, H + 0.91), (L + 0.04, 0.06, 0.04), "bois_sombre", 0.005)
+    for x in (-L / 2 + 0.03, L / 2 - 0.03):
+        o.boite((x, P / 2 - 0.03, H + 0.45), (0.05, 0.05, 0.94), "bois_sombre", 0.005)
+    yf = P / 2 - 0.02
+    # Marteau, scie, clés, tournevis, pince.
+    o.boite((-0.7, yf - 0.012, H + 0.45), (0.022, 0.018, 0.3), "bois_cire", 0.004)
+    o.boite((-0.7, yf - 0.018, H + 0.61), (0.11, 0.03, 0.032), "fonte", 0.004)
+    o.boite((-0.42, yf - 0.006, H + 0.5), (0.13, 0.003, 0.42), "tole", 0.001, rot=(0, 0.06, 0))
+    o.boite((-0.42, yf - 0.014, H + 0.74), (0.12, 0.024, 0.1), "bois_cire", 0.008)
+    for i, lg in enumerate((0.16, 0.2, 0.24)):
+        x = -0.12 + i * 0.07
+        o.boite((x, yf - 0.006, H + 0.62 - lg / 2), (0.016, 0.006, lg), "fonte", 0.002)
+        o.anneau((x, yf - 0.006, H + 0.62), 0.016, 0.009, 0.006, "fonte", 12, axe="Y")
+    for i in range(4):
+        x = 0.16 + i * 0.05
+        o.cylindre((x, yf - 0.015, H + 0.64), 0.012, 0.1, "bois_cire", 10)
+        o.cylindre((x, yf - 0.015, H + 0.52), 0.003, 0.14, "fonte", 6)
+    for s_ in (-1, 1):
+        o.boite((0.5, yf - 0.008, H + 0.55), (0.012, 0.008, 0.2), "fonte", 0.002, rot=(0, s_ * 0.12, 0))
+    o.anneau((0.72, yf - 0.03, H + 0.55), 0.09, 0.07, 0.05, "fonte", 20, axe="Y")
+    # Étau à l'avant gauche.
+    o.boite((-0.72, -P / 2 + 0.06, H + 0.03), (0.12, 0.16, 0.06), "fonte", 0.006)
+    o.boite((-0.72, -P / 2 + 0.01, H + 0.09), (0.14, 0.035, 0.08), "fonte", 0.006)
+    o.boite((-0.72, -P / 2 + 0.09, H + 0.09), (0.14, 0.035, 0.08), "fonte", 0.006)
+    o.cylindre((-0.72, -P / 2 - 0.04, H + 0.08), 0.008, 0.14, "fonte", 8, axe="Y")
+    o.cylindre((-0.72, -P / 2 - 0.1, H + 0.08), 0.005, 0.16, "fonte", 8, axe="X")
+    # Poste de radio ouvert, lampes, boutons, haut-parleur.
+    o.boite((0.1, 0.02, H + 0.01), (0.38, 0.24, 0.02), "metal_peint", 0.003)
+    o.boite((0.1, 0.13, H + 0.11), (0.38, 0.02, 0.2), "metal_peint", 0.003)
+    o.boite((0.1, -0.09, H + 0.06), (0.38, 0.02, 0.1), "metal_peint", 0.003)
+    for i, (x, y) in enumerate(((-0.02, 0.04), (0.06, 0.06), (0.14, 0.03), (0.22, 0.07))):
+        o.cylindre((x, y, H + 0.065), 0.016, 0.09, "verre", 10)
+        o.cylindre((x, y, H + 0.03), 0.019, 0.02, "fonte", 10)
+    for x in (-0.03, 0.1, 0.23):
+        o.cylindre((x, -0.104, H + 0.06), 0.014, 0.014, "bois_sombre", 12, axe="Y")
+    o.cylindre((0.38, 0.0, H + 0.05), 0.06, 0.1, "toile", 16, axe="Y")
+    # Boîte de vis, fer à souder, rouleau de fil, chiffon.
+    o.boite((0.6, -0.12, H + 0.025), (0.14, 0.09, 0.05), "tole", 0.003)
+    o.cylindre((0.45, -0.22, H + 0.012), 0.009, 0.22, "fonte", 8, axe="X")
+    o.cylindre((0.6, -0.22, H + 0.014), 0.012, 0.1, "bois_cire", 10, axe="X")
+    o.anneau((-0.35, -0.05, H + 0.02), 0.06, 0.035, 0.04, "fonte", 16)
+    o.boite((-0.5, -0.18, H + 0.008), (0.18, 0.14, 0.016), "linge", 0.006, rot=(0, 0, 0.4))
+    # Caisse et bidon sous l'établi.
+    o.boite((-0.45, 0.0, 0.33), (0.4, 0.3, 0.24), "bois_brut", 0.006)
+    o.cylindre((0.45, 0.05, 0.36), 0.11, 0.3, "tole", 16)
+    return o
+
+
+OBJETS_LOT7 = [cadran, montant_cadrans, ventilateur, cadre_photo, carte_poeme, reduit_taupiniere, escalier_taupiniere,
+               salle_taupiniere, etabli]
+
+
+OBJETS = [lit_superpose, casier, caisse, tonneau, table, banc, poele, comptoir, etagere, paquetage, bureau, classeur] + OBJETS_LOT2 + OBJETS_LOT3 + OBJETS_LOT4 + OBJETS_LOT5 + OBJETS_LOT6 + OBJETS_LOT7
 
 
 def main():
@@ -1320,7 +1775,11 @@ def main():
     coll = bpy.context.scene.collection
     bilan = []
     x = 0.0
+    # --seulement cadran,ventilateur : ne refait que ces objets (fonctions nommées : lots 1, 2, 4, 6 et 7).
+    seulement = [n for n in (a("--seulement") or "").split(",") if n]
     for f in OBJETS:
+        if seulement and f.__name__ not in seulement:
+            continue
         ob = f().finir(coll)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
         dims = ob.dimensions

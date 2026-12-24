@@ -11,8 +11,10 @@ static func entrees(etat: EtatJeu, donnees: DonneesJeu) -> Array[Dictionary]:
 	return liste
 
 
-static func texte(etat: EtatJeu, donnees: DonneesJeu) -> String:
+static func texte(etat: EtatJeu, donnees: DonneesJeu, objectif := "") -> String:
 	var lignes: Array[String] = ["[b]Carnet[/b]", ""]
+	if objectif != "":
+		lignes.append_array(["[i]Objectif : " + objectif + "[/i]", ""])
 	var liste := entrees(etat, donnees)
 	if liste.is_empty():
 		lignes.append("Aucun indice pour l'instant.")

@@ -1,5 +1,5 @@
 extends GutTest
-## Greybox du camp (C01) : identifiants stables, indices M01, portes franchissables.
+## Greybox du camp (C01) : identifiants stables, indices M01 et M02, portes franchissables.
 
 const CAMP := "res://scenes/camp/camp_c01.tscn"
 var camp: Node3D
@@ -27,18 +27,20 @@ func _interactifs(n: Node, liste: Array) -> void:
 
 
 func test_secteurs_du_chapitre_1() -> void:
-	for id in ["camp_arrival", "camp_store", "barracks_06", "spawn_arrival", "spawn_barracks_06"]:
+	for id in ["camp_arrival", "camp_store", "barracks_06", "base_common", "spawn_arrival", "spawn_barracks_06",
+			"safe_spawn_base"]:
 		assert_not_null(camp.find_child(id, true, false), id)
 
 
 func test_entites_stables_presentes() -> void:
 	for id in ["npc_kranz", "npc_enzo", "npc_storekeeper", "npc_olek", "npc_ada", "npc_pappel",
 			"notice_assignment", "registry_equipment", "crate_P3", "counter_form",
-			"bed_6_1", "bed_6_2", "bed_6_3", "locker_K12", "cabinet_pivot", "bench_wait"]:
+			"bed_6_1", "bed_6_2", "bed_6_3", "locker_K12", "cabinet_pivot", "poem_enzo", "photo_canteen",
+			"bench_wait", "npc_boulon"]:
 		assert_not_null(camp.find_child(id, true, false), id)
 
 
-func test_les_trois_indices_m01_sont_dans_le_camp() -> void:
+func test_les_indices_de_m01_et_m02_sont_dans_le_camp() -> void:
 	var liste := []
 	_interactifs(camp, liste)
 	var indices := []
@@ -50,7 +52,7 @@ func test_les_trois_indices_m01_sont_dans_le_camp() -> void:
 			assert_true(Jeu.donnees.a_indice(o.id_indice), o.id_indice)
 			indices.append(o.id_indice)
 	indices.sort()
-	assert_eq(indices, ["CL_BED", "CL_LOCKER", "CL_PACK"])
+	assert_eq(indices, ["CL_BED", "CL_FAN", "CL_LOCKER", "CL_PACK", "CL_PHOTO", "CL_POEM", "CL_SHELF"])
 
 
 func test_joueur_apparait_a_l_arrivee_et_tient_debout() -> void:

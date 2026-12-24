@@ -1,5 +1,5 @@
 {
-	"_note": "Dialogues de M01 (docs/conception/06_Chapitre_01_implementation.md, S01 à S05). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Fin du dialogue : pas de suivant ni de choix.",
+	"_note": "Dialogues de M01 et M02 (docs/conception/06_Chapitre_01_implementation.md, S01 à S08). Une ligne : locuteur, texte, puis « suivant » (id de ligne) ou « choix » (texte + suivant). « effets » s'applique quand la ligne s'affiche. Fin du dialogue : pas de suivant ni de choix.",
 	"kranz_accueil": {
 		"debut": "l1",
 		"lignes": {
@@ -111,6 +111,95 @@
 		"debut": "l1",
 		"lignes": {
 			"l1": {"locuteur": "Ada", "texte": "L'architecture est calme aujourd'hui. Profitez-en."}
+		}
+	},
+	"olek_m02": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Regardez cette pièce comme une carte. Trois choses ne sont pas à leur place.", "choix": [
+				{"texte": "Une carte ? Ce n'est qu'un baraquement.", "suivant": "l2a"},
+				{"texte": "Et si je les trouve ?", "suivant": "l2b"}
+			]},
+			"l2a": {"locuteur": "Olek", "texte": "Sur une bonne carte, chaque chose est à sa place. Ici, presque chaque chose.", "suivant": "l3"},
+			"l2b": {"locuteur": "Olek", "texte": "Alors vous saurez où vous mettez les pieds. Littéralement.", "suivant": "l3"},
+			"l3": {"locuteur": "Olek", "texte": "Prenez votre temps. C'est la seule chose qu'on ne rationne pas ici.", "effets": {"drapeaux": ["M02_lancee"], "valeurs": {"mission_active": "M02"}}}
+		}
+	},
+	"olek_aide_1": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Alors, cette carte ?", "choix": [
+				{"texte": "Un indice, s'il vous plaît.", "suivant": "aide"},
+				{"texte": "Je cherche encore."}
+			]},
+			"aide": {"locuteur": "Olek", "texte": "Le poème d'Enzo parle de trois moments de la journée. L'étagère a trois cadrans. Le hasard fait mal les choses, pas à ce point.", "effets": {"ajouter": {"aide_P02": 1}}}
+		}
+	},
+	"olek_aide_2": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Toujours en train de lire la carte ?", "choix": [
+				{"texte": "Un autre indice ?", "suivant": "aide"},
+				{"texte": "Je cherche encore."}
+			]},
+			"aide": {"locuteur": "Olek", "texte": "Regardez la photo de la cantine. Et ce ventilateur : une roue qui ne tourne jamais ne sert à rien.", "effets": {"ajouter": {"aide_P02": 1}}}
+		}
+	},
+	"olek_aide_3": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Vous voulez la réponse ? Vraiment ?", "choix": [
+				{"texte": "Oui, donnez-moi la solution.", "suivant": "solution"},
+				{"texte": "Non, je veux trouver seul.", "suivant": "seul"}
+			]},
+			"solution": {"locuteur": "Olek", "texte": "Cadran I : la tasse. Cadran II : la plume. Cadran III : la clé. Puis poussez l'étagère. Doucement, elle grince.", "effets": {"ajouter": {"aide_P02": 1}}},
+			"seul": {"locuteur": "Olek", "texte": "Bien. À votre place, moi aussi, je voudrais trouver seul."}
+		}
+	},
+	"olek_m02_ouverte": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Olek", "texte": "Descendez. Et ne faites pas cette tête en bas : Boulon est susceptible."}
+		}
+	},
+	"enzo_poeme": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Enzo", "texte": "Vous avez lu mon poème ?", "choix": [
+				{"texte": "C'était... un poème ?", "suivant": "l2"},
+				{"texte": "Très émouvant.", "suivant": "l2"}
+			]},
+			"l2": {"locuteur": "Enzo", "texte": "C'est de la poésie clandestine. La pire sorte de poésie."}
+		}
+	},
+	"ada_m02": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "Olek vous a parlé de sa carte ? Ne me regardez pas, je ne suis pas dessus."}
+		}
+	},
+	"ada_m02_ouverte": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Ada", "texte": "En bas, faites comme chez vous. Mais pas trop."}
+		}
+	},
+	"boulon_m02": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Boulon", "texte": "Bienvenue dans mon atelier !", "choix": [
+				{"texte": "Un atelier, sous un baraquement ?", "suivant": "l2a"},
+				{"texte": "C'est vous qui avez fabriqué l'étagère ?", "suivant": "l2b"}
+			]},
+			"l2a": {"locuteur": "Boulon", "texte": "Sous un baraquement, personne ne vient vous déranger. Et c'est insonorisé.", "suivant": "l3"},
+			"l2b": {"locuteur": "Boulon", "texte": "L'étagère, les cadrans et le déclic. Le grincement, c'est un supplément gratuit.", "suivant": "l3"},
+			"l3": {"locuteur": "Boulon", "texte": "Marcel Leduc, dit Boulon. Faites comme chez vous, mais ne touchez à rien qui fume. Moi, je retourne à mes pièces détachées.", "effets": {"drapeaux": ["parle_boulon_M02"]}}
+		}
+	},
+	"boulon_apres": {
+		"debut": "l1",
+		"lignes": {
+			"l1": {"locuteur": "Boulon", "texte": "Si vous entendez un cliquetis, ce n'est rien. Si vous n'entendez plus rien, là, c'est grave."}
 		}
 	}
 }

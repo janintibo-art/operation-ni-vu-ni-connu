@@ -19,6 +19,8 @@ const SCENES := {
 	"menu": "res://scenes/menu_principal.tscn",
 }
 
+## Drapeaux d'une partie où M01 est terminée (vues de M02).
+const M01_FINIE := ["M01_lancee", "assignment_valid", "entree_B6", "paquetage_range", "parle_olek_M01", "parle_ada_M01", "M01_done"]
 const VUES := {
 	"camp": [
 		{"nom": "01_arrivee", "pos": Vector3(0, 0, 26), "lacet": 0.0, "tangage": 0.0},
@@ -27,7 +29,7 @@ const VUES := {
 		{"nom": "04_cour", "pos": Vector3(2, 0, 14), "lacet": 20.0, "tangage": 0.0, "sans_aide": true},
 		{"nom": "05_magasin_registre", "pos": Vector3(14.3, 0, 10.6), "lacet": -90.0, "tangage": -25.0, "sans_aide": true, "interagir": true},
 		{"nom": "06_baraquement_6", "pos": Vector3(-10, 0, 2), "lacet": 90.0, "tangage": -5.0, "sans_aide": true},
-		{"nom": "07_casier_K12", "pos": Vector3(-21.8, 0, 2.6), "lacet": 90.0, "tangage": -8.0, "sans_aide": true, "interagir": true},
+		{"nom": "07_casier_K12", "pos": Vector3(-21.8, 0, 0.24), "lacet": 90.0, "tangage": -8.0, "sans_aide": true, "interagir": true},
 		{"nom": "08_porte_fermee", "pos": Vector3(-5.5, 0, -10), "lacet": 90.0, "tangage": 0.0, "sans_aide": true},
 		{"nom": "09_kranz_de_pres", "pos": Vector3(-8.2, 0, 21.2), "lacet": 95.0, "tangage": -4.0, "sans_aide": true},
 		{"nom": "10_carnet", "pos": Vector3(-10, 0, 2), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "indices": ["CL_BED"], "carnet": true},
@@ -50,7 +52,7 @@ const VUES := {
 		{"nom": "27_objets_affichage_cour", "objets": [Vector3(-22, 0, 34), ["tableau_affectation", "plan_camp", "panneau_avis", "puits", "abreuvoir", "lampadaire"]], "vol": Vector3(-14.3, 2.0, 40.6), "vol_rot": Vector3(-10, 0, 0)},
 		{"nom": "28_objets_divers", "objets": [Vector3(-24, 0, 40), ["armoire_rayonnages", "tas_de_bois", "petit_tas_de_bois", "corde_a_linge", "registre", "gamelle", "tampon"]], "vol": Vector3(-16.0, 1.9, 46.2), "vol_rot": Vector3(-10, 0, 0)},
 		{"nom": "29_cour_puits_mat", "pos": Vector3(-0.5, 0, 10.5), "lacet": 30.0, "tangage": 2.0, "sans_aide": true},
-		{"nom": "30_meuble_rayonnages", "pos": Vector3(-20.6, 0, 3.2), "lacet": 115.0, "tangage": -10.0, "sans_aide": true},
+		{"nom": "30_meuble_rayonnages", "pos": Vector3(-19.3, 0, 2.3), "lacet": 98.0, "tangage": -6.0, "sans_aide": true},
 		{"nom": "31_facade_baraquement", "pos": Vector3(-4, 0, -3), "lacet": 125.0, "tangage": 4.0, "sans_aide": true},
 		{"nom": "32_mirador_cloture", "pos": Vector3(-24, 0, -20), "lacet": 45.0, "tangage": 12.0, "sans_aide": true},
 		{"nom": "33_portail", "pos": Vector3(0.5, 0, 21.5), "lacet": 180.0, "tangage": 6.0, "sans_aide": true},
@@ -70,6 +72,16 @@ const VUES := {
 		{"nom": "50_magasinier_de_pres", "vol": Vector3(0.55, 1.56, 32.25), "vol_rot": Vector3(-2, 0, 0)},
 		{"nom": "51_enzo_dans_le_camp", "pos": Vector3(4.0, 0, 20.5), "lacet": -66.0, "tangage": -3.0, "sans_aide": true},
 		{"nom": "52_magasinier_au_comptoir", "pos": Vector3(14.2, 0, 10.4), "lacet": -95.0, "tangage": -4.0, "sans_aide": true},
+		{"nom": "61_m02_olek", "pos": Vector3(-10.3, 0, 1.0), "lacet": 63.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M01_FINIE, "parler": "npc_olek"},
+		{"nom": "62_m02_etagere_cadrans", "pos": Vector3(-20.2, 0, 2.2), "lacet": 105.0, "tangage": -8.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee"]},
+		{"nom": "63_m02_cadrans_de_pres", "pos": Vector3(-20.75, 0, 1.52), "lacet": 90.0, "tangage": -24.0, "sans_aide": true, "interagir": true},
+		{"nom": "64_m02_photo_cantine", "pos": Vector3(-8.9, 0, 0.2), "lacet": -90.0, "tangage": -3.0, "sans_aide": true, "interagir": true},
+		{"nom": "65_m02_ventilateur", "pos": Vector3(-12.0, 0, 3.4), "lacet": 15.0, "tangage": -20.0, "sans_aide": true, "interagir": true},
+		{"nom": "66_m02_etagere_ouverte", "pos": Vector3(-18.2, 0, 2.0), "lacet": 104.0, "tangage": -12.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open"]},
+		{"nom": "67_m02_escalier", "pos": Vector3(-23.0, 0, 2.3), "lacet": 180.0, "tangage": -38.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open"]},
+		{"nom": "68_m02_taupiniere", "pos": Vector3(-21.6, -3.4, 8.3), "lacet": -120.0, "tangage": -2.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open", "entree_base"]},
+		{"nom": "69_m02_boulon", "pos": Vector3(-19.6, -3.4, 10.4), "lacet": -140.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee", "base_open", "entree_base"], "parler": "npc_boulon"},
+		{"nom": "70_m02_carnet", "pos": Vector3(-10, 0, 2), "lacet": 90.0, "tangage": -5.0, "sans_aide": true, "drapeaux": M01_FINIE + ["M02_lancee"], "indices": ["CL_SHELF", "CL_POEM", "CL_FAN", "CL_PHOTO"], "carnet": true},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
 	],
 	"salle_test": [
@@ -134,6 +146,8 @@ func _lancer() -> void:
 			scene.get_node("Interface/Aide").visible = not vue.get("sans_aide", false)
 		for i in 3:
 			await physics_frame
+		# Pas de notification laissée par la vue précédente.
+		scene.afficher_notification("")
 		joueur.mettre_a_jour_cible()
 		if vue.get("interagir", false) and joueur.cible != null:
 			jeu.interagir_avec(joueur.cible)
@@ -144,6 +158,8 @@ func _lancer() -> void:
 			jeu.sauvegarde_active = false
 			for d in vue.get("drapeaux", []):
 				jeu.etat.definir_drapeau(d)
+			# Le décor qui dépend de l'état (étagère pivotante, cadrans) se remet à jour.
+			jeu.etat_remplace.emit()
 			jeu.objectif_change.emit(jeu.objectif())
 		if vue.has("parler"):
 			jeu.parler(vue.parler)

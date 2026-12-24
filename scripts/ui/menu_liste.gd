@@ -8,6 +8,8 @@ signal change
 ## Une valeur de réglage a changé (à enregistrer et appliquer).
 signal reglage_change
 
+const TITRE_POINT_SUR := "Revenir au dernier point sûr ? Vous y serez ramené tout de suite."
+
 var titre := ""
 var entrees: Array[Dictionary] = []
 var selection := 0
@@ -88,6 +90,15 @@ static func principal(partie_en_cours: String) -> MenuListe:
 	return m
 
 
+## Cahier C01 : on peut toujours revenir du souterrain, même si le meuble est fermé ; avec confirmation.
+static func confirmer_point_sur() -> MenuListe:
+	var m := MenuListe.new()
+	m.titre = TITRE_POINT_SUR
+	m.ajouter("rester", "Non, rester ici")
+	m.ajouter("aller_point_sur", "Oui, y retourner")
+	return m
+
+
 static func confirmer_nouvelle() -> MenuListe:
 	var m := MenuListe.new()
 	m.titre = "Recommencer ? La partie en cours sera effacée."
@@ -101,6 +112,7 @@ static func pause() -> MenuListe:
 	m.titre = "Pause"
 	m.ajouter("reprendre", "Reprendre")
 	m.ajouter("carnet", "Carnet")
+	m.ajouter("point_sur", "Revenir au dernier point sûr")
 	m.ajouter("options", "Options")
 	m.ajouter("menu", "Sauvegarder et revenir au menu")
 	m.ajouter("quitter", "Sauvegarder et quitter le jeu")

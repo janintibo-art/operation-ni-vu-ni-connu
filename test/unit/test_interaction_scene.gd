@@ -42,3 +42,9 @@ func test_examiner_note_l_indice_et_le_carnet() -> void:
 	racine.basculer_carnet()
 	assert_true(racine.get_node("Interface/Carnet").visible)
 	assert_string_contains(racine.get_node("Interface/Carnet/Texte").text, "lit 6-2")
+	# Le carnet reprend l'objectif : le bandeau et la notification, qu'il recouvrirait, s'effacent.
+	assert_string_contains(racine.get_node("Interface/Carnet/Texte").text, "Objectif : " + Jeu.objectif())
+	assert_false(racine.get_node("Interface/Objectif").visible)
+	assert_eq(racine.get_node("Interface/Notification").text, "")
+	racine.basculer_carnet()
+	assert_true(racine.get_node("Interface/Objectif").visible)

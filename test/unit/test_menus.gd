@@ -76,6 +76,33 @@ func test_pause_dans_le_camp() -> void:
 	assert_false(camp.menu.ouvert)
 
 
+## Cahier C01 : depuis le souterrain, on revient au dernier point sûr même meuble fermé, après confirmation.
+func test_revenir_au_dernier_point_sur() -> void:
+	Jeu.nouvelle_partie()
+	Jeu.sauvegarde_active = false
+	Jeu.etat.point_sur = QueteM02.POINT_BASE
+	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
+	add_child_autofree(camp)
+	await get_tree().process_frame
+	var base: Node3D = camp.find_child("safe_spawn_base", true, false)
+	var b6: Node3D = camp.find_child("spawn_barracks_06", true, false)
+	camp.joueur.global_position = Vector3(-18.0, 0.1, 9.0)
+	Jeu.checkpoint("CP02A", QueteM02.POINT_B6)
+	camp.ouvrir_pause()
+	camp._sur_choix_menu("point_sur")
+	assert_eq(camp.menu.liste.titre, MenuListe.TITRE_POINT_SUR, "confirmation demandée")
+	camp._sur_choix_menu("rester")
+	assert_eq(camp.menu.liste.titre, "Pause", "« Non » ramène à la pause sans bouger")
+	assert_almost_eq(camp.joueur.global_position.z, 9.0, 0.01)
+	camp._sur_choix_menu("point_sur")
+	camp._sur_choix_menu("aller_point_sur")
+	assert_false(get_tree().paused)
+	assert_almost_eq(camp.joueur.global_position.distance_to(b6.global_position), 0.0, 0.01, "au dernier point sûr")
+	assert_almost_eq(camp.joueur._lacet, b6.global_rotation.y, 0.001, "le regard suit l'orientation du point")
+	assert_gt(b6.global_position.distance_to(base.global_position), 3.0)
+	Jeu.nouvelle_partie()
+
+
 func test_noms_des_pnj_masquables() -> void:
 	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
 	add_child_autofree(camp)

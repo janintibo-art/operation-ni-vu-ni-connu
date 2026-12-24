@@ -97,13 +97,31 @@ func test_tous_les_modeles_du_dossier() -> void:
 			continue
 		var id := f.get_basename()
 		var o: Node = load("res://assets/objets/" + f).instantiate()
-		var budget := 30000 if id.begins_with("coque_") else (15000 if id == "relief_lointain" else BUDGET_TRIANGLES)
+		# Les coques et la salle de la base sont des pièces entières, pas des objets.
+		var piece := id.begins_with("coque_") or id == "salle_taupiniere"
+		var budget := 30000 if piece else (15000 if id == "relief_lointain" else BUDGET_TRIANGLES)
 		var tris := _triangles(o)
 		assert_gt(tris, 0, id + " a des triangles")
 		assert_lt(tris, budget, "%s : %d triangles" % [id, tris])
 		o.free()
 		n += 1
 	assert_gt(n, 60, "%d modèles" % n)
+
+
+## Sans mipmaps, une texture vue de loin ou en biais grésille (habillages de l'escalier en v27).
+## Les fichiers .import créés par un import sans éditeur n'en ont pas : project.godot les active par défaut.
+func test_les_textures_des_objets_ont_des_mipmaps() -> void:
+	var n := 0
+	for f in DirAccess.get_files_at("res://assets/objets/textures"):
+		if not f.ends_with(".import"):
+			continue
+		var c := ConfigFile.new()
+		assert_eq(c.load("res://assets/objets/textures/" + f), OK, f)
+		assert_true(c.get_value("params", "mipmaps/generate", false), f + " a des mipmaps")
+		n += 1
+	assert_gt(n, 70, "%d textures" % n)
+	var defaut: Dictionary = ProjectSettings.get_setting("importer_defaults/texture", {})
+	assert_true(defaut.get("mipmaps/generate", false), "nouvelles textures : mipmaps par défaut")
 
 
 func test_le_camp_utilise_les_objets() -> void:
@@ -114,7 +132,7 @@ func test_le_camp_utilise_les_objets() -> void:
 		var n := camp.find_child(nom, true, false)
 		assert_not_null(n, nom)
 		if n:
-			assert_not_null(n.get_node_or_null("Modele"), nom + " a son modèle Blender")
+			assert_not_null(n.find_child("Modele", true, false), nom + " a son modèle Blender")
 	camp.free()
 
 

@@ -28,6 +28,8 @@ var conversation: PanneauConversation
 ## Menu de pause (Échap / Start sur PC, bouton menu de la manette gauche en VR).
 var menu: VueMenu
 var _temps_notification := 0.0
+## Objet visé (PC), pour remettre l'invite à jour quand son action change.
+var _cible: Interactif = null
 
 
 func _ready() -> void:
@@ -38,6 +40,12 @@ func _ready() -> void:
 	etiquette_mode = interface.get_node("Mode")
 	invite = interface.get_node("Invite")
 	notification = interface.get_node("Notification")
+	# Les indices s'affichent avec leur texte (poème, photo...) : sur plusieurs lignes.
+	notification.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notification.offset_left = -270
+	notification.offset_right = 270
+	notification.add_theme_constant_override("outline_size", 6)
+	notification.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	carnet = interface.get_node("Carnet")
 	texte_carnet = interface.get_node("Carnet/Texte")
 	objectif = Label.new()
@@ -89,10 +97,21 @@ func _ready() -> void:
 	Jeu.message.connect(afficher_notification)
 	Jeu.objectif_change.connect(_maj_objectif)
 	Jeu.checkpoint_atteint.connect(func(_id: String) -> void: _maj_carnet())
+	Jeu.base_ouverte.connect(_maj_invite)
 	_maj_objectif(Jeu.objectif())
 	Input.joy_connection_changed.connect(_sur_manette)
 	_maj_manette()
 	_maj_carnet()
+
+
+## Si le joueur est coincé ou enfermé (souterrain, meuble fermé) : retour au point sûr de la partie.
+func ramener_au_point_sur() -> void:
+	joueur.global_transform = point_apparition().global_transform
+	if joueur is CharacterBody3D:
+		joueur.velocity = Vector3.ZERO
+	if joueur.has_method("recaler_regard"):
+		joueur.recaler_regard()
+	afficher_notification("De retour au dernier point sûr.")
 
 
 ## Point où faire apparaître le joueur : point sûr sauvegardé, sinon défaut.
@@ -118,31 +137,44 @@ func _unhandled_input(event: InputEvent) -> void:
 		basculer_carnet()
 
 
+## Le carnet ouvert reprend l'objectif et masque le bandeau et la notification qu'il recouvrirait.
 func basculer_carnet() -> void:
 	carnet.visible = not carnet.visible
+	objectif.visible = not carnet.visible
+	if carnet.visible:
+		afficher_notification("")
 	_maj_carnet()
 
 
 func _sur_cible(objet: Interactif) -> void:
-	invite.text = "" if objet == null else "[E] / [A]  " + objet.libelle
+	_cible = objet
+	_maj_invite()
+
+
+func _maj_invite() -> void:
+	invite.text = "" if _cible == null or not is_instance_valid(_cible) else "[E] / [A]  " + Jeu.libelle(_cible)
 
 
 func _sur_indice(id: String) -> void:
-	afficher_notification("Indice noté au carnet : " + Jeu.donnees.titre_indice(id))
+	afficher_notification("Indice noté au carnet : %s\n%s" % [Jeu.donnees.titre_indice(id), Jeu.donnees.texte_indice(id)])
 	_maj_carnet()
+	_maj_invite()
 
 
 func _maj_objectif(texte: String) -> void:
 	objectif.text = "Objectif : " + texte
+	if carnet.visible:
+		_maj_carnet()
 
 
 func afficher_notification(texte: String) -> void:
 	notification.text = texte
-	_temps_notification = DUREE_NOTIFICATION
+	# Plus le texte est long, plus il reste (un poème se lit moins vite qu'un « Cadran I : tasse »).
+	_temps_notification = DUREE_NOTIFICATION + texte.length() / 30.0
 
 
 func _maj_carnet() -> void:
-	texte_carnet.text = Carnet.texte(Jeu.etat, Jeu.donnees) + "\n[i]Tab / Back pour fermer[/i]"
+	texte_carnet.text = Carnet.texte(Jeu.etat, Jeu.donnees, Jeu.objectif()) + "\n[i]Tab / Back pour fermer[/i]"
 
 
 func _sur_manette(_appareil: int, _connectee: bool) -> void:
@@ -181,7 +213,7 @@ func reprendre() -> void:
 
 
 func _sur_retour_menu() -> void:
-	if menu.liste and menu.liste.titre == "Options":
+	if menu.liste and menu.liste.titre in ["Options", MenuListe.TITRE_POINT_SUR]:
 		menu.ouvrir(MenuListe.pause())
 	else:
 		reprendre()
@@ -200,8 +232,13 @@ func _sur_choix_menu(id: String) -> void:
 			var o := MenuListe.options(Jeu.reglages, mode == ModeJeu.VR)
 			o.reglage_change.connect(Jeu.reglages_modifies)
 			menu.ouvrir(o)
-		"retour":
+		"retour", "rester":
 			menu.ouvrir(MenuListe.pause())
+		"point_sur":
+			menu.ouvrir(MenuListe.confirmer_point_sur())
+		"aller_point_sur":
+			ramener_au_point_sur()
+			reprendre()
 		"menu":
 			Jeu.sauver_partie()
 			get_tree().paused = false
