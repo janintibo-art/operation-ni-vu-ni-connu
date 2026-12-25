@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 call "%~dp0_config.bat"
 if not exist "%GODOT%" goto manque
-echo Import des ressources (nouveaux modeles, scripts)...
+echo Import des ressources (nouveaux modeles, scripts) : plusieurs minutes apres une grosse mise a jour...
 "%GODOT_CONSOLE%" --headless --path "%PROJET%." --import >nul 2>&1
 echo Mesure des performances en mode VR (casque branche, Link ou Air Link actif) :
 echo 3 parcours de 5 minutes (cour, base, passage), environ 17 minutes en tout.

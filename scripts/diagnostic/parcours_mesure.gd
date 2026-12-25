@@ -186,12 +186,16 @@ static func centile(valeurs: PackedFloat32Array, p: float) -> float:
 	return v[rang]
 
 
-## Résumé d'un parcours. Échantillons : [t, image, process, physique, rendu CPU, rendu GPU, appels,
-## primitives, VRAM, RAM] (ms, Mo ; -1 ou 0 : indisponible). CPU = process + rendu CPU, comme le
-## résumé des zones. Rien n'est estimé : sans valeur, le centile vaut -1 (« indisponible »).
+## Résumé d'un parcours. Échantillons : [t, image, logique, physique (pire de la dernière seconde),
+## rendu CPU, rendu GPU, appels, primitives, VRAM, RAM] (ms, Mo ; -1 ou 0 : indisponible).
+## CPU = logique + rendu CPU, sans l'attente de l'écran (voir Diagnostic), comme le résumé des zones.
+## Rien n'est estimé : sans valeur, le centile vaut -1 (« indisponible »).
 static func resumer(echantillons: Array[PackedFloat32Array], hz: float) -> Dictionary:
 	var images := PackedFloat32Array()
 	var cpu := PackedFloat32Array()
+	var logique := PackedFloat32Array()
+	var rendu_cpu := PackedFloat32Array()
+	var physique := PackedFloat32Array()
 	var gpu := PackedFloat32Array()
 	var appels := PackedFloat32Array()
 	var prims := PackedFloat32Array()
@@ -208,8 +212,14 @@ static func resumer(echantillons: Array[PackedFloat32Array], hz: float) -> Dicti
 			longues += 1
 		if s[1] > SEUIL_PIC_MS:
 			pics += 1
+		if s[2] >= 0.0:
+			logique.append(s[2])
+		if s[3] >= 0.0:
+			physique.append(s[3])
 		if s[4] > 0.0:
-			cpu.append(s[2] + s[4])
+			rendu_cpu.append(s[4])
+			if s[2] >= 0.0:
+				cpu.append(s[2] + s[4])
 		if s[5] > 0.0:
 			gpu.append(s[5])
 		appels.append(s[6])
@@ -232,6 +242,9 @@ static func resumer(echantillons: Array[PackedFloat32Array], hz: float) -> Dicti
 		"cpu_p50": centile(cpu, 50.0),
 		"cpu_p95": centile(cpu, 95.0),
 		"cpu_p99": centile(cpu, 99.0),
+		"logique_p95": centile(logique, 95.0),
+		"rendu_cpu_p95": centile(rendu_cpu, 95.0),
+		"physique_p95": centile(physique, 95.0),
 		"gpu_p50": centile(gpu, 50.0),
 		"gpu_p95": centile(gpu, 95.0),
 		"gpu_p99": centile(gpu, 99.0),
@@ -247,7 +260,7 @@ static func resumer(echantillons: Array[PackedFloat32Array], hz: float) -> Dicti
 	}
 
 
-const ENTETE := "Version;Commit;Mode;Parcours;Duree_s;Images;FPS_moyen;Image_p50_ms;Image_p95_ms;Image_p99_ms;Image_max_ms;CPU_p50_ms;CPU_p95_ms;CPU_p99_ms;GPU_p50_ms;GPU_p95_ms;GPU_p99_ms;Images_longues;Images_longues_pct;Pics_50ms;Draw_calls_p95;Draw_calls_max;Primitives_p95;RAM_max_Mo;VRAM_max_Mo;Pauses_s;Passages;Chargements;Hz;Resolution;Runtime;Reprojection;Observations"
+const ENTETE := "Version;Commit;Mode;Parcours;Duree_s;Images;FPS_moyen;Image_p50_ms;Image_p95_ms;Image_p99_ms;Image_max_ms;CPU_p50_ms;CPU_p95_ms;CPU_p99_ms;CPU_logique_p95_ms;CPU_rendu_p95_ms;Physique_pire_par_s_p95_ms;GPU_p50_ms;GPU_p95_ms;GPU_p99_ms;Images_longues;Images_longues_pct;Pics_50ms;Draw_calls_p95;Draw_calls_max;Primitives_p95;RAM_max_Mo;VRAM_max_Mo;Pauses_s;Passages;Chargements;Hz;Resolution;Runtime;Reprojection;Observations"
 const NOMS_PASSAGES := {"sortie": "sortie de service", "trappe": "trappe de service",
 	"point_sur": "retour au point sûr", "menu": "menu puis reprise"}
 
@@ -308,13 +321,14 @@ static func ligne(infos: Dictionary, nom: String, r: Dictionary, pauses: float, 
 	var champs := PackedStringArray([
 		infos.version, infos.commit, infos.mode, nom, "%.1f" % r.duree, str(r.images), "%.1f" % r.fps,
 		_val(r.image_p50), _val(r.image_p95), _val(r.image_p99), _val(r.image_max),
-		_val(r.cpu_p50), _val(r.cpu_p95), _val(r.cpu_p99), _val(r.gpu_p50), _val(r.gpu_p95), _val(r.gpu_p99),
+		_val(r.cpu_p50), _val(r.cpu_p95), _val(r.cpu_p99), _val(r.logique_p95), _val(r.rendu_cpu_p95), _val(r.physique_p95),
+		_val(r.gpu_p50), _val(r.gpu_p95), _val(r.gpu_p99),
 		str(r.longues), "%.2f" % r.longues_pct, str(r.pics), "%.0f" % r.appels_p95, "%.0f" % r.appels_max,
 		"%.0f" % r.prims_p95, _mo(r.ram), _mo(r.vram), "%.1f" % pauses,
 		_texte_passages(p, " / ") if not p.is_empty() else "aucun", _texte_chargements(c, " / ") if not c.is_empty() else "aucun",
 		"%.0f" % infos.hz if infos.hz > 0.0 else "indisponible", infos.resolution, infos.runtime,
 		"indisponible" if infos.mode == "VR" else "sans objet",
-		"images longues > %.1f ms (1,5 période vue par le jeu), CPU = process + rendu CPU, déplacement par sauts" % r.seuil_longue,
+		"images longues > %.1f ms (1,5 période vue par le jeu), CPU = logique + rendu CPU sans l'attente de l'écran, déplacement par sauts" % r.seuil_longue,
 	])
 	return ";".join(champs)
 
@@ -349,7 +363,9 @@ static func rapport(infos: Dictionary, resultats: Array) -> String:
 			(", %d s de pause exclues" % roundi(res.pauses)) if res.pauses > 0.0 else ""])
 		l.append("  Images : %s par seconde en moyenne ; temps d'image p50 %s, p95 %s, p99 %s, pire %s" % [
 			("%.1f" % r.fps).replace(".", ","), _ms(r.image_p50), _ms(r.image_p95), _ms(r.image_p99), _ms(r.image_max)])
-		l.append("  CPU (process + rendu) : p50 %s, p95 %s, p99 %s" % [_ms(r.cpu_p50), _ms(r.cpu_p95), _ms(r.cpu_p99)])
+		l.append("  CPU par image (logique + rendu, sans l'attente de l'écran) : p50 %s, p95 %s, p99 %s" % [_ms(r.cpu_p50), _ms(r.cpu_p95), _ms(r.cpu_p99)])
+		l.append("    dont logique p95 %s, rendu p95 %s ; physique à part (pire valeur de chaque seconde) p95 %s" % [
+			_ms(r.logique_p95), _ms(r.rendu_cpu_p95), _ms(r.physique_p95)])
 		l.append("  GPU : p50 %s, p95 %s, p99 %s" % [_ms(r.gpu_p50), _ms(r.gpu_p95), _ms(r.gpu_p99)])
 		l.append("  Images longues (plus de %s) : %d (%s %%) ; pics de plus de 50 ms : %d" % [_ms(r.seuil_longue), r.longues,
 			("%.2f" % r.longues_pct).replace(".", ","), r.pics])

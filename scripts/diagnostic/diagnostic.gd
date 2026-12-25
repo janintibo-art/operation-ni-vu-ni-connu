@@ -15,12 +15,25 @@ extends CanvasLayer
 ##   user://diagnostic/parcours_<date>/ avec rapport.txt (à joindre au rapport de livraison),
 ##   parcours.csv, mesures_audit.csv (format du tableau de l'audit) et le détail image par image.
 ##   « --parcours=cour,base », « --duree=60 », « --hz=72 » (VR). « --mesure » l'emporte.
+##   Sur PC, le parcours passe en plein écran (comme on joue) sans toucher aux options ;
+##   « --fenetre » le garde dans la fenêtre.
+## Temps CPU d'une image (v38) : logique + rendu CPU, sans l'attente de l'écran.
+## - logique : du signal process_frame (début du traitement de l'arbre) au début du rendu (signal
+##   RenderingServer.frame_pre_draw) : scripts, animations, squelettes, minuteries, file de messages.
+##   Sans rendu (mode sans fenêtre des tests), jusqu'au dernier nœud traité (FinImage).
+## - rendu CPU : préparation de l'image (get_frame_setup_time_cpu) + dessin de la vue
+##   (viewport_get_measured_render_time_cpu).
+## - physique : Performance.TIME_PHYSICS_PROCESS, la pire valeur de la dernière seconde (à part).
+## Avant la v38, « process » venait de Performance.TIME_PROCESS : la pire valeur de chaque seconde,
+## qui couvre aussi le rendu et l'attente de l'écran (main.cpp de Godot 4.7.2) : faux comme temps CPU.
 ## Ce qui n'est pas disponible est écrit « indisponible », jamais estimé.
 
 const DOSSIER := "user://diagnostic"
 const ATTENTE_AVANT_MESURE := 5.0
 const ENTETE_RESUME := "Version;Commit;Mode;Zone;Profil;Runtime;Connexion;Hz;Resolution_par_oeil;Duree_s;FPS_moyen;CPU_p95_ms;GPU_p95_ms;Images_perdues;Reprojection_pct;Draw_calls;Triangles_rendus;VRAM_Mo;Observations"
-const ENTETE_DETAIL := "t_s;image_ms;process_ms;physique_ms;rendu_cpu_ms;rendu_gpu_ms;draw_calls;primitives;vram_mo;ram_mo;evenement"
+const ENTETE_DETAIL := "t_s;image_ms;logique_ms;physique_pire_par_s_ms;rendu_cpu_ms;rendu_gpu_ms;draw_calls;primitives;vram_mo;ram_mo;evenement"
+## Priorité de traitement de FinImage : le dernier nœud traité à chaque image.
+const PRIORITE_FIN := 1073741823
 ## Zones du tableau de l'audit : position, lacet (degrés), PNJ à qui parler.
 const ZONES := {
 	"accueil": {"nom": "Accueil", "pos": Vector3(-6, 0, 21), "lacet": 90.0},
@@ -49,6 +62,25 @@ var _panneau_vr: PanneauTexteVR = null
 ## Heure de l'image précédente (µs) : le temps d'image est mesuré à l'horloge, pas par le delta de
 ## Godot, plafonné à 8 pas de physique (133 ms) : un chargement de 3 s compterait pour 133 ms.
 var _image_precedente := 0
+var _fin_image: FinImage
+## Logique de la dernière image dessinée (ms, jusqu'au début du rendu ; -1 : pas encore de rendu).
+var _logique_ms := -1.0
+
+
+## Dernier nœud traité à chaque image. debut : heure du signal process_frame de l'image (µs) ;
+## logique_ms : de là jusqu'à ce nœud (sert quand rien n'est dessiné).
+class FinImage extends Node:
+	var debut := 0
+	var logique_ms := -1.0
+
+	func _init() -> void:
+		name = "FinImage"
+		process_priority = PRIORITE_FIN
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _process(_delta: float) -> void:
+		if debut > 0:
+			logique_ms = (Time.get_ticks_usec() - debut) / 1000.0
 
 
 func _ready() -> void:
@@ -62,6 +94,10 @@ func _ready() -> void:
 	panneau.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	panneau.visible = OS.get_cmdline_user_args().has("--diagnostic")
 	add_child(panneau)
+	_fin_image = FinImage.new()
+	add_child(_fin_image)
+	get_tree().process_frame.connect(_debut_logique)
+	RenderingServer.frame_pre_draw.connect(_avant_rendu)
 	_commit = lire_commit()
 	var args := OS.get_cmdline_user_args()
 	var duree := duree_demandee(args)
@@ -103,17 +139,39 @@ func _process(delta: float) -> void:
 		_maj_panneau_vr()
 
 
-## Mesures de l'image (durée en s) : image, process, physique, rendu CPU, rendu GPU (ms), appels,
-## primitives, VRAM, RAM (Mo ; RAM = mémoire allouée par Godot, sans les pilotes).
+## Signal process_frame : début de la logique de l'image.
+func _debut_logique() -> void:
+	_fin_image.debut = Time.get_ticks_usec()
+
+
+## Début du rendu (signal RenderingServer.frame_pre_draw) : fin de la logique de l'image.
+func _avant_rendu() -> void:
+	if _fin_image != null and _fin_image.debut > 0:
+		_logique_ms = (Time.get_ticks_usec() - _fin_image.debut) / 1000.0
+
+
+## Logique de la dernière image (ms) : jusqu'au début du rendu, sinon (rien de dessiné) jusqu'au
+## dernier nœud traité ; -1 si rien n'est encore mesuré.
+func logique_ms() -> float:
+	if _logique_ms >= 0.0:
+		return _logique_ms
+	return _fin_image.logique_ms if _fin_image != null else -1.0
+
+
+## Mesures de l'image (durée en s) : image, logique, physique (pire de la dernière seconde),
+## rendu CPU, rendu GPU (ms), appels, primitives, VRAM, RAM (Mo ; RAM = mémoire allouée par Godot,
+## sans les pilotes). Rendu CPU = préparation de l'image + dessin de la vue.
 func echantillon(delta: float) -> PackedFloat32Array:
 	var cpu := -1.0
 	var gpu := -1.0
 	if _mesure_rid.is_valid():
-		cpu = RenderingServer.viewport_get_measured_render_time_cpu(_mesure_rid)
+		var vue := RenderingServer.viewport_get_measured_render_time_cpu(_mesure_rid)
+		if vue > 0.0:
+			cpu = vue + RenderingServer.get_frame_setup_time_cpu()
 		gpu = RenderingServer.viewport_get_measured_render_time_gpu(_mesure_rid)
 	return PackedFloat32Array([
 		delta * 1000.0,
-		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		logique_ms(),
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 		cpu, gpu,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
@@ -247,7 +305,7 @@ func infos_systeme() -> Dictionary:
 func _texte_panneau(e: PackedFloat32Array) -> String:
 	var i := infos_systeme()
 	var t := "Opération ni vu ni connu %s (%s)\nMode %s, %s, %s, rendu %s\n" % [i.version, i.commit, i.mode, i.runtime, i.resolution, i.rendu]
-	t += "FPS %d  image %.1f ms  process %.1f ms\n" % [Engine.get_frames_per_second(), e[0], e[1]]
+	t += "FPS %d  image %.1f ms  logique %s  physique (pire/s) %s\n" % [Engine.get_frames_per_second(), e[0], _ms(e[1]), _ms(e[2])]
 	t += "Rendu CPU %s  GPU %s\n" % [_ms(e[3]), _ms(e[4])]
 	t += "Appels de dessin %d  primitives %d  VRAM %.0f Mo\n" % [e[5], e[6], e[7]]
 	t += "F4 : %s" % ("ENREGISTREMENT… (F4 pour arrêter)" if enregistre else "enregistrer une mesure (CSV)")
@@ -267,6 +325,7 @@ func _parcourir(ids: PackedStringArray, duree: float, hz: float) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var demarrage := Time.get_ticks_msec() / 1000.0
+	passer_en_plein_ecran(OS.get_cmdline_user_args())
 	Jeu.nouvelle_partie()
 	Jeu.sauvegarde_active = false
 	for d in ParcoursMesure.DRAPEAUX:
@@ -333,6 +392,15 @@ func _parcourir(ids: PackedStringArray, duree: float, hz: float) -> void:
 	_maj_panneau_vr(true)
 	await get_tree().create_timer(2.0).timeout
 	get_tree().quit()
+
+
+## Mesure PC en plein écran, comme on joue (les options enregistrées ne changent pas) ; pas en VR,
+## ni sans fenêtre, ni avec « --fenetre ». Vrai si la fenêtre est passée en plein écran.
+func passer_en_plein_ecran(args: PackedStringArray) -> bool:
+	if args.has("--fenetre") or get_viewport().use_xr or DisplayServer.get_name() == "headless":
+		return false
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	return true
 
 
 ## Attend dt secondes de jeu non mis en pause (le casque retiré suspend l'attente).
@@ -496,7 +564,8 @@ static func centile(valeurs: PackedFloat32Array, p: float) -> float:
 	return ParcoursMesure.centile(valeurs, p)
 
 
-## Résumé d'une série d'échantillons [t, image, process, physique, rendu_cpu, rendu_gpu, appels, primitives, vram].
+## Résumé d'une série d'échantillons [t, image, logique, physique, rendu_cpu, rendu_gpu, appels, primitives, vram].
+## CPU = logique + rendu CPU, quand les deux sont connus.
 ## Une image est comptée « longue » si elle dure plus de 1,5 période de l'écran (vu par le jeu,
 ## pas par le compositeur du casque).
 static func resumer(echantillons: Array[PackedFloat32Array], hz: float) -> Dictionary:
@@ -510,7 +579,7 @@ static func resumer(echantillons: Array[PackedFloat32Array], hz: float) -> Dicti
 	var periode := 1000.0 / hz if hz > 0.0 else 1000.0 / 60.0
 	for s in echantillons:
 		images.append(s[1])
-		if s[4] > 0.0:
+		if s[4] > 0.0 and s[2] >= 0.0:
 			cpu.append(s[2] + s[4])
 		if s[5] > 0.0:
 			gpu.append(s[5])
@@ -544,7 +613,7 @@ static func ligne_resume(i: Dictionary, zone: String, r: Dictionary) -> String:
 		"indisponible" if i.mode == "VR" else "sans objet", "%.0f" % i.hz if i.hz > 0.0 else "indisponible", i.resolution,
 		"%.1f" % r.duree, "%.1f" % r.fps, _val(r.cpu_p95), _val(r.gpu_p95), str(r.longues), "indisponible",
 		"%.0f" % r.appels_p95, "%.0f" % r.prims_p95, "%.0f" % r.vram,
-		"%d images, CPU = process + rendu CPU, images perdues = images > 1,5 période vues par le jeu, rendu %s" % [r.images, i.rendu],
+		"%d images, CPU = logique + rendu CPU sans l'attente de l'écran (v38), images perdues = images > 1,5 période vues par le jeu, rendu %s" % [r.images, i.rendu],
 	])
 	return ";".join(champs)
 

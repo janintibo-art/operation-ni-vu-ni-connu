@@ -282,10 +282,23 @@ func test_resume_d_un_parcours() -> void:
 	assert_eq(r.image_max, 60.0)
 	assert_eq(r.longues, 5, "4 images de 25 ms et une de 60 ms au-delà de 16,7 ms (90 Hz)")
 	assert_eq(r.pics, 1, "une seule au-delà de 50 ms")
-	assert_eq(r.cpu_p95, 5.0, "CPU = process + rendu CPU")
+	assert_eq(r.cpu_p95, 5.0, "CPU = logique + rendu CPU")
+	assert_eq(r.logique_p95, 3.0)
+	assert_eq(r.rendu_cpu_p95, 2.0)
+	assert_almost_eq(float(r.physique_p95), 0.4, 0.001, "physique à part, pas dans le CPU par image")
 	assert_eq(r.gpu_p95, -1.0, "temps GPU indisponible : jamais inventé")
 	assert_eq(r.ram, 812.0)
 	assert_eq(r.vram, 2100.0)
+
+
+func test_cpu_sans_logique_connue_reste_indisponible() -> void:
+	var serie: Array[PackedFloat32Array] = []
+	for i in 30:
+		serie.append(PackedFloat32Array([i * 0.011, 11.0, -1.0, 0.4, 2.0, 6.0, 800.0, 900000.0, 2100.0, 812.0]))
+	var r := ParcoursMesure.resumer(serie, 90.0)
+	assert_eq(r.cpu_p95, -1.0, "logique inconnue : pas de CPU par image inventé")
+	assert_eq(r.logique_p95, -1.0)
+	assert_eq(r.rendu_cpu_p95, 2.0, "le rendu CPU seul reste donné")
 
 
 func test_passages_et_chargements_regroupes() -> void:
@@ -314,11 +327,15 @@ func test_ligne_et_rapport() -> void:
 	assert_eq(champs[entete.find("GPU_p95_ms")], "indisponible")
 	assert_eq(champs[entete.find("Reprojection")], "indisponible", "seul le runtime la connaît")
 	assert_eq(champs[entete.find("Image_p99_ms")], "25.00")
+	assert_eq(champs[entete.find("CPU_logique_p95_ms")], "3.00")
+	assert_eq(champs[entete.find("CPU_rendu_p95_ms")], "2.00")
 	assert_eq(champs[entete.find("Passages")], "sortie de service 1 fois (pire image 60,0 ms)")
 	var texte := ParcoursMesure.rapport(infos, [{"nom": "Cour", "resume": r, "pauses": 12.0, "passages": p, "chargements": c}])
 	assert_string_contains(texte, "Parcours Cour : 2 s, 200 images, 12 s de pause exclues")
 	assert_string_contains(texte, "p50 11,0 ms, p95 11,0 ms, p99 25,0 ms, pire 60,0 ms")
 	assert_string_contains(texte, "GPU : p50 indisponible")
+	assert_string_contains(texte, "CPU par image (logique + rendu, sans l'attente de l'écran) : p50 5,0 ms, p95 5,0 ms")
+	assert_string_contains(texte, "dont logique p95 3,0 ms, rendu p95 2,0 ms ; physique à part (pire valeur de chaque seconde) p95 0,4 ms")
 	assert_string_contains(texte, "Chargement du camp depuis le menu : non mesuré")
 	assert_string_contains(texte, "Démarrage jusqu'au menu (depuis le lancement du moteur) : 4,20 s")
 	assert_string_contains(texte, "sortie de service 1 fois (pire image 60,0 ms)")

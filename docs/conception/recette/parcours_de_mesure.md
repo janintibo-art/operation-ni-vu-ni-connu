@@ -21,12 +21,14 @@ n'est estimé : ce que le jeu ne sait pas mesurer est écrit « non mesuré » d
 - Le jeu prend toujours le même état de partie (M03 en cours, consultation ouverte, Taupinière
   ouverte) et ne touche pas à la sauvegarde.
 - À la fin, le jeu se ferme tout seul et le dossier des résultats s'ouvre.
+- Sur PC, le jeu passe en plein écran pendant la mesure (comme on joue), sans changer les options.
 
 Options, à écrire après le nom du fichier dans une invite de commandes :
 
 - `--parcours=cour` (ou `base`, `passage`) : un seul parcours.
 - `--duree=60` : essai court (60 secondes par parcours au lieu de 300).
 - `--hz=72` (VR) : demande 72 Hz au casque ; le rapport dit si le casque l'a accepté.
+- `--fenetre` (PC) : garde la fenêtre au lieu du plein écran.
 - `--mesure=30` (PC) : l'ancienne mesure par zones de la v21.
 
 ## Les trois parcours
@@ -66,8 +68,11 @@ Mesuré par le jeu :
 
 - temps d'image pris à l'horloge (un chargement compte pour sa vraie durée), médiane, p95, p99 et pire
   image ;
-- temps CPU (logique et préparation du rendu) et temps GPU quand le pilote le donne (sinon
-  « indisponible ») ;
+- temps CPU par image, sans l'attente de l'écran (depuis la v38) : la logique (scripts, animations,
+  squelettes, du début de l'image au début du rendu) plus le rendu côté CPU (préparation de l'image
+  et dessin de la vue), avec le détail des deux ; la physique à part (pire valeur de chaque seconde,
+  seule donnée par Godot) ;
+- temps GPU quand le pilote le donne (sinon « indisponible ») ;
 - images longues (plus de 1,5 fois la période de l'écran ou du casque) et pics de plus de 50 ms ;
 - appels de dessin et primitives, VRAM, RAM allouée par Godot ;
 - durée du démarrage, du chargement du camp depuis le menu, du menu puis de la reprise ;
@@ -91,3 +96,8 @@ Non mesuré par le jeu, à noter à la main si possible :
 
 Preuve : `rapport.txt`. Les cibles (fréquence du casque, 60 images par seconde sur PC) restent à
 confirmer après les premières mesures.
+
+Avant la v38, la colonne CPU additionnait au rendu CPU la valeur « process » de Godot
+(`Performance.TIME_PROCESS`) : c'est la pire valeur de chaque seconde, et elle couvre aussi le rendu et
+l'attente de l'écran (vérifié dans `main/main.cpp` de Godot 4.7.2). Elle restait donc au-dessus de la
+période de l'écran même quand tout allait bien : les colonnes CPU d'avant la v38 sont à ignorer.
