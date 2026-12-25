@@ -16,6 +16,8 @@ extends Node
 ## - Visage (modèles qui ont les formes de tools/blender/visage_meshy.py) : il cligne des yeux,
 ##   remue la bouche le temps de ses répliques, et ses gestes ou ses questions changent son
 ##   expression (« visage » des gestes dans data/gestes.json).
+## - Mené : un autre script le déplace (PassagePnj, le passage du colonel von Kessel) ; il ne fait
+##   que marcher à la cadence demandée (mener(vitesse)), puis reprend sa vie au cap où on l'a laissé.
 
 const ANIMATION := "Idle"
 const MARCHE := "Walking"
@@ -49,8 +51,11 @@ const VITESSE_ROTATION := 140.0
 @export var vitesse_walking := 2.1
 ## La tête suit le joueur.
 @export var regard := true
+## Os qui suit le joueur du regard ; vide : la tête d'un squelette Mixamo (Gestes.PREFIXE_OS + « Head »).
+## L'oie M. Piston a le sien (« Tete », voir tools/blender/preparer_meshy.py).
+@export var os_regard := ""
 
-enum Etat { REPOS, GESTE, MARCHE }
+enum Etat { REPOS, GESTE, MARCHE, MENE }
 
 var etat := Etat.REPOS
 var lecteur: AnimationPlayer
@@ -103,10 +108,13 @@ func _ready() -> void:
 	lecteur.play(ANIMATION)
 	lecteur.seek(hasard.randf() * lecteur.current_animation_length, true)
 	lecteur.animation_finished.connect(_sur_fin_animation)
-	for nom in Gestes.installer(lecteur, Array(gestes)):
-		_anims_gestes[nom.get_file()] = nom
-	for nom in Gestes.installer(lecteur, Array(gestes_parole)):
-		_anims_parole[nom.get_file()] = nom
+	# Liste vide : aucun geste (Gestes.installer les installerait tous ; l'oie n'en a pas).
+	if not gestes.is_empty():
+		for nom in Gestes.installer(lecteur, Array(gestes)):
+			_anims_gestes[nom.get_file()] = nom
+	if not gestes_parole.is_empty():
+		for nom in Gestes.installer(lecteur, Array(gestes_parole)):
+			_anims_parole[nom.get_file()] = nom
 	# Animations propres au modèle (ex. exportées de Meshy avec le GLB) : un nom de la
 	# liste qui existe tel quel dans le lecteur est joué tel quel.
 	for g in gestes:
@@ -134,7 +142,7 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	_mettre_a_jour_regard(camera, delta)
 	_mettre_a_jour_visage(delta)
-	if _ecoute and camera:
+	if _ecoute and camera and etat != Etat.MENE:
 		_tourner_vers(camera.global_position, delta)
 		if etat == Etat.MARCHE:
 			_jouer_repos()
@@ -158,8 +166,26 @@ func _process(delta: float) -> void:
 			_prochain_geste -= delta
 			if _prochain_geste <= 0.0:
 				jouer_geste_au_hasard()
-		Etat.GESTE:
+		Etat.GESTE, Etat.MENE:
 			pass
+
+
+## Un autre script déplace le personnage (PassagePnj) : vitesse > 0, il joue la marche à cette cadence
+## (m/s) sans bouger de lui-même ; 0, il s'arrête et garde, au repos, le cap qu'on lui a donné.
+func mener(vitesse: float) -> void:
+	if lecteur == null:
+		return
+	if vitesse <= 0.0:
+		if etat == Etat.MENE:
+			_jouer_repos()
+		recaler_repos()
+		return
+	if not lecteur.has_animation(MARCHE):
+		return
+	lecteur.speed_scale = vitesse / maxf(vitesse_walking, 0.1)
+	if etat != Etat.MENE:
+		etat = Etat.MENE
+		lecteur.play(MARCHE, FONDU)
 
 
 ## Le personnage a été posé ailleurs (PostePnj) : son cap de repos devient celui de sa nouvelle place.
@@ -205,7 +231,7 @@ func jouer_geste_au_hasard() -> bool:
 ## Joue un geste par son nom (data/gestes.json). Faux s'il n'est pas installé.
 func jouer_geste(id: String) -> bool:
 	var nom: String = _anims_gestes.get(id, _anims_parole.get(id, ""))
-	if nom.is_empty() or etat == Etat.MARCHE:
+	if nom.is_empty() or etat in [Etat.MARCHE, Etat.MENE]:
 		return false
 	_dernier_geste = id
 	etat = Etat.GESTE
@@ -418,7 +444,7 @@ func _installer_regard() -> void:
 	if squelettes.is_empty():
 		return
 	var squelette: Skeleton3D = squelettes[0]
-	var os := squelette.find_bone(Gestes.PREFIXE_OS + "Head")
+	var os := squelette.find_bone(os_regard if not os_regard.is_empty() else Gestes.PREFIXE_OS + "Head")
 	if os < 0:
 		return
 	_cible_regard = Marker3D.new()
@@ -449,6 +475,13 @@ func _installer_regard() -> void:
 	_relier_cible.call_deferred()
 
 
+func _notification(what: int) -> void:
+	# La cible du regard est ajoutée en différé : si le personnage disparaît avant
+	# (tests qui libèrent le camp aussitôt), elle resterait orpheline.
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_cible_regard) and _cible_regard.get_parent() == null:
+		_cible_regard.free()
+
+
 func _relier_cible() -> void:
 	if _regard_mod and _cible_regard and _cible_regard.is_inside_tree():
 		_regard_mod.target_node = _regard_mod.get_path_to(_cible_regard)
@@ -467,7 +500,7 @@ func _mettre_a_jour_regard(camera: Camera3D, delta: float) -> void:
 		if _ecoute:
 			voulu = 1.0
 		elif d < PORTEE_REGARD and absf(angle) < CHAMP_REGARD and etat != Etat.GESTE:
-			voulu = clampf((PORTEE_REGARD - d) / 1.5, 0.0, 1.0) * (0.6 if etat == Etat.MARCHE else 1.0)
+			voulu = clampf((PORTEE_REGARD - d) / 1.5, 0.0, 1.0) * (0.6 if etat in [Etat.MARCHE, Etat.MENE] else 1.0)
 	_poids_regard = move_toward(_poids_regard, voulu, delta * 1.6)
 	_regard_mod.influence = _poids_regard
 	_regard_mod.active = _poids_regard > 0.001

@@ -3,7 +3,7 @@ extends SceneTree
 ## Usage : godot --headless --path . -s tools/inventaire_personnages.gd -- [--sortie=docs/personnages/inventaire_glb.md]
 ## Tout est lu dans les fichiers : triangles, surfaces, matériaux, textures, os, doigts, visage, animations, LOD.
 
-const MODELES := ["julo", "boulon", "kranz", "enzo", "magasinier"]
+const MODELES := ["julo", "boulon", "kranz", "enzo", "magasinier", "ada", "olek", "pappel", "kessel", "piston"]
 const DOIGTS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 const VISAGE := ["Jaw", "Eye", "Mouth", "Lip", "Brow", "Tongue"]
 
@@ -100,7 +100,9 @@ func _initialize() -> void:
 	t += "- Mouvements (v24, `AnimationRepos` + `Gestes`) : Idle, Walking sur trajet, 17 gestes animés par script sur le squelette (data/gestes.json), regard vers le joueur. Running n'est pas joué. Gestes moins fins qu'une capture de mouvement.\n"
 	t += "- Boulon : un seul doigt par main (chaîne « Middle », moufle) au lieu de 5 : ses mains ne peuvent ni pointer ni saisir. Rig à reprendre.\n"
 	t += "- Un seul matériau par personnage (atlas 2K), plus un fond de bouche sombre : bon pour les appels de dessin, mais yeux, dents et cheveux n'ont pas de matériau propre (pas de dents visibles quand ils parlent).\n"
-	t += "- Validation artistique non automatique : comparer les captures 12 à 16 et 17-18 (Kranz en dialogue) aux références de face.\n"
+	t += "- Ada, Olek, Pappel, Kessel (v37) : modèles légers exportés par Tibo (3 500 à 4 700 triangles), gardés tels quels ; le relief tient à la carte de normales, les contours (cheveux, mâchoire) restent anguleux de près. Pas encore de formes de visage (visage figé).\n"
+	t += "- M. Piston (v37) : squelette d'animal de Meshy (28 os, renommés par rôle) sans animation : Idle d'oie fait par script (tools/blender/preparer_meshy.py --squelette oie), pas de marche.\n"
+	t += "- Validation artistique non automatique : comparer les captures 12 à 16 et 17-18 (Kranz en dialogue) aux références de face, et 129 à 135 pour les modèles de la v37.\n"
 	var f := FileAccess.open(sortie, FileAccess.WRITE)
 	f.store_string(t)
 	f.close()

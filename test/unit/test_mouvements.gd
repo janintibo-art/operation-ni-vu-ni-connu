@@ -2,7 +2,8 @@ extends GutTest
 ## Mouvements des PNJ (v24) : gestes construits sur le squelette, routine,
 ## marche, conversation et regard.
 
-const MODELES := ["julo", "boulon", "kranz", "enzo", "magasinier"]
+## v37 : Ada, Olek, Pappel et Kessel ont rejoint les cinq premiers modèles.
+const MODELES := ["julo", "boulon", "kranz", "enzo", "magasinier", "ada", "olek", "pappel", "kessel"]
 
 
 func before_each() -> void:

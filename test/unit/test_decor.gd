@@ -12,7 +12,11 @@ func test_profils_des_personnages_du_camp() -> void:
 
 
 func test_silhouette_a_la_bonne_taille() -> void:
-	var olek := FabriquePersonnage.construire("npc_olek", FabriquePersonnage.profils().olek)
+	# Depuis la v37, tous les personnages du camp ont leur modèle : la silhouette (profil sans « modele »)
+	# reste celle d'un personnage pas encore modélisé.
+	var profil: Dictionary = FabriquePersonnage.profils().olek.duplicate()
+	profil.erase("modele")
+	var olek := FabriquePersonnage.construire("npc_olek", profil)
 	add_child_autofree(olek)
 	var visuel: Node3D = olek.get_node("Visuel")
 	assert_almost_eq(visuel.scale.y, 1.91 / 1.75, 0.01)
@@ -21,7 +25,7 @@ func test_silhouette_a_la_bonne_taille() -> void:
 
 func test_modeles_blender_charges_et_animes() -> void:
 	var profils := FabriquePersonnage.profils()
-	for id in ["julo", "boulon", "kranz", "enzo", "magasinier"]:
+	for id in ["julo", "boulon", "kranz", "enzo", "magasinier", "ada", "olek", "pappel", "kessel"]:
 		assert_true(ResourceLoader.exists(profils[id].modele), id + " : GLB manquant")
 		var p := FabriquePersonnage.construire("npc_" + id, profils[id])
 		add_child_autofree(p)
@@ -37,7 +41,7 @@ func test_modeles_blender_charges_et_animes() -> void:
 func test_modele_a_la_taille_du_book() -> void:
 	# Mesure par l'os de la tête (la boîte englobante d'un maillage avec squelette n'est pas fiable).
 	var profils := FabriquePersonnage.profils()
-	for id in ["julo", "boulon", "kranz", "enzo", "magasinier"]:
+	for id in ["julo", "boulon", "kranz", "enzo", "magasinier", "ada", "olek", "pappel", "kessel"]:
 		var p := FabriquePersonnage.construire("npc_" + id, profils[id])
 		add_child_autofree(p)
 		var squelette: Skeleton3D = p.find_children("*", "Skeleton3D", true, false)[0]
@@ -52,7 +56,10 @@ func test_modele_a_la_taille_du_book() -> void:
 		var y := (squelette.global_transform * squelette.get_bone_global_rest(os_tete)).origin.y
 		var taille := float(profils[id].taille)
 		# 0,75 : le magasinier Meshy a une grosse tête sous sa casquette (os de la tête à 78 % de sa taille).
-		assert_between(y, taille * 0.75, taille * 0.97, id + " : hauteur de la tête")
+		# 0,68 : le colonel von Kessel (v37), caricature à très grosse tête sous une haute casquette
+		# d'officier (os de la tête à 71 % de sa taille, casquette comprise).
+		var mini := 0.68 if id == "kessel" else 0.75
+		assert_between(y, taille * mini, taille * 0.97, id + " : hauteur de la tête")
 
 
 func test_foret_hors_du_camp_et_reproductible() -> void:

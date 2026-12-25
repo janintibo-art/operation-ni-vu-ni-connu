@@ -193,6 +193,15 @@ const VUES := {
 			"mesure": "Parcours « Cour » (1 sur 3) : encore 4 min 12 s\nNe touchez à rien ; Échap met la mesure en pause."},
 		{"nom": "128_vr_mesure_base", "pos": Vector3(-20.65, -3.4, 11.3), "lacet": 180.0, "tangage": -4.0,
 			"vr": {"mesure": "Parcours « Base (Taupinière) » (2 sur 3) : encore 3 min 05 s\nNe touchez à rien ; retirer le casque met la mesure en pause."}},
+		# v37 : Ada, Olek, Pappel et Kessel (modèles Meshy de Tibo), puis M. Piston dans la cour.
+		{"nom": "129_vitrine_ada_olek_pappel_kessel", "vitrine": Vector3(0, 0, 31), "vitrine_ids": ["ada", "olek", "pappel", "kessel"], "vol": Vector3(0, 1.0, 33.8), "vol_rot": Vector3(-3, 0, 0)},
+		{"nom": "130_vitrine_quatre_trois_quarts", "vol": Vector3(2.9, 1.3, 34.3), "vol_rot": Vector3(-6, 33, 0)},
+		{"nom": "131_ada_de_pres", "vol": Vector3(-1.65, 1.5, 31.85), "vol_rot": Vector3(-4, 0, 0)},
+		{"nom": "132_olek_de_pres", "vol": Vector3(-0.55, 1.71, 31.9), "vol_rot": Vector3(-4, 0, 0)},
+		{"nom": "133_pappel_de_pres", "vol": Vector3(0.55, 1.65, 31.9), "vol_rot": Vector3(-4, 0, 0)},
+		{"nom": "134_kessel_de_pres", "vol": Vector3(1.65, 1.42, 31.85), "vol_rot": Vector3(-4, 0, 0)},
+		{"nom": "135_piston_dans_la_cour", "pos": Vector3(-2.2, 0, 9.3), "lacet": 30.0, "tangage": -26.0, "sans_aide": true},
+		{"nom": "136_m03_kessel_en_marche", "pos": Vector3(-1.0, 0, -11.4), "lacet": -50.0, "tangage": -4.0, "sans_aide": true, "drapeaux": M03_CONSULTATION + ["HN01"], "indices": LUS_M03 + ["CL_HN01_registry", "HN01"], "passage": 1.6},
 		{"nom": "126_vr_commandes_grands_textes", "pos": Vector3(-6, 0, 21), "lacet": 90.0, "tangage": 0.0,
 			"reglages": {"taille_textes": 125, "contraste": true}, "vr": {"options": "options/options_commandes"}},
 		{"nom": "37_objets_nature", "objets": [Vector3(-26, 0, 46), ["sapin_c", "rocher_a", "rocher_b", "souche", "arrosoir", "brouette"]], "vol": Vector3(-20.0, 1.9, 53.0), "vol_rot": Vector3(-6, 0, 0)},
@@ -510,9 +519,10 @@ func _vitrine(scene: Node, pos: Vector3, ids: Array) -> void:
 	for id in ids:
 		var p := FabriquePersonnage.construire("vitrine_" + id, profils[id])
 		p.add_to_group("vitrine")
+		# Tourné avant d'entrer dans la scène : AnimationRepos garde le cap qu'il a à son arrivée.
+		p.rotation.y = PI
 		scene.add_child(p)
 		p.global_position = pos + Vector3(x, 0, 0)
-		p.rotation.y = PI
 		x += 1.1
 
 

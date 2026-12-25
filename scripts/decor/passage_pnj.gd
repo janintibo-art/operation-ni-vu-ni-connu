@@ -9,6 +9,8 @@ extends Node3D
 ## drapeau, le PNJ est caché, ne bloque pas le passage et on ne peut pas lui parler.
 ## M03 (S13) : après P03, le colonel von Kessel sort de l'administration, se vante près de la table de
 ## Pappel, qui lui répond, puis va se poster devant la porte de l'administration.
+## Un PNJ à modèle 3D (AnimationRepos) marche avec son animation Walking (AnimationRepos.mener) ; une
+## silhouette se dandine.
 
 ## Le PNJ (StaticBody3D de FabriquePersonnage).
 @export var pnj: NodePath
@@ -134,8 +136,11 @@ func _marcher(delta: float) -> void:
 	var dir := vers.normalized()
 	_pnj.rotation.y = atan2(-dir.x, -dir.z)
 	var p := depuis + dir * pas
-	if _pnj.get_node_or_null("AnimationRepos") == null:
+	var vie := _pnj.get_node_or_null("AnimationRepos")
+	if vie == null:
 		p.y = but.y + DANDINEMENT * absf(sin(_temps * PI * CADENCE))
+	else:
+		vie.mener(allure)
 	_pnj.position = p
 
 
@@ -144,6 +149,7 @@ func _arrive() -> void:
 	if _point == arret and not _a_parle:
 		phase = Phase.PAROLE
 		_pnj.rotation.y = deg_to_rad(cap_arret)
+		_arreter_marche()
 		_attente = 0.0
 		return
 	_suivant()
@@ -161,6 +167,7 @@ func _prendre_poste() -> void:
 	phase = Phase.POSTE
 	_pnj.position = points[points.size() - 1]
 	_pnj.rotation.y = deg_to_rad(cap_poste)
+	_arreter_marche()
 	_montrer(true, true)
 
 
@@ -186,4 +193,14 @@ func _gene_par_le_joueur(vers: Vector3) -> bool:
 		return false
 	var d := cam.global_position - _pnj.global_position
 	d.y = 0.0
-	return d.length() < GENE and d.dot(vers.normalized()) > 0.0
+	var gene := d.length() < GENE and d.dot(vers.normalized()) > 0.0
+	if gene:
+		_arreter_marche()
+	return gene
+
+
+## Fin de marche : le modèle 3D reprend son Idle, au cap qu'on vient de lui donner.
+func _arreter_marche() -> void:
+	var vie := _pnj.get_node_or_null("AnimationRepos")
+	if vie:
+		vie.mener(0.0)

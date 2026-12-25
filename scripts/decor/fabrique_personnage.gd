@@ -36,6 +36,7 @@ static func construire(id_entite: String, profil: Dictionary) -> StaticBody3D:
 		anim.attente_gestes = Vector2(float(attente[0]), float(attente[1]))
 		anim.vitesse_walking = float(profil.get("vitesse_walking", 2.1))
 		anim.allure = float(profil.get("allure", 1.15))
+		anim.os_regard = String(profil.get("os_regard", ""))
 		corps.add_child(anim)
 		_finir(corps, profil, id_entite, echelle, large)
 		return corps
@@ -138,10 +139,22 @@ static func _finir(corps: StaticBody3D, profil: Dictionary, id_entite: String, e
 	corps.add_child(nom)
 
 
-## Oie M. Piston (mascotte) : corps ovale, long cou, bec orange.
+## Oie M. Piston (mascotte) : le modèle Meshy du profil « piston » (v37 : Idle d'oie, la tête suit le
+## joueur), sinon une silhouette (corps ovale, long cou, bec orange). Ni nom affiché ni « Parler ».
 static func construire_oie(id_entite: String) -> StaticBody3D:
 	var corps := StaticBody3D.new()
 	corps.name = id_entite
+	var profil: Dictionary = profils().get("piston", {})
+	var modele := charger_modele(profil)
+	if modele != null:
+		corps.add_child(modele)
+		var anim := AnimationRepos.new()
+		anim.name = "AnimationRepos"
+		anim.os_regard = String(profil.get("os_regard", ""))
+		anim.attente_gestes = Vector2(999.0, 999.0)
+		corps.add_child(anim)
+		_collision_oie(corps)
+		return corps
 	var blanc := _mat("#eee9d9")
 	var orange := _mat("#d89242")
 	_sphere(corps, "Corps", Vector3(0, 0.28, 0.05), 0.16, blanc, Vector3(1.0, 0.85, 1.5))
@@ -153,6 +166,11 @@ static func construire_oie(id_entite: String) -> StaticBody3D:
 		_capsule(corps, "Patte", Vector3(cote * 0.06, 0.08, 0.05), 0.015, 0.16, orange)
 		_boite(corps, "Pied", Vector3(cote * 0.06, 0.01, 0.0), Vector3(0.07, 0.015, 0.09), orange)
 		_sphere(corps, "Aile", Vector3(cote * 0.13, 0.3, 0.07), 0.08, _mat("#ddcfb3"), Vector3(0.4, 0.8, 1.6))
+	_collision_oie(corps)
+	return corps
+
+
+static func _collision_oie(corps: StaticBody3D) -> void:
 	var col := CollisionShape3D.new()
 	col.name = "Collision"
 	var forme := SphereShape3D.new()
@@ -160,7 +178,6 @@ static func construire_oie(id_entite: String) -> StaticBody3D:
 	col.shape = forme
 	col.position.y = 0.3
 	corps.add_child(col)
-	return corps
 
 
 static func _mat(hex: Variant) -> StandardMaterial3D:
