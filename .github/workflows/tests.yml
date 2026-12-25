@@ -12,7 +12,8 @@ env:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Depuis la v37 (personnages 3D), la suite complète dépasse 5 minutes ici : marge large.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -30,10 +31,10 @@ jobs:
           cp -r "$RUNNER_TEMP/gut/addons/gut" addons/gut
 
       - name: Importer le projet
-        run: timeout 300 "$RUNNER_TEMP/godot" --headless --path . --import
+        run: timeout 600 "$RUNNER_TEMP/godot" --headless --path . --import
 
       - name: Lancer les tests
-        run: timeout 300 "$RUNNER_TEMP/godot" --headless --path . -s addons/gut/gut_cmdln.gd -gexit -gjunit_xml_file=res://results.xml
+        run: timeout 1200 "$RUNNER_TEMP/godot" --headless --path . -s addons/gut/gut_cmdln.gd -gexit -gjunit_xml_file=res://results.xml
 
       - name: Garder le rapport
         if: always()
@@ -65,7 +66,7 @@ jobs:
         run: echo "$GITHUB_SHA" > commit.txt
 
       - name: Importer le projet
-        run: timeout 300 "$RUNNER_TEMP/godot" --headless --path . --import
+        run: timeout 600 "$RUNNER_TEMP/godot" --headless --path . --import
 
       - name: Exporter pour Windows
         run: |
