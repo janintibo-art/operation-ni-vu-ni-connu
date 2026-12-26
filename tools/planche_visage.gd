@@ -1,6 +1,8 @@
 extends SceneTree
 ## Planche des formes du visage d'un personnage, rendue dans Godot (éclairage du jeu proche).
 ## Usage : godot --path . --resolution 2400x500 -s tools/planche_visage.gd -- --sortie=DOSSIER [--perso=julo]
+##   [--ecart=0.25] (m entre deux têtes) [--haut=0.08] (hauteur du centre de l'image au-dessus de l'os de la tête ;
+##   Kessel, grosse tête à l'os bas : --ecart=0.32 --haut=0.17)
 
 const VUES := [["repos", {}], ["parle", {"parler": 0.5}], ["cligne", {"cligner": 1.0}], ["sourit", {"sourire": 1.0}],
 	["serieux", {"serieux": 1.0, "sourcils_fronces": 0.5}], ["surpris", {"sourcils_hauts": 1.0, "parler": 0.25}],
@@ -9,6 +11,8 @@ const VUES := [["repos", {}], ["parle", {"parler": 0.5}], ["cligne", {"cligner":
 
 var _sortie := "user://captures"
 var _perso := "julo"
+var _ecart := 0.25
+var _haut := 0.08
 
 
 func _initialize() -> void:
@@ -17,6 +21,10 @@ func _initialize() -> void:
 			_sortie = a.trim_prefix("--sortie=")
 		elif a.begins_with("--perso="):
 			_perso = a.trim_prefix("--perso=")
+		elif a.begins_with("--ecart="):
+			_ecart = a.trim_prefix("--ecart=").to_float()
+		elif a.begins_with("--haut="):
+			_haut = a.trim_prefix("--haut=").to_float()
 	DirAccess.make_dir_recursive_absolute(_sortie)
 	_lancer.call_deferred()
 
@@ -39,7 +47,7 @@ func _lancer() -> void:
 	soleil.light_energy = 1.2
 	monde.add_child(soleil)
 	var profil: Dictionary = FabriquePersonnage.profils()[_perso]
-	var ecart := 0.25
+	var ecart := _ecart
 	var x0 := -ecart * (VUES.size() - 1) / 2.0
 	var hauteur := 0.0
 	for i in VUES.size():
@@ -67,13 +75,13 @@ func _lancer() -> void:
 		etiquette.font_size = 24
 		etiquette.pixel_size = 0.0006
 		etiquette.outline_size = 8
-		etiquette.position = Vector3(x0 + i * ecart, hauteur - 0.07, 0.3)
+		etiquette.position = Vector3(x0 + i * ecart, hauteur + _haut - 0.15, 0.3)
 		monde.add_child(etiquette)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 0.42
 	monde.add_child(cam)
-	cam.position = Vector3(0, hauteur + 0.08, 2.0)
+	cam.position = Vector3(0, hauteur + _haut, 2.0)
 	cam.make_current()
 	for i in 6:
 		await process_frame

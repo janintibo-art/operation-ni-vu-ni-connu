@@ -1,5 +1,6 @@
 extends GutTest
-## Visages (v25-v26) : formes ajoutées aux personnages par tools/blender/visage_meshy.py et leur jeu en partie.
+## Visages (v25-v26, v40 pour les modèles légers) : formes ajoutées aux personnages par
+## tools/blender/visage_meshy.py et leur jeu en partie.
 
 const FORMES := ["parler", "cligner", "sourire", "serieux", "sourcils_hauts", "sourcils_fronces", "mecontent"]
 
@@ -12,10 +13,13 @@ func _pnj(id: String) -> StaticBody3D:
 
 ## Triangles avant visage (preparer_meshy.py) : 45 000 pour le trio, 30 000 pour les PNJ secondaires.
 const BUDGET := {"julo": 45000, "kranz": 45000, "boulon": 45000, "enzo": 30000, "magasinier": 30000}
+## v40 : modèles légers de Tibo (3 500 à 4 700 triangles), visage redécoupé autour de la bouche et des
+## sourcils, paupières en grille : triangles avec le visage, tels que Godot les importe.
+const LEGERS := {"ada": 7863, "olek": 7307, "pappel": 8223, "kessel": 9274}
 
 
 func test_chaque_personnage_a_ses_formes_de_visage() -> void:
-	for id in BUDGET:
+	for id in BUDGET.keys() + LEGERS.keys():
 		var scene: Node = load("res://assets/personnages/%s.glb" % id).instantiate()
 		autofree(scene)
 		var mis := scene.find_children("*", "MeshInstance3D", true, false).filter(
@@ -34,12 +38,17 @@ func test_chaque_personnage_a_ses_formes_de_visage() -> void:
 		var tris := 0
 		for s in mi.mesh.get_surface_count():
 			tris += mi.mesh.surface_get_array_index_len(s) / 3
+		if LEGERS.has(id):
+			# Le redécoupage reste sous 10 000 triangles (modèles légers : fluidité en casque).
+			assert_almost_eq(tris, int(LEGERS[id]), 50, "%s : triangles avec le visage (%d)" % [id, tris])
+			assert_lt(tris, 10000, "%s : moins de 10 000 triangles" % id)
+			continue
 		# Fente, paupières et fond de bouche ajoutent quelques centaines de triangles.
 		assert_between(tris, int(BUDGET[id]) - 1000, int(BUDGET[id]) + 1500, "%s : budget de triangles tenu (%d)" % [id, tris])
 
 
 func test_tous_les_pnj_ont_un_visage() -> void:
-	for id in BUDGET:
+	for id in BUDGET.keys() + LEGERS.keys():
 		assert_true((_pnj(id).get_node("AnimationRepos") as AnimationRepos).a_un_visage(), id)
 
 

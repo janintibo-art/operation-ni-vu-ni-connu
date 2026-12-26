@@ -17,6 +17,13 @@ Usage (Blender 4.x, numpy) :
       [--sortie assets/personnages]
 Le GLB est relu puis réécrit (squelette, poids, animations et matériau inchangés ; un 2e matériau
 « fond_bouche »). À lancer une seule fois, sur le GLB sorti de preparer_meshy.py.
+
+Modèles légers (v40 : Ada, Olek, Pappel, Kessel, 3 500 à 4 700 triangles) : la bouche et les yeux y sont
+peints sur de grands triangles. Avec « affiner » dans visages.json, le visage est d'abord redécoupé
+(arêtes coupées en deux jusqu'à la longueur donnée sur la bouche, 1,6 fois cette longueur sur le bas du
+visage et les sourcils ; sans lissage : la forme et la texture ne bougent pas), puis coupé exactement le
+long du pli des lèvres ; les paupières sont des grilles posées sur la peau et les normales d'origine
+sont gardées.
 """
 import json
 import math
@@ -150,6 +157,211 @@ ROLE_BOUCHE_HAUT = 4
 SEUIL_POIL = 1.0
 
 
+def affiner(bm, mw, rep, devant):
+    """Coupe en deux les arêtes trop longues du visage (bissection par l'arête la plus longue).
+
+    Chaque arête coupée l'est dans toutes ses faces (triangles recoupés vers le sommet opposé) :
+    pas de trou, et les UV, les poids et les normales sont interpolés sur l'arête.
+    """
+    import bmesh
+    pas = rep["affiner"]
+    (bx0, _), _, (bx2, _) = rep["bouche"]
+    z_haut_bouche = max(c[1] for c in rep["bouche"]) + 0.02
+
+    def limite(p):
+        """Longueur maximale des arêtes en p : fin sur la bouche, moins sur le bas du visage et les
+        sourcils (déformations douces), rien ailleurs (les paupières sont une grille à part)."""
+        if p.y > rep["charniere"][0]:
+            return None
+        if bx0 - 0.012 < p.x < bx2 + 0.012 and abs(p.z - float(bouche_z(rep, p.x))) < 0.012:
+            return pas
+        if bx0 - 0.04 < p.x < bx2 + 0.04 and rep["menton_z"] - 0.035 < p.z < z_haut_bouche:
+            return pas * 1.6
+        for xi, zi, xe, ze in (rep["sourcil_droit"], rep["sourcil_gauche"]):
+            demi = abs(xe - xi) / 2 + 0.02
+            if ((p.x - (xi + xe) / 2) / demi) ** 2 + ((p.z - (zi + ze) / 2) / 0.022) ** 2 < 1.0:
+                return pas * 1.6
+        return None
+
+    avant = sum(len(f.verts) - 2 for f in bm.faces)
+    coupes = 0
+    for _ in range(30):
+        longues = []
+        for e in bm.edges:
+            if not any(devant(f) for f in e.link_faces):
+                continue
+            a, b = mw @ e.verts[0].co, mw @ e.verts[1].co
+            lim = limite((a + b) * 0.5)
+            if lim is not None and (a - b).length > lim:
+                longues.append(((a - b).length, e))
+        if not longues:
+            break
+        longues.sort(key=lambda t: -t[0])
+        for _, e in longues:
+            opposes = [(f, next(v for v in f.verts if v not in e.verts)) for f in e.link_faces if len(f.verts) == 3]
+            _, v = bmesh.utils.edge_split(e, e.verts[0], 0.5)
+            for f, o in opposes:
+                bmesh.utils.face_split(f, v, o)
+            coupes += 1
+    apres = sum(len(f.verts) - 2 for f in bm.faces)
+    print(f"VISAGE affinage : {coupes} arêtes coupées, {avant} -> {apres} triangles")
+
+
+def lancer_peau(bm, mw, couche_n, uvl):
+    """Renvoie peau(x, z) : le point de la peau vue de face en (x, z) (monde), sa normale lissée (monde),
+    le sommet le plus proche et l'UV en ce point. Calculé sur le maillage tel qu'il est à l'appel."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    rot = mw.to_3x3().normalized()
+    inv = mw.inverted()
+    bm.faces.index_update()
+    faces_peau = list(bm.faces)
+    arbre = BVHTree.FromBMesh(bm)
+    vers_arriere = (rot.inverted() @ Vector((0.0, 1.0, 0.0))).normalized()
+
+    def peau(x, z):
+        loc, _, i, _ = arbre.ray_cast(inv @ Vector((x, -1.0, z)), vers_arriere)
+        if loc is None:
+            raise RuntimeError(f"pas de peau devant ({x:.4f}, {z:.4f}) : repère à vérifier")
+        f = faces_peau[i]
+        n = Vector()
+        for v in f.verts:
+            n += Vector(v[couche_n]) / max((v.co - loc).length, 1e-6)
+        proche = min(f.verts, key=lambda v: (v.co - loc).length)
+        poids = poly_3d_calc([v.co for v in f.verts], loc)
+        uv = Vector((0.0, 0.0))
+        for l, w in zip(f.loops, poids):
+            uv += l[uvl].uv * w
+        return mw @ loc, (rot @ n).normalized(), proche, uv
+
+    return peau
+
+
+def paupieres_grilles(bm, rep, mw, peau, couche_n, role, uvl, uv_peau_de, couleur, relief, poids_de, nouveaux,
+                      taille_image, i_cils, uv_cils, nx=12, nz=5):
+    """Modèles légers : une paupière par œil en grille (nx × nz), posée sur la peau vue de face.
+
+    Fermée, elle couvre l'ellipse de l'œil (1,15 × la demi-largeur, raccourcie si la peau avance de plus
+    de 6 mm, côté nez ; 1,45 × la demi-hauteur ; bord bas à 1,05 demi-hauteur sous le centre) à
+    « epaisseur_paupiere » devant la peau, bordée en bas d'un trait sombre de 0,7 mm (les cils).
+    Au repos, ses rangées sont serrées en une bande juste au-dessus de l'œil, 2,5 mm derrière la peau
+    (cachée).
+    """
+    from mathutils import Vector
+    rot = mw.to_3x3().normalized()
+    inv = mw.inverted()
+    # Deux texels de haut en bas de la grille : une vraie base de tangentes pour la carte de normales.
+    dv = 2.0 / taille_image[1]
+    for cle in ("oeil_droit", "oeil_gauche"):
+        ox, oz, rx, rz = rep[cle]
+        b, bas, haut = rz * 1.45, oz - rz * 1.05, oz + rz * 1.15
+        ep = rep.get("epaisseur_paupiere", 0.0012)
+        # Demi-largeurs côté droit (x < ox) et côté gauche : pas sur l'arête du nez.
+        y0 = peau(ox, oz)[0].y
+        cotes = []
+        for sens in (-1, 1):
+            a_ = rx * 1.15
+            while a_ > rx * 0.8 and peau(ox + sens * a_, oz)[0].y < y0 - 0.006:
+                a_ -= 0.0005
+            cotes.append(a_)
+        a_d, a_g = cotes
+
+        def colonne(i):
+            """x de la colonne i et facteur de hauteur de l'ellipse (0 aux coins, 1 au centre)."""
+            x = ox - a_d + (a_d + a_g) * i / nx
+            u = (x - ox) / (a_d if x < ox else a_g)
+            return x, math.sqrt(max(0.0, 1.0 - u * u))
+
+        uv_peau = uv_peau_de(ox, oz, rz)
+        if "peau_paupiere" not in rep:
+            # Couleur unie (une texture étirée sur la paupière fait des stries) : celle de la peau tout
+            # autour du bord haut de la paupière fermée, prise au point de ce bord le plus proche de la
+            # couleur médiane (un point sur une ombre ou un trait d'eye-liner ne gagne pas).
+            bord = []
+            for i in range(1, nx):
+                x, k = colonne(i)
+                bord.append(peau(x, max(oz + b * k, oz + rz * 1.3) + 0.0008)[3])
+            cs = np.array([couleur(uv) for uv in bord])
+            med = np.median(cs, axis=0)
+            # Toute la paupière prend la carte de normales de ce point : un point à plat, pas un pli.
+            pente = np.array([relief(uv) for uv in bord])
+            uv_peau = bord[int(np.argmin(((cs - med) ** 2).sum(axis=1) + pente))].copy()
+        grille, ij = [], {}
+        # Rangées 0 à nz : la paupière ; rangée nz + 1 : le bas du trait des cils.
+        for j in range(nz + 2):
+            ligne = []
+            for i in range(nx + 1):
+                x, k = colonne(i)
+                z_h = oz + b * k
+                z_b = min(max(oz - b * k, bas), z_h - 0.0002)
+                p, n, proche, _ = peau(x, z_h + (z_b - z_h) * min(j, nz) / nz)
+                if j > nz:
+                    p = p - Vector((0.0, 0.0, 0.0007 * min(1.0, 4 * k)))
+                p_r = peau(x, haut)[0]
+                v = bm.verts.new(inv @ Vector((x, p_r.y + 0.0025, haut + 0.0003 * (nz / 2 - j))))
+                poids_de(proche, v)
+                v[couche_n] = rot.inverted() @ n
+                v[role] = ROLE_PAUPIERE
+                nouveaux[v] = p + n * (ep + (0.0002 if j > nz else 0.0))
+                ij[v] = (i, j)
+                ligne.append(v)
+            grille.append(ligne)
+        for j in range(nz + 1):
+            for i in range(nx):
+                # Bas gauche, bas droit, haut droit, haut gauche (vus de face) : la face regarde -Y.
+                f = bm.faces.new((grille[j + 1][i], grille[j + 1][i + 1], grille[j][i + 1], grille[j][i]))
+                f.smooth = True
+                if j == nz:
+                    f.material_index = i_cils
+                    for l in f.loops:
+                        l[uvl].uv = uv_cils
+                    continue
+                f.material_index = 0
+                for l in f.loops:
+                    l[uvl].uv = (uv_peau.x, uv_peau.y - dv * ij[l.vert][1] / nz)
+        print(f"VISAGE paupière {cle} : grille {nx} x {nz} et trait des cils")
+
+
+def couper_pli(bm, mw, rep, faces):
+    """Coupe les faces données le long du pli des lèvres : la fente suit la ligne peinte, sans déplacer
+    de sommet (les sommets créés sont sur les arêtes, à l'endroit où la courbe les traverse)."""
+    import bmesh
+
+    def ecart(p):
+        return p.z - float(bouche_z(rep, p.x))
+
+    eps = 2e-5
+    # Liste ordonnée (pas un ensemble) : mêmes coupes dans le même ordre à chaque lancement, fichier identique.
+    aretes = list(dict.fromkeys(e for f in faces for e in f.edges))
+    sur = {v for f in faces for v in f.verts if abs(ecart(mw @ v.co)) < eps}
+    for e in aretes:
+        a, b = mw @ e.verts[0].co, mw @ e.verts[1].co
+        ea, eb = ecart(a), ecart(b)
+        if abs(ea) < eps or abs(eb) < eps or (ea > 0) == (eb > 0):
+            continue
+        lo, hi = 0.0, 1.0
+        for _ in range(40):
+            t = (lo + hi) / 2
+            if (ecart(a.lerp(b, t)) > 0) == (ea > 0):
+                lo = t
+            else:
+                hi = t
+        _, v = bmesh.utils.edge_split(e, e.verts[0], (lo + hi) / 2)
+        sur.add(v)
+    n = 0
+    for f in faces:
+        vs = [v for v in f.verts if v in sur]
+        if len(vs) != 2:
+            continue
+        arete = bm.edges.get(vs)
+        if arete is not None and arete in f.edges:
+            continue
+        bmesh.utils.face_split(f, vs[0], vs[1])
+        n += 1
+    print(f"VISAGE pli des lèvres coupé dans {n} faces")
+
+
 def geometrie(corps, rep):
     """Ajoute au maillage ce qu'il faut pour ouvrir la bouche et fermer les yeux.
 
@@ -164,8 +376,20 @@ def geometrie(corps, rep):
 
     mw = Matrix(corps.matrix_world)
     inv = mw.inverted()
+    m = corps.data
+    affine = "affiner" in rep
+    if affine:
+        # Normales d'origine (une par sommet dans un GLB) : interpolées sur les sommets ajoutés, remises à la fin.
+        m.calc_normals_split() if hasattr(m, "calc_normals_split") else None
+        nl = np.zeros(len(m.loops) * 3)
+        m.loops.foreach_get("normal", nl)
+        iv = np.zeros(len(m.loops), dtype=int)
+        m.loops.foreach_get("vertex_index", iv)
+        nv = np.zeros((len(m.vertices), 3))
+        np.add.at(nv, iv, nl.reshape(-1, 3))
+        nv /= np.linalg.norm(nv, axis=1, keepdims=True) + 1e-9
     bm = bmesh.new()
-    bm.from_mesh(corps.data)
+    bm.from_mesh(m)
     bm.verts.ensure_lookup_table()
     uvl = bm.loops.layers.uv.active
     dl = bm.verts.layers.deform.active
@@ -179,6 +403,13 @@ def geometrie(corps, rep):
 
     def zb(x):
         return float(bouche_z(rep, x))
+
+    if affine:
+        couche_n = bm.verts.layers.float_vector.new("normale_visage")
+        for v in bm.verts:
+            v[couche_n] = Vector(nv[v.index])
+        affiner(bm, mw, rep, devant)
+        bm.faces.ensure_lookup_table()
 
     # Texture de base, pour choisir des couleurs dans le maillage lui-même.
     bsdf = next(n for n in corps.active_material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -198,6 +429,13 @@ def geometrie(corps, rep):
     def zone(p):
         return abs(p.x - cx) < demi - 0.0025 and abs(p.z - zb(p.x)) < 0.004 and p.y < rep["charniere"][0]
 
+    if affine:
+        couper_pli(bm, mw, rep, [f for f in bm.faces if zone(mw @ f.calc_center_median()) and devant(f) and not poil(f)])
+    bm.verts.index_update()
+    bm.edges.index_update()
+    bm.faces.index_update()
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
     cote = {}
     for f in bm.faces:
         c = mw @ f.calc_center_median()
@@ -275,6 +513,7 @@ def geometrie(corps, rep):
         proches = [p.y for p in pts if abs(p.x - x) < 0.003]
         return (min(proches) if proches else max(p.y for p in pts)) + 0.007
 
+    peau = lancer_peau(bm, mw, couche_n, uvl) if affine else None
     nx, nz = 10, 5
     grille = []
     for j in range(nz + 1):
@@ -282,9 +521,13 @@ def geometrie(corps, rep):
         for i in range(nx + 1):
             x = bx0 + 0.005 + (bx2 - bx0 - 0.010) * i / nx
             z = zb(x) + 0.003 - 0.015 * j / nz
-            v = bm.verts.new(inv @ Vector((x, y_fond(x), z)))
+            # Modèles légers : 7 mm derrière la peau à cet endroit même (sous la lèvre, le menton recule).
+            y = peau(x, z)[0].y + 0.007 if affine else y_fond(x)
+            v = bm.verts.new(inv @ Vector((x, y, z)))
             poids_de(v_ref, v)
             v[role] = ROLE_BOUCHE_BAS if j >= 2 else ROLE_BOUCHE_HAUT
+            if affine:
+                v[couche_n] = rot.inverted() @ Vector((0.0, -1.0, 0.0))
             ligne.append(v)
         grille.append(ligne)
     # Matériau à part, sombre et mat (2e matériau du personnage).
@@ -305,7 +548,36 @@ def geometrie(corps, rep):
             f.smooth = True
 
     # --- Paupières.
+    if affine:
+        def uv_peau_de(ox, oz, rz):
+            px_, pz_ = rep.get("peau_paupiere", (ox, oz - rz * 2.0))
+            return uv_pres(Vector((px_, 0.0, pz_)))[0]
+
+        def texel(px, uv):
+            h, w = px.shape[:2]
+            return px[min(int(uv.y * h), h - 1) % h, min(int(uv.x * w), w - 1) % w, :3]
+
+        # Carte de normales (s'il y en a une) : écart au « tout droit » (0,5 ; 0,5 ; 1), au carré, moyenné
+        # sur 5 × 5 texels.
+        n_carte = None
+        lien = bsdf.inputs["Normal"].links
+        if lien and lien[0].from_node.type == "NORMAL_MAP" and lien[0].from_node.inputs["Color"].links:
+            im_n = lien[0].from_node.inputs["Color"].links[0].from_node.image
+            n_carte = np.array(im_n.pixels[:]).reshape(im_n.size[1], im_n.size[0], 4)
+
+        def relief(uv):
+            if n_carte is None:
+                return 0.0
+            h, w = n_carte.shape[:2]
+            y, x = int(uv.y * h), int(uv.x * w)
+            bloc = n_carte[max(0, y - 2):y + 3, max(0, x - 2):x + 3, :3].reshape(-1, 3)
+            return float(((bloc - np.array([0.5, 0.5, 1.0])) ** 2).sum(axis=1).mean())
+
+        paupieres_grilles(bm, rep, mw, peau, couche_n, role, uvl, uv_peau_de, lambda uv: texel(pixels, uv), relief,
+                          poids_de, nouveaux, (largeur_i, hauteur_i), i_mat, uv_sombre)
     for cle, cle_s in (("oeil_droit", "sourcil_droit"), ("oeil_gauche", "sourcil_gauche")):
+        if affine:
+            break
         ox, oz, rx, rz = rep[cle]
         sourcil = rep[cle_s]
         haut = oz + rz * 1.15
@@ -352,6 +624,14 @@ def geometrie(corps, rep):
     bm.to_mesh(corps.data)
     bm.free()
     corps.data.update()
+    if affine:
+        a = m.attributes["normale_visage"]
+        n = np.zeros(len(m.vertices) * 3)
+        a.data.foreach_get("vector", n)
+        n = n.reshape(-1, 3)
+        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+        m.attributes.remove(a)
+        m.normals_split_custom_set_from_vertices([tuple(v) for v in n])
     return cibles
 
 

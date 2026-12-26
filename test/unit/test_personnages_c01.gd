@@ -36,8 +36,9 @@ func test_modeles_legers_et_texturés() -> void:
 			if mat:
 				assert_not_null(mat.albedo_texture, id + " : couleur")
 				assert_true(mat.normal_enabled and mat.normal_texture != null, id + " : carte de normales (le relief des modèles légers)")
-		# Modèles « légers » exportés par Tibo : 3 500 à 6 700 triangles, gardés tels quels.
-		assert_between(tris, 3000, 8000, "%s : %d triangles" % [id, tris])
+		# Modèles « légers » exportés par Tibo : 3 500 à 6 700 triangles ; depuis la v40, le visage des
+		# quatre (bouche et sourcils redécoupés, paupières, fond de bouche) les porte à 7 300 - 9 300.
+		assert_between(tris, 3000, 10000, "%s : %d triangles" % [id, tris])
 		var lecteur := scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		assert_not_null(lecteur, id)
 		if lecteur == null:
