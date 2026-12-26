@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpqmagl8fvm0q"
-path="res://.godot/imported/aiguilles_couleur.jpg-fcb73b56f1c550af99d135b0706cecd7.ctex"
+path.bptc="res://.godot/imported/aiguilles_couleur.jpg-fcb73b56f1c550af99d135b0706cecd7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/objets/textures/aiguilles_couleur.jpg"
-dest_files=["res://.godot/imported/aiguilles_couleur.jpg-fcb73b56f1c550af99d135b0706cecd7.ctex"]
+dest_files=["res://.godot/imported/aiguilles_couleur.jpg-fcb73b56f1c550af99d135b0706cecd7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

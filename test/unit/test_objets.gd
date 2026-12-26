@@ -142,6 +142,37 @@ func test_les_textures_des_objets_ont_des_mipmaps() -> void:
 	assert_true(defaut.get("mipmaps/generate", false), "nouvelles textures : mipmaps par défaut")
 
 
+## v41 : textures compressées pour la carte graphique (BPTC, haute qualité) au lieu de « sans perte »
+## (décodées au chargement, envoyées en RGBA) : 4 fois moins de mémoire vidéo, décor chargé bien plus
+## vite. La qualité normale (S3TC) a été écartée : sol noirci et visages tachés sur les captures.
+## Textures extraites des GLB (non versionnées) : réglages par défaut du projet (importer_defaults).
+func test_les_textures_sont_compressees_pour_la_carte() -> void:
+	var defaut: Dictionary = ProjectSettings.get_setting("importer_defaults/texture", {})
+	assert_eq(int(defaut.get("compress/mode", 0)), 2, "nouvelles textures : compressées pour la carte")
+	assert_true(defaut.get("compress/high_quality", false), "nouvelles textures : haute qualité (BPTC)")
+	var chemins := PackedStringArray()
+	for dossier: String in ["res://assets/objets/textures", "res://assets/personnages"]:
+		for f in DirAccess.get_files_at(dossier):
+			if f.ends_with(".import"):
+				var source := dossier + "/" + f.trim_suffix(".import")
+				if source.get_extension() in ["jpg", "png"]:
+					chemins.append(source)
+	var personnages := 0
+	for source in chemins:
+		var c := ConfigFile.new()
+		assert_eq(c.load(source + ".import"), OK, source)
+		assert_eq(int(c.get_value("params", "compress/mode", 0)), 2, source + " : compressée pour la carte")
+		assert_true(c.get_value("params", "compress/high_quality", false), source + " : haute qualité")
+		var t := load(source) as CompressedTexture2D
+		assert_not_null(t, source)
+		if t:
+			assert_eq(t.get_format(), Image.FORMAT_BPTC_RGBA, source + " : importée en BPTC")
+		if source.contains("/personnages/"):
+			personnages += 1
+	assert_gt(chemins.size(), 110, "%d textures vérifiées" % chemins.size())
+	assert_gt(personnages, 29, "textures des personnages (3 par modèle) : %d" % personnages)
+
+
 func test_le_camp_utilise_les_objets() -> void:
 	var camp: Node = load("res://scenes/camp/camp_c01.tscn").instantiate()
 	for nom in ["bed_6_2", "Casier_K-12", "Table", "Poele", "Comptoir", "crate_P3", "BureauKranz",

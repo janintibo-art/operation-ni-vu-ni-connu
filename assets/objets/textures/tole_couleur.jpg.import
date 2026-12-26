@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kj5qgpt7130h"
-path="res://.godot/imported/tole_couleur.jpg-c5336cca4c000bb5a6413fb9435a4b9a.ctex"
+path.bptc="res://.godot/imported/tole_couleur.jpg-c5336cca4c000bb5a6413fb9435a4b9a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/objets/textures/tole_couleur.jpg"
-dest_files=["res://.godot/imported/tole_couleur.jpg-c5336cca4c000bb5a6413fb9435a4b9a.ctex"]
+dest_files=["res://.godot/imported/tole_couleur.jpg-c5336cca4c000bb5a6413fb9435a4b9a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

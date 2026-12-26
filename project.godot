@@ -25,6 +25,8 @@ Jeu="*res://scripts/jeu.gd"
 [importer_defaults]
 
 texture={
+"compress/high_quality": true,
+"compress/mode": 2,
 "mipmaps/generate": true
 }
 

@@ -5,7 +5,7 @@ call "%~dp0_config.bat"
 if not exist "%GODOT_CONSOLE%" goto manque
 if not exist "%~dp0addons\gut\plugin.cfg" goto manque
 
-"%GODOT_CONSOLE%" --headless --path "%PROJET%." --import >nul 2>&1
+call "%~dp0_importer.bat"
 "%GODOT_CONSOLE%" --headless --path "%PROJET%." -s addons/gut/gut_cmdln.gd -gexit
 set "RESULTAT=%ERRORLEVEL%"
 echo.

@@ -11,6 +11,20 @@ n'est estimé : ce que le jeu ne sait pas mesurer est écrit « non mesuré » d
 | T29, T30, T31 | VR : Quest 3 relié au PC (Link ou Air Link actif) | `mesurer_vr.bat` |
 | T32 | PC | `mesurer_pc.bat` |
 
+Avant `mesurer_vr.bat` (v41) :
+
+1. Sur le PC, dans l'application Meta Horizon Link : Paramètres, Général, Runtime OpenXR, définir
+   Meta Horizon Link comme actif (une seule fois). Le .bat affiche le runtime OpenXR actif au début.
+2. Dans le casque : Paramètres, Quest Link, Lancer Quest Link, puis attendre d'être dans
+   l'environnement Link. Le jeu ne trouve le casque qu'au démarrage : Link d'abord, le .bat ensuite.
+3. Si le jeu ne trouve pas le casque, il ne mesure rien : il l'affiche 30 secondes, écrit
+   `vr_non_detecte_<date>.txt` dans le dossier des résultats et se ferme (le 26/12, une mesure VR
+   avait tourné 17 minutes en mode PC sans le dire).
+
+Les .bat importent les ressources en deux passes (`_importer.bat`) : le 26/12, après une grosse mise à
+jour, la première passe s'était arrêtée avant la fin et une mesure avait tourné sans les nouveaux
+modèles. Le rapport dit toujours le mode (PC ou VR) et le runtime : le vérifier avant de lire les chiffres.
+
 - Environ 17 minutes : 3 parcours de 5 minutes, plus les chargements.
 - Ne toucher à rien. Le joueur avance tout seul par sauts de 2,5 m (comme la téléportation, avec le
   même fondu en VR) et tourne le regard par crans de 45°.

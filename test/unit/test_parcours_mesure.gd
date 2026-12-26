@@ -64,6 +64,25 @@ func test_arguments() -> void:
 	assert_eq(ParcoursMesure.frequence_demandee(PackedStringArray()), 0.0)
 
 
+## v41 : mesurer_vr.bat passe « --vr » ; sans casque détecté, rien n'est mesuré (le 26/12, une mesure
+## VR avait tourné 17 minutes en mode PC) : avertissement, note pour le diagnostic, sortie.
+func test_mesure_vr_sans_casque() -> void:
+	assert_true(Diagnostic.mesure_vr_impossible(PackedStringArray(["--vr", "--parcours"]), false), "--vr sans casque : rien n'est mesuré")
+	assert_false(Diagnostic.mesure_vr_impossible(PackedStringArray(["--vr", "--parcours"]), true), "--vr dans le casque : la mesure a lieu")
+	assert_false(Diagnostic.mesure_vr_impossible(PackedStringArray(["--pc", "--parcours"]), false), "mesure PC : pas concernée")
+	assert_false(Diagnostic.mesure_vr_impossible(PackedStringArray(["--parcours"]), false), "ancien mesurer_vr.bat : comme avant")
+	var chemin: String = await Diagnostic._renoncer_sans_casque(0.1, false)
+	assert_true(chemin.begins_with(Diagnostic.DOSSIER + "/vr_non_detecte_"), "note à part, hors des dossiers parcours_<date>")
+	assert_true(FileAccess.file_exists(chemin), "note écrite")
+	var note := FileAccess.get_file_as_string(chemin)
+	assert_string_contains(note, "casque non détecté (mode PC, runtime aucun)")
+	assert_string_contains(note, "Lancer Quest Link")
+	assert_string_contains(note, "Runtime OpenXR")
+	await wait_process_frames(2)
+	assert_null(Diagnostic.get_node_or_null("AvisSansCasque"), "avertissement retiré après l'attente")
+	DirAccess.remove_absolute(chemin)
+
+
 func test_programme_minute_et_reproductible() -> void:
 	for id in ParcoursMesure.ORDRE:
 		var p := ParcoursMesure.programme(id)

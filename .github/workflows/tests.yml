@@ -12,8 +12,9 @@ env:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    # Depuis la v37 (personnages 3D), la suite complète dépasse 5 minutes ici : marge large.
-    timeout-minutes: 30
+    # Depuis la v37 (personnages 3D), la suite complète dépasse 5 minutes ici ; depuis la v41,
+    # l'import (textures BPTC) prend environ 5 minutes de plus : marge large.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
 
@@ -31,7 +32,11 @@ jobs:
           cp -r "$RUNNER_TEMP/gut/addons/gut" addons/gut
 
       - name: Importer le projet
-        run: timeout 600 "$RUNNER_TEMP/godot" --headless --path . --import
+        # Deux passes : la première s'arrête parfois avant la fin (vu sur un PC le 26/12). Depuis la
+        # v41, textures compressées en BPTC : import à neuf plus long (environ 5 minutes sur 4 cœurs).
+        run: |
+          timeout 900 "$RUNNER_TEMP/godot" --headless --path . --import
+          timeout 300 "$RUNNER_TEMP/godot" --headless --path . --import
 
       - name: Lancer les tests
         run: timeout 1200 "$RUNNER_TEMP/godot" --headless --path . -s addons/gut/gut_cmdln.gd -gexit -gjunit_xml_file=res://results.xml
@@ -47,7 +52,7 @@ jobs:
   build-windows:
     needs: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -66,7 +71,11 @@ jobs:
         run: echo "$GITHUB_SHA" > commit.txt
 
       - name: Importer le projet
-        run: timeout 600 "$RUNNER_TEMP/godot" --headless --path . --import
+        # Deux passes : la première s'arrête parfois avant la fin (vu sur un PC le 26/12). Depuis la
+        # v41, textures compressées en BPTC : import à neuf plus long (environ 5 minutes sur 4 cœurs).
+        run: |
+          timeout 900 "$RUNNER_TEMP/godot" --headless --path . --import
+          timeout 300 "$RUNNER_TEMP/godot" --headless --path . --import
 
       - name: Exporter pour Windows
         run: |

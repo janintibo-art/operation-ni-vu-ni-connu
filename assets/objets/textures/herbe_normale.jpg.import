@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d30e5ga2i7urk"
-path="res://.godot/imported/herbe_normale.jpg-f3caddc2016d7ab95d287badbef1d2ab.ctex"
+path.bptc="res://.godot/imported/herbe_normale.jpg-f3caddc2016d7ab95d287badbef1d2ab.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/objets/textures/herbe_normale.jpg"
-dest_files=["res://.godot/imported/herbe_normale.jpg-f3caddc2016d7ab95d287badbef1d2ab.ctex"]
+dest_files=["res://.godot/imported/herbe_normale.jpg-f3caddc2016d7ab95d287badbef1d2ab.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

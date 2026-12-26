@@ -17,6 +17,9 @@ extends CanvasLayer
 ##   « --parcours=cour,base », « --duree=60 », « --hz=72 » (VR). « --mesure » l'emporte.
 ##   Sur PC, le parcours passe en plein écran (comme on joue) sans toucher aux options ;
 ##   « --fenetre » le garde dans la fenêtre.
+##   « --vr » (mis par mesurer_vr.bat) : si le jeu n'est pas dans le casque (runtime OpenXR non
+##   démarré), rien n'est mesuré ; un avertissement s'affiche, une note est écrite et le jeu se
+##   ferme (v41 : le 26/12, une mesure VR avait tourné 17 minutes en mode PC sans le dire).
 ## Temps CPU d'une image (v38) : logique + rendu CPU, sans l'attente de l'écran.
 ## - logique : du signal process_frame (début du traitement de l'arbre) au début du rendu (signal
 ##   RenderingServer.frame_pre_draw) : scripts, animations, squelettes, minuteries, file de messages.
@@ -30,6 +33,9 @@ extends CanvasLayer
 
 const DOSSIER := "user://diagnostic"
 const ATTENTE_AVANT_MESURE := 5.0
+## Mesure VR demandée sans casque détecté : temps laissé pour lire l'avertissement (s).
+const ATTENTE_SANS_CASQUE := 30.0
+const TEXTE_SANS_CASQUE := "MESURE VR ANNULÉE : le casque n'est pas détecté, rien n'a été mesuré.\n\nAvant de relancer mesurer_vr.bat :\n1. Casque allumé et sur la tête, Quest Link lancé\n    (dans le casque : Paramètres, Quest Link, Lancer Quest Link).\n2. Sur le PC, Meta Horizon Link défini comme runtime OpenXR actif\n    (application Meta Horizon Link : Paramètres, Général, Runtime OpenXR).\n3. Attendre d'être dans l'environnement Link, puis lancer mesurer_vr.bat.\n\nLe jeu se ferme tout seul dans %d secondes."
 const ENTETE_RESUME := "Version;Commit;Mode;Zone;Profil;Runtime;Connexion;Hz;Resolution_par_oeil;Duree_s;FPS_moyen;CPU_p95_ms;GPU_p95_ms;Images_perdues;Reprojection_pct;Draw_calls;Triangles_rendus;VRAM_Mo;Observations"
 const ENTETE_DETAIL := "t_s;image_ms;logique_ms;physique_pire_par_s_ms;rendu_cpu_ms;rendu_gpu_ms;draw_calls;primitives;vram_mo;ram_mo;evenement"
 ## Priorité de traitement de FinImage : le dernier nœud traité à chaque image.
@@ -324,6 +330,9 @@ static func _ms(v: float) -> String:
 func _parcourir(ids: PackedStringArray, duree: float, hz: float) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if mesure_vr_impossible(OS.get_cmdline_user_args(), infos_systeme().mode == "VR"):
+		await _renoncer_sans_casque()
+		return
 	var demarrage := Time.get_ticks_msec() / 1000.0
 	passer_en_plein_ecran(OS.get_cmdline_user_args())
 	Jeu.nouvelle_partie()
@@ -392,6 +401,48 @@ func _parcourir(ids: PackedStringArray, duree: float, hz: float) -> void:
 	_maj_panneau_vr(true)
 	await get_tree().create_timer(2.0).timeout
 	get_tree().quit()
+
+
+## Vrai si la mesure VR est demandée (« --vr ») alors que le jeu n'est pas dans le casque : runtime
+## OpenXR absent ou non démarré (Link coupé, casque en veille, autre runtime actif).
+static func mesure_vr_impossible(args: PackedStringArray, en_vr: bool) -> bool:
+	return args.has("--vr") and not en_vr
+
+
+## Mesure VR impossible : avertissement à l'écran et dans la console, note dans user://diagnostic/
+## (vr_non_detecte_<date>.txt, avec le matériel et le mode vus par le jeu), puis sortie du jeu.
+## Rien n'est écrit dans un dossier parcours_<date> : aucun chiffre ne peut passer pour une mesure VR.
+func _renoncer_sans_casque(attente := ATTENTE_SANS_CASQUE, quitter := true) -> String:
+	var texte := TEXTE_SANS_CASQUE % roundi(attente)
+	# Voile sombre sur tout l'écran (le menu reste derrière), texte centré par-dessus.
+	var avis := ColorRect.new()
+	avis.name = "AvisSansCasque"
+	avis.color = Color(0.0, 0.0, 0.0, 0.85)
+	avis.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	avis.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var etiquette := Label.new()
+	etiquette.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	etiquette.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	etiquette.grow_vertical = Control.GROW_DIRECTION_BOTH
+	etiquette.add_theme_font_size_override("font_size", 26)
+	etiquette.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	etiquette.text = texte
+	avis.add_child(etiquette)
+	add_child(avis)
+	var infos := infos_systeme()
+	infos.merge(materiel())
+	var note := "Mesure VR annulée le %s : casque non détecté (mode %s, runtime %s).\nMatériel : GPU %s ; CPU %s ; %s\nMoteur : %s, %s\n\n%s" % [
+		Time.get_datetime_string_from_system(false, true), infos.mode, infos.runtime, infos.gpu, infos.cpu,
+		infos.os, infos.godot, infos.api, texte]
+	DirAccess.make_dir_recursive_absolute(DOSSIER)
+	var chemin := "%s/vr_non_detecte_%s.txt" % [DOSSIER, Time.get_datetime_string_from_system().replace(":", "-")]
+	_ecrire_texte(chemin, note)
+	print("Diagnostic : ", texte.replace("\n\n", "\n"))
+	await get_tree().create_timer(attente, true).timeout
+	avis.queue_free()
+	if quitter:
+		get_tree().quit()
+	return chemin
 
 
 ## Mesure PC en plein écran, comme on joue (les options enregistrées ne changent pas) ; pas en VR,

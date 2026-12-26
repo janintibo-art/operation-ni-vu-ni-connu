@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3mmx8l6gwic3"
-path="res://.godot/imported/bois_brut_normale.jpg-5cf335fa523df6fe771e3b6c19f6704d.ctex"
+path.bptc="res://.godot/imported/bois_brut_normale.jpg-5cf335fa523df6fe771e3b6c19f6704d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/objets/textures/bois_brut_normale.jpg"
-dest_files=["res://.godot/imported/bois_brut_normale.jpg-5cf335fa523df6fe771e3b6c19f6704d.ctex"]
+dest_files=["res://.godot/imported/bois_brut_normale.jpg-5cf335fa523df6fe771e3b6c19f6704d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
